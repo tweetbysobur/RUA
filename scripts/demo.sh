@@ -10,16 +10,22 @@ cd "$(dirname "$0")/.."
 STRANGER_PUBLIC=$(sed -n 's/^STRANGER_PUBLIC=//p' agent/.env)
 [ -d agent/node_modules ] || (cd agent && npm ci --silent)
 
-cleanup() { kill "${SHOP_PID:-}" "${STRANGER_PID:-}" 2>/dev/null || true; }
+LOGS=$(mktemp -d)
+cleanup() {
+  kill "${SHOP_PID:-}" "${STRANGER_PID:-}" 2>/dev/null || true
+  echo; echo "== approved shop log"; cat "$LOGS/shop.log" 2>/dev/null || true
+}
 trap cleanup EXIT
 
-(cd agent && MERCHANT_PORT=4021 npm run --silent merchant) & SHOP_PID=$!
-(cd agent && MERCHANT_PORT=4022 MERCHANT_PUBLIC="$STRANGER_PUBLIC" npm run --silent merchant) & STRANGER_PID=$!
+# exec so the PID is node itself, and merchant output goes to files, not to
+# this script's stdout, so nothing keeps a pipe open after the demo ends.
+(cd agent && MERCHANT_PORT=4021 exec node --import tsx src/merchant.ts) >"$LOGS/shop.log" 2>&1 & SHOP_PID=$!
+(cd agent && MERCHANT_PORT=4022 MERCHANT_PUBLIC="$STRANGER_PUBLIC" exec node --import tsx src/merchant.ts) >"$LOGS/stranger.log" 2>&1 & STRANGER_PID=$!
 for port in 4021 4022; do
   for _ in $(seq 1 50); do curl -s "localhost:$port/" >/dev/null && break; sleep 0.2; done
 done
 
-agent() { (cd agent && npm run --silent agent -- "$@"); }
+agent() { (cd agent && timeout 180 node --import tsx src/cli.ts "$@"); }
 step() { echo; echo "== $1"; }
 
 step "wallet before"
