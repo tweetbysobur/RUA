@@ -38,7 +38,9 @@ jobs:
       - name: Deploy to testnet
         run: scripts/deploy.sh
       - name: Run agent demo
-        run: scripts/demo.sh 2>&1 | tee demo.log
+        run: |
+          set -o pipefail
+          scripts/demo.sh 2>&1 | tee demo.log
       - name: Summary
         if: always()
         run: |

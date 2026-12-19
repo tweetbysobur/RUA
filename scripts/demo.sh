@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -f agent/.env ] || { echo "run scripts/deploy.sh first" >&2; exit 1; }
-set -a; . agent/.env; set +a
+STRANGER_PUBLIC=$(sed -n 's/^STRANGER_PUBLIC=//p' agent/.env)
 [ -d agent/node_modules ] || (cd agent && npm ci --silent)
 
 cleanup() { kill "${SHOP_PID:-}" "${STRANGER_PID:-}" 2>/dev/null || true; }
