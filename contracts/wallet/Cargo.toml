@@ -1,0 +1,22 @@
+[package]
+name = "rua-wallet"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+rua-verifier = { path = "../verifier" }
+zkpay = { path = "../../zk" }
+ark-bn254 = "0.6"
+ark-ff = "0.6"
+ark-groth16 = "0.6"
+rand_chacha = "0.3"
+serde_json = "1"
