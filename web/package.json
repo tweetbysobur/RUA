@@ -1,0 +1,20 @@
+{
+  "name": "rua-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Owner dashboard for a RUA wallet",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@creit.tech/stellar-wallets-kit": "^2.8.0",
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4"
+  }
+}
