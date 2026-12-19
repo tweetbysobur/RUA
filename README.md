@@ -42,6 +42,20 @@ Public inputs: policy commitment, merchant id, amount, amount already spent toda
 
 Merchant id is the first 31 bytes of sha256 of the address string. The prover and the contract compute it the same way, and a test checks they agree.
 
+## On testnet
+
+Deployed and run by the `testnet demo` workflow (Actions tab) on Dec 19, 2026. Anyone can rerun it, or run `scripts/deploy.sh` for a fresh copy.
+
+| | |
+| --- | --- |
+| Verifier | [`CAK4WDC3MO77J4CSQ4DBQZB7IKP4H6PPKEVI3JRSMW4H5NZUVDNS4WTD`](https://stellar.expert/explorer/testnet/contract/CAK4WDC3MO77J4CSQ4DBQZB7IKP4H6PPKEVI3JRSMW4H5NZUVDNS4WTD) |
+| Wallet | [`CBSTYQJ6CD7C7NXHSYDS56TQ4IS25OEHXCEDX6BPC5W2WCSSPU7DDEC2`](https://stellar.expert/explorer/testnet/contract/CBSTYQJ6CD7C7NXHSYDS56TQ4IS25OEHXCEDX6BPC5W2WCSSPU7DDEC2) |
+| Policy commitment | `049b6e8870451728b43bb3f907b8c8353a353a64b26956ce06ce6c2e69b2c499` |
+| Payment 1, 0.1 XLM, proof checked on chain | [`6ddb83d4...0168c02`](https://stellar.expert/explorer/testnet/tx/6ddb83d4f287f59dfc5def137b8fa057a233943091f95c25cb5e124540168c02) |
+| Payment 2, 0.2 XLM, proof checked on chain | [`fd33bd34...585c480c`](https://stellar.expert/explorer/testnet/tx/fd33bd345253ea8ff8841076b8ad5db0788839201136a6f1c9bbbd1f585c480c) |
+
+In the same run the agent was refused twice by its own policy, a 6 XLM item above the 5 XLM cap and a merchant not on the list, and sent no transaction for either. The wallet went from 50 XLM to 49.7 XLM.
+
 ## Layout
 
 | Path | What it is |
