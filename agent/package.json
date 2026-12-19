@@ -1,0 +1,24 @@
+{
+  "name": "rua-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Agent and demo merchant for RUA wallets on Stellar",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "merchant": "tsx src/merchant.ts",
+    "agent": "tsx src/cli.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}
