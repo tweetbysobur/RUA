@@ -27,6 +27,7 @@ async function main() {
     console.log(`agent       ${s.agent}`);
     console.log(`balance     ${xlm(s.balance)}`);
     console.log(`spent today ${xlm(s.spent_today)}`);
+    console.log(`payments    ${s.nonce}`);
     console.log(`paused      ${s.paused ? "yes" : "no"}`);
     console.log(`policy      ${Buffer.from(s.commitment).toString("hex")} (commitment only, the policy stays private)`);
     return;

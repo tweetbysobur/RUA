@@ -3,6 +3,7 @@ node_modules/
 dist/
 .env
 .env.*
+owner.env
 !.env.example
 # Private spending policies never leave the owner's machine.
 policy*.json

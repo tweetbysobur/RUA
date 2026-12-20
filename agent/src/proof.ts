@@ -1,35 +1,46 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { env, fromRoot } from "./config.js";
 
 const run = promisify(execFile);
 
+/** What zkpay prints for one payment proof. */
 export interface SpendProof {
   proof: { a: string; b: string; c: string };
   commitment: string;
   merchant_id: string;
   amount: string;
   spent_today: string;
+  nonce: string;
 }
 
-/** Thrown when the private policy does not allow the payment. No proof exists for it. */
+/** The private policy does not allow the payment, so no proof exists for it. */
 export class PolicyRefusal extends Error {}
 
-/**
- * Prove a payment with the local zkpay binary. The policy file stays on this
- * machine; only the proof and public inputs come back.
- */
-export async function prove(merchant: string, amount: bigint, spentToday: bigint): Promise<SpendProof> {
+export interface ProverPaths {
+  zkpay: string;
+  provingKey: string;
+  policy: string;
+}
+
+/** Prove one payment with the zkpay binary. Runs where the policy file is. */
+export async function proveWithZkpay(
+  paths: ProverPaths,
+  merchant: string,
+  amount: bigint,
+  spentToday: bigint,
+  nonce: bigint,
+): Promise<SpendProof> {
   const args = [
     "prove",
-    "--pk", fromRoot(env("PROVING_KEY_PATH")),
-    "--policy", fromRoot(env("POLICY_PATH")),
+    "--pk", paths.provingKey,
+    "--policy", paths.policy,
     "--merchant", merchant,
     "--amount", amount.toString(),
     "--spent-today", spentToday.toString(),
+    "--nonce", nonce.toString(),
   ];
   try {
-    const { stdout } = await run(fromRoot(env("ZKPAY_BIN")), args, { maxBuffer: 1 << 20 });
+    const { stdout } = await run(paths.zkpay, args, { maxBuffer: 1 << 20 });
     return JSON.parse(stdout) as SpendProof;
   } catch (err) {
     const stderr = (err as { stderr?: string }).stderr?.trim() ?? "";

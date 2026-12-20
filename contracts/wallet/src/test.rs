@@ -104,9 +104,14 @@ fn setup() -> Setup {
 }
 
 impl Setup {
+    /// Proof for the wallet's next payment slot.
     fn prove(&self, policy: &Policy, merchant: &Address, amount: i128, spent: i128) -> Proof {
-        let mut rng = ChaCha20Rng::seed_from_u64(amount as u64 ^ spent as u64);
-        let (proof, _) = zkpay::prove(&self.pk, policy, merchant_id(&strkey(merchant)), amount as u64, spent as u64, &mut rng)
+        self.prove_at(policy, merchant, amount, spent, self.wallet.nonce())
+    }
+
+    fn prove_at(&self, policy: &Policy, merchant: &Address, amount: i128, spent: i128, nonce: u64) -> Proof {
+        let mut rng = ChaCha20Rng::seed_from_u64(amount as u64 ^ spent as u64 ^ nonce);
+        let (proof, _) = zkpay::prove(&self.pk, policy, merchant_id(&strkey(merchant)), amount as u64, spent as u64, nonce, &mut rng)
             .expect("policy allows this payment");
         Proof {
             a: bytes(&self.env, g1_bytes(&proof.a)),
@@ -189,6 +194,24 @@ fn daily_cap_holds_and_stale_proofs_fail() {
 }
 
 #[test]
+fn proof_cannot_be_replayed_on_a_later_day() {
+    let s = setup();
+    let proof = s.prove(&s.policy, &s.shop, XLM, 0);
+    s.wallet.pay(&s.shop, &XLM, &proof);
+    // Next day spent_today is 0 again, so only the counter stops a replay.
+    s.env.ledger().with_mut(|l| l.timestamp += DAY);
+    assert_eq!(rejected(&s, &s.shop, XLM, &proof), Error::ProofRejected);
+}
+
+#[test]
+fn proof_held_back_for_a_later_slot_is_rejected() {
+    let s = setup();
+    let later = s.prove_at(&s.policy, &s.shop, XLM, 0, 1);
+    assert_eq!(rejected(&s, &s.shop, XLM, &later), Error::ProofRejected);
+    assert_eq!(s.wallet.nonce(), 0);
+}
+
+#[test]
 fn new_day_resets_spend() {
     let s = setup();
     let proof = s.prove(&s.policy, &s.shop, 5 * XLM, 0);
@@ -248,12 +271,12 @@ fn only_agent_can_pay_and_only_owner_can_withdraw() {
 fn verifier_rejects_bad_inputs() {
     let s = setup();
     let v = VerifierClient::new(&s.env, &s.verifier);
-    assert_eq!(v.input_count(), 4);
+    assert_eq!(v.input_count(), 5);
     let proof = s.prove(&s.policy, &s.shop, XLM, 0);
     let vp = rua_verifier::Proof { a: proof.a.clone(), b: proof.b.clone(), c: proof.c.clone() };
     let commitment = U256::from_be_bytes(&s.env, &bytes(&s.env, fr_be(&s.policy.commitment())).into());
     let merchant = U256::from_be_bytes(&s.env, &s.wallet.merchant_id(&s.shop).into());
-    let good = vec![&s.env, commitment.clone(), merchant.clone(), U256::from_u128(&s.env, XLM as u128), U256::from_u32(&s.env, 0)];
+    let good = vec![&s.env, commitment.clone(), merchant.clone(), U256::from_u128(&s.env, XLM as u128), U256::from_u32(&s.env, 0), U256::from_u32(&s.env, 0)];
     assert!(v.verify(&vp, &good));
     // Too few inputs.
     assert!(!v.verify(&vp, &vec![&s.env, commitment.clone()]));
@@ -270,5 +293,5 @@ fn verifier_rejects_bad_inputs() {
         .into(),
     );
     let shifted = r.add(&U256::from_u128(&s.env, XLM as u128));
-    assert!(!v.verify(&vp, &vec![&s.env, commitment, merchant, shifted, U256::from_u32(&s.env, 0)]));
+    assert!(!v.verify(&vp, &vec![&s.env, commitment, merchant, shifted, U256::from_u32(&s.env, 0), U256::from_u32(&s.env, 0)]));
 }

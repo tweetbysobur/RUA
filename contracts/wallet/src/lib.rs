@@ -6,8 +6,9 @@
 //! cap per payment, cap per UTC day). The policy itself never goes on chain.
 //! Every `pay` call carries a Groth16 proof that the payment fits the policy.
 //! The wallet builds the public inputs itself (commitment, merchant id,
-//! amount, what it has paid today) and asks the verifier contract to check the
-//! proof before any token moves.
+//! amount, what it has paid today, its payment counter) and asks the verifier
+//! contract to check the proof before any token moves. The counter makes every
+//! proof good for exactly one payment.
 
 use soroban_sdk::{
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype, token, vec, Address, BytesN, Env, Vec, U256,
@@ -54,6 +55,8 @@ enum DataKey {
     Day,
     /// Amount paid on `Day`.
     Spent,
+    /// Number of payments made so far. The next proof must be for this value.
+    Nonce,
 }
 
 /// Snapshot of the wallet for dashboards and agents.
@@ -68,6 +71,7 @@ pub struct Status {
     pub paused: bool,
     pub day: u64,
     pub spent_today: i128,
+    pub nonce: u64,
     pub balance: i128,
 }
 
@@ -78,6 +82,7 @@ pub struct Paid {
     pub amount: i128,
     pub spent_today: i128,
     pub day: u64,
+    pub nonce: u64,
 }
 
 #[contractevent(topics = ["policy"])]
@@ -121,6 +126,7 @@ impl Wallet {
         s.set(&DataKey::Paused, &false);
         s.set(&DataKey::Day, &0u64);
         s.set(&DataKey::Spent, &0i128);
+        s.set(&DataKey::Nonce, &0u64);
     }
 
     /// Agent pays `merchant` `amount` of the wallet token, with a proof that
@@ -140,6 +146,7 @@ impl Wallet {
         let day = today(&env);
         let spent = spent_on(&env, day);
         let commitment: BytesN<32> = get(&env, &DataKey::Commitment);
+        let nonce: u64 = get(&env, &DataKey::Nonce);
 
         let public = vec![
             &env,
@@ -147,6 +154,7 @@ impl Wallet {
             U256::from_be_bytes(&env, &merchant_id(&env, &merchant).into()),
             U256::from_u128(&env, amount as u128),
             U256::from_u128(&env, spent as u128),
+            U256::from_u128(&env, nonce as u128),
         ];
         let verifier = VerifierClient::new(&env, &get::<Address>(&env, &DataKey::Verifier));
         if !verifier.verify(&proof, &public) {
@@ -157,11 +165,12 @@ impl Wallet {
         let spent_today = spent + amount;
         env.storage().instance().set(&DataKey::Day, &day);
         env.storage().instance().set(&DataKey::Spent, &spent_today);
+        env.storage().instance().set(&DataKey::Nonce, &(nonce + 1));
 
         let token = token::Client::new(&env, &get::<Address>(&env, &DataKey::Token));
         token.transfer(&env.current_contract_address(), &merchant, &amount);
 
-        Paid { merchant, amount, spent_today, day }.publish(&env);
+        Paid { merchant, amount, spent_today, day, nonce }.publish(&env);
         Ok(())
     }
 
@@ -208,6 +217,11 @@ impl Wallet {
         spent_on(&env, today(&env))
     }
 
+    /// Payment counter the next proof must be made for.
+    pub fn nonce(env: Env) -> u64 {
+        get(&env, &DataKey::Nonce)
+    }
+
     pub fn status(env: Env) -> Status {
         let token: Address = get(&env, &DataKey::Token);
         let balance = token::Client::new(&env, &token).balance(&env.current_contract_address());
@@ -221,6 +235,7 @@ impl Wallet {
             paused: get(&env, &DataKey::Paused),
             day,
             spent_today: spent_on(&env, day),
+            nonce: get(&env, &DataKey::Nonce),
             balance,
         }
     }

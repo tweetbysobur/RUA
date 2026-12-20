@@ -59,6 +59,9 @@ enum Cmd {
         /// What the wallet has already paid today, in stroops (read it from the contract).
         #[arg(long)]
         spent_today: u64,
+        /// The wallet's payment counter (read it from the contract).
+        #[arg(long)]
+        nonce: u64,
     },
 }
 
@@ -118,6 +121,7 @@ struct ProveOutput {
     merchant_id: String,
     amount: String,
     spent_today: String,
+    nonce: String,
 }
 
 fn main() {
@@ -162,11 +166,11 @@ fn run(cli: Cli) -> Result<()> {
             check_address(&address)?;
             println!("{}", hex::encode(fr_be(&merchant_id(&address))));
         }
-        Cmd::Prove { pk, policy, merchant, amount, spent_today } => {
+        Cmd::Prove { pk, policy, merchant, amount, spent_today, nonce } => {
             check_address(&merchant)?;
             let pk = ProvingKey::<Bn254>::deserialize_compressed(&fs::read(&pk)?[..])?;
             let p = load_policy(&policy)?;
-            let (proof, public) = zkpay::prove(&pk, &p, merchant_id(&merchant), amount, spent_today, &mut OsRng)?;
+            let (proof, public) = zkpay::prove(&pk, &p, merchant_id(&merchant), amount, spent_today, nonce, &mut OsRng)?;
             let out = ProveOutput {
                 proof: ProofJson {
                     a: hex::encode(g1_bytes(&proof.a)),
@@ -177,6 +181,7 @@ fn run(cli: Cli) -> Result<()> {
                 merchant_id: hex::encode(fr_be(&public.merchant)),
                 amount: public.amount.to_string(),
                 spent_today: public.spent_today.to_string(),
+                nonce: public.nonce.to_string(),
             };
             println!("{}", serde_json::to_string(&out)?);
         }

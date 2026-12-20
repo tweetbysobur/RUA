@@ -52,15 +52,30 @@ echo "6/6 funding wallet with 50 XLM from the owner"
 stellar contract invoke --quiet --id "$TOKEN" --source-account rua-owner --network "$NETWORK" \
   -- transfer --from "$OWNER" --to "$WALLET" --amount $((50 * XLM)) >/dev/null
 
+PROVER_TOKEN=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')
+RPC=${RPC_URL:-https://soroban-testnet.stellar.org}
+
+# Owner side: only the prover reads the policy.
+cat > agent/owner.env <<ENV
+RPC_URL=$RPC
+NETWORK_PASSPHRASE=Test SDF Network ; September 2015
+WALLET_ID=$WALLET
+POLICY_PATH=policy.json
+PROVING_KEY_PATH=keys/spend.pk
+ZKPAY_BIN=zk/target/release/zkpay
+PROVER_TOKEN=$PROVER_TOKEN
+PROVER_PORT=4030
+ENV
+
+# Agent side: no policy, only the prover's address and token.
 cat > agent/.env <<ENV
-RPC_URL=${RPC_URL:-https://soroban-testnet.stellar.org}
+RPC_URL=$RPC
 NETWORK_PASSPHRASE=Test SDF Network ; September 2015
 WALLET_ID=$WALLET
 TOKEN_ID=$TOKEN
 AGENT_SECRET=$(stellar keys secret rua-agent)
-POLICY_PATH=policy.json
-PROVING_KEY_PATH=keys/spend.pk
-ZKPAY_BIN=zk/target/release/zkpay
+PROVER_URL=http://127.0.0.1:4030
+PROVER_TOKEN=$PROVER_TOKEN
 MERCHANT_PUBLIC=$SHOP
 STRANGER_PUBLIC=$STRANGER
 CAFE_PUBLIC=$CAFE
@@ -85,5 +100,5 @@ echo
 echo "verifier   $VERIFIER"
 echo "wallet     $WALLET"
 echo "commitment $COMMITMENT"
-echo "Wrote agent/.env, policy.json (private, git-ignored) and deployments/$NETWORK.local.json."
+echo "Wrote agent/.env (agent), agent/owner.env and policy.json (owner, private), deployments/$NETWORK.local.json."
 echo "Next: scripts/demo.sh"

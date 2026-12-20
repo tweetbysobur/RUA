@@ -1,8 +1,8 @@
 import { Keypair, contract } from "@stellar/stellar-sdk";
 import { network } from "./config.js";
-import type { SpendProof } from "./prover.js";
+import type { SpendProof } from "./proof.js";
 
-interface WalletStatus {
+export interface WalletStatus {
   owner: string;
   agent: string;
   token: string;
@@ -11,21 +11,22 @@ interface WalletStatus {
   paused: boolean;
   day: bigint;
   spent_today: bigint;
+  nonce: bigint;
   balance: bigint;
 }
 
 type Tx<T> = contract.AssembledTransaction<T>;
 
 interface WalletMethods {
-  spent_today(): Promise<Tx<bigint>>;
   status(): Promise<Tx<WalletStatus>>;
   pay(args: { merchant: string; amount: bigint; proof: { a: Buffer; b: Buffer; c: Buffer } }): Promise<Tx<null>>;
 }
 
-/** Thin client for a deployed RUA wallet, signing as the agent. */
+/** Thin client for a deployed RUA wallet. */
 export class RuaWallet {
   private constructor(private readonly client: contract.Client & WalletMethods) {}
 
+  /** Signs as the agent. Needed for `pay`. */
   static async connect(walletId: string, agent: Keypair): Promise<RuaWallet> {
     const { rpcUrl, networkPassphrase } = network();
     const client = await contract.Client.from<WalletMethods>({
@@ -38,12 +39,14 @@ export class RuaWallet {
     return new RuaWallet(client);
   }
 
-  async status(): Promise<WalletStatus> {
-    return (await this.client.status()).result;
+  /** Read-only access, for the policy prover. */
+  static async readOnly(walletId: string): Promise<RuaWallet> {
+    const { rpcUrl, networkPassphrase } = network();
+    return new RuaWallet(await contract.Client.from<WalletMethods>({ contractId: walletId, rpcUrl, networkPassphrase }));
   }
 
-  async spentToday(): Promise<bigint> {
-    return BigInt((await this.client.spent_today()).result);
+  async status(): Promise<WalletStatus> {
+    return (await this.client.status()).result;
   }
 
   /** Submit `pay` and wait for the ledger. Returns the transaction hash. */

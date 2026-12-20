@@ -3,25 +3,28 @@
 #   1. pays an approved merchant inside the limits (two purchases)
 #   2. is refused by its own policy for an item above the per-payment cap
 #   3. is refused for a merchant that is not on the approved list
-# Refusals happen before any transaction, so nothing is sent for them.
+# The owner's policy prover holds the policy; the agent only gets proofs or
+# refusals. Refusals happen before any transaction, so nothing is sent.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ -f agent/.env ] || { echo "run scripts/deploy.sh first" >&2; exit 1; }
+[ -f agent/.env ] && [ -f agent/owner.env ] || { echo "run scripts/deploy.sh first" >&2; exit 1; }
 STRANGER_PUBLIC=$(sed -n 's/^STRANGER_PUBLIC=//p' agent/.env)
 [ -d agent/node_modules ] || (cd agent && npm ci --silent)
 
 LOGS=$(mktemp -d)
 cleanup() {
-  kill "${SHOP_PID:-}" "${STRANGER_PID:-}" 2>/dev/null || true
+  kill "${PROVER_PID:-}" "${SHOP_PID:-}" "${STRANGER_PID:-}" 2>/dev/null || true
+  echo; echo "== owner's policy prover log"; cat "$LOGS/prover.log" 2>/dev/null || true
   echo; echo "== approved shop log"; cat "$LOGS/shop.log" 2>/dev/null || true
 }
 trap cleanup EXIT
 
 # exec so the PID is node itself, and merchant output goes to files, not to
 # this script's stdout, so nothing keeps a pipe open after the demo ends.
+(cd agent && RUA_ENV_FILE=owner.env exec node --import tsx src/prover-server.ts) >"$LOGS/prover.log" 2>&1 & PROVER_PID=$!
 (cd agent && MERCHANT_PORT=4021 exec node --import tsx src/merchant.ts) >"$LOGS/shop.log" 2>&1 & SHOP_PID=$!
 (cd agent && MERCHANT_PORT=4022 MERCHANT_PUBLIC="$STRANGER_PUBLIC" exec node --import tsx src/merchant.ts) >"$LOGS/stranger.log" 2>&1 & STRANGER_PID=$!
-for port in 4021 4022; do
+for port in 4021 4022 4030; do
   for _ in $(seq 1 50); do curl -s "localhost:$port/" >/dev/null && break; sleep 0.2; done
 done
 

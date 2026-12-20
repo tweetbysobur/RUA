@@ -10,10 +10,11 @@
 //! 3. the amount is at most the per-payment cap,
 //! 4. what was already spent today plus the amount is at most the daily cap.
 //!
-//! Public inputs, in order: `[commitment, merchant_id, amount, spent_today]`.
-//! The wallet contract builds the last three from its own state and the call
-//! arguments, so a proof cannot be reused for another merchant, amount or day
-//! total.
+//! Public inputs, in order: `[commitment, merchant_id, amount, spent_today, nonce]`.
+//! The wallet contract builds all of them from its own state and the call
+//! arguments. `nonce` is the wallet's payment counter, so every proof is good
+//! for exactly one payment: it cannot be replayed, held back for later, or
+//! used for another merchant, amount or day total.
 
 use ark_bn254::{Bn254, Fq, Fr, G1Affine, G2Affine};
 use ark_crypto_primitives::sponge::{
@@ -129,11 +130,13 @@ pub struct PublicInputs {
     pub merchant: Fr,
     pub amount: u64,
     pub spent_today: u64,
+    /// Wallet payment counter this proof is for.
+    pub nonce: u64,
 }
 
 impl PublicInputs {
     pub fn to_vec(&self) -> Vec<Fr> {
-        vec![self.commitment, self.merchant, Fr::from(self.amount), Fr::from(self.spent_today)]
+        vec![self.commitment, self.merchant, Fr::from(self.amount), Fr::from(self.spent_today), Fr::from(self.nonce)]
     }
 }
 
@@ -151,7 +154,7 @@ impl SpendCircuit {
         let mut merchants = [Fr::zero(); MAX_MERCHANTS];
         merchants[0] = Fr::from(7u64);
         let policy = Policy { merchants, per_payment_cap: 10, daily_cap: 100, salt: Fr::from(42u64) };
-        let public = PublicInputs { commitment: policy.commitment(), merchant: merchants[0], amount: 1, spent_today: 0 };
+        let public = PublicInputs { commitment: policy.commitment(), merchant: merchants[0], amount: 1, spent_today: 0, nonce: 0 };
         Self { policy, public }
     }
 }
@@ -163,6 +166,9 @@ impl ConstraintSynthesizer<Fr> for SpendCircuit {
         let merchant = FpVar::new_input(cs.clone(), || Ok(self.public.merchant))?;
         let amount = FpVar::new_input(cs.clone(), || Ok(Fr::from(self.public.amount)))?;
         let spent = FpVar::new_input(cs.clone(), || Ok(Fr::from(self.public.spent_today)))?;
+        // Bound by the proof as a public input; no other rule depends on it.
+        let nonce = FpVar::new_input(cs.clone(), || Ok(Fr::from(self.public.nonce)))?;
+        nonce.enforce_cmp(&FpVar::constant(Fr::from(u64::MAX)), Ordering::Less, true)?;
 
         // Private policy.
         let merchants = self
@@ -221,10 +227,11 @@ pub fn prove<R: RngCore + CryptoRng>(
     merchant: Fr,
     amount: u64,
     spent_today: u64,
+    nonce: u64,
     rng: &mut R,
 ) -> anyhow_like::Result<(Proof<Bn254>, PublicInputs)> {
     policy.check(merchant, amount, spent_today)?;
-    let public = PublicInputs { commitment: policy.commitment(), merchant, amount, spent_today };
+    let public = PublicInputs { commitment: policy.commitment(), merchant, amount, spent_today, nonce };
     let circuit = SpendCircuit { policy: policy.clone(), public };
     let proof = Groth16::<Bn254>::prove(pk, circuit, rng)?;
     let ok = Groth16::<Bn254>::verify(&pk.vk, &public.to_vec(), &proof)?;
@@ -309,7 +316,7 @@ mod tests {
 
     fn satisfied(policy: Policy, merchant: Fr, amount: u64, spent: u64) -> bool {
         let cs = ConstraintSystem::<Fr>::new_ref();
-        let public = PublicInputs { commitment: policy.commitment(), merchant, amount, spent_today: spent };
+        let public = PublicInputs { commitment: policy.commitment(), merchant, amount, spent_today: spent, nonce: 3 };
         SpendCircuit { policy, public }.generate_constraints(cs.clone()).unwrap();
         cs.is_satisfied().unwrap()
     }
@@ -355,7 +362,7 @@ mod tests {
     fn rejects_wrong_commitment() {
         let p = policy();
         let cs = ConstraintSystem::<Fr>::new_ref();
-        let public = PublicInputs { commitment: Fr::from(1u64), merchant: p.merchants[0], amount: 1, spent_today: 0 };
+        let public = PublicInputs { commitment: Fr::from(1u64), merchant: p.merchants[0], amount: 1, spent_today: 0, nonce: 0 };
         SpendCircuit { policy: p, public }.generate_constraints(cs.clone()).unwrap();
         assert!(!cs.is_satisfied().unwrap());
     }
@@ -365,11 +372,15 @@ mod tests {
         let mut rng = ChaCha20Rng::seed_from_u64(1);
         let (pk, vk) = setup(&mut rng).unwrap();
         let p = policy();
-        let (proof, public) = prove(&pk, &p, p.merchants[0], 1_000_000, 0, &mut rng).unwrap();
+        let (proof, public) = prove(&pk, &p, p.merchants[0], 1_000_000, 0, 5, &mut rng).unwrap();
         assert!(Groth16::<Bn254>::verify(&vk, &public.to_vec(), &proof).unwrap());
         // Same proof, different amount: must fail.
         let mut wrong = public;
         wrong.amount = 2_000_000;
         assert!(!Groth16::<Bn254>::verify(&vk, &wrong.to_vec(), &proof).unwrap());
+        // Same proof, next payment slot: must fail, so it cannot be replayed.
+        let mut replay = public;
+        replay.nonce = 6;
+        assert!(!Groth16::<Bn254>::verify(&vk, &replay.to_vec(), &proof).unwrap());
     }
 }
