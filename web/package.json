@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Owner dashboard for a RUA wallet",
+  "license": "Apache-2.0",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

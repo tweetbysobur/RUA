@@ -117,3 +117,7 @@ cargo test --release --manifest-path contracts/Cargo.toml  # wallet + verifier w
 - **The 402 flow** is modeled on x402 but uses its own scheme, `rua-zk`, with the payment transaction hash as the receipt. It does not plug into x402 facilitators yet.
 - Days are UTC days by ledger time. Up to 8 merchants per policy. Amounts up to 2^64 - 1 in the token's smallest unit.
 - Not audited. Testnet only.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).

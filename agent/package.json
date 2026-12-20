@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Agent and demo merchant for RUA wallets on Stellar",
+  "license": "Apache-2.0",
   "engines": {
     "node": ">=22.12"
   },
