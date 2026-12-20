@@ -16,6 +16,8 @@
 //! for exactly one payment: it cannot be replayed, held back for later, or
 //! used for another merchant, amount or day total.
 
+pub mod ceremony;
+
 use ark_bn254::{Bn254, Fq, Fr, G1Affine, G2Affine};
 use ark_crypto_primitives::sponge::{
     constraints::CryptographicSpongeVar,
@@ -281,6 +283,46 @@ pub fn fr_from_hex(s: &str) -> anyhow_like::Result<Fr> {
     Ok(x)
 }
 
+fn fq_from_be(b: &[u8]) -> anyhow_like::Result<Fq> {
+    let x = Fq::from_be_bytes_mod_order(b);
+    if fq_be(&x) != b {
+        return Err("coordinate is not below the BN254 base modulus".into());
+    }
+    Ok(x)
+}
+
+/// Inverse of `g1_bytes`, with curve checks.
+pub fn g1_from_bytes(b: &[u8]) -> anyhow_like::Result<G1Affine> {
+    if b.len() != 64 {
+        return Err("G1 point must be 64 bytes".into());
+    }
+    if b.iter().all(|x| *x == 0) {
+        return Ok(G1Affine::zero());
+    }
+    let p = G1Affine::new_unchecked(fq_from_be(&b[..32])?, fq_from_be(&b[32..])?);
+    if !p.is_on_curve() || !p.is_in_correct_subgroup_assuming_on_curve() {
+        return Err("not a G1 point".into());
+    }
+    Ok(p)
+}
+
+/// Inverse of `g2_bytes`, with curve and subgroup checks.
+pub fn g2_from_bytes(b: &[u8]) -> anyhow_like::Result<G2Affine> {
+    if b.len() != 128 {
+        return Err("G2 point must be 128 bytes".into());
+    }
+    if b.iter().all(|x| *x == 0) {
+        return Ok(G2Affine::zero());
+    }
+    let x = ark_bn254::Fq2::new(fq_from_be(&b[32..64])?, fq_from_be(&b[..32])?);
+    let y = ark_bn254::Fq2::new(fq_from_be(&b[96..])?, fq_from_be(&b[64..96])?);
+    let p = G2Affine::new_unchecked(x, y);
+    if !p.is_on_curve() || !p.is_in_correct_subgroup_assuming_on_curve() {
+        return Err("not a G2 point".into());
+    }
+    Ok(p)
+}
+
 pub fn g1_bytes(p: &G1Affine) -> [u8; 64] {
     let mut out = [0u8; 64];
     if let Some((x, y)) = p.xy() {
@@ -368,6 +410,18 @@ mod tests {
     }
 
     #[test]
+    fn point_encoding_round_trips() {
+        use ark_ec::CurveGroup;
+        let p1 = (G1Affine::generator() * Fr::from(77u64)).into_affine();
+        let p2 = (G2Affine::generator() * Fr::from(78u64)).into_affine();
+        assert_eq!(g1_from_bytes(&g1_bytes(&p1)).unwrap(), p1);
+        assert_eq!(g2_from_bytes(&g2_bytes(&p2)).unwrap(), p2);
+        let mut bad = g1_bytes(&p1);
+        bad[63] ^= 1;
+        assert!(g1_from_bytes(&bad).is_err());
+    }
+
+    #[test]
     fn groth16_round_trip() {
         let mut rng = ChaCha20Rng::seed_from_u64(1);
         let (pk, vk) = setup(&mut rng).unwrap();
@@ -384,3 +438,4 @@ mod tests {
         assert!(!Groth16::<Bn254>::verify(&vk, &replay.to_vec(), &proof).unwrap());
     }
 }
+

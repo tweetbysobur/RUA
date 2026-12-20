@@ -1,0 +1,56 @@
+# Phase 2 key ceremony on top of the public Hermez Powers of Tau (2^13).
+#   start:      build fresh keys from the ptau file and add this run's
+#               contribution, then commit them
+#   contribute: add this run's contribution to the committed keys
+# Every push that touches keys/ is checked by the "ceremony check" job in ci.yml.
+name: key ceremony
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: start or contribute
+        required: true
+        default: contribute
+
+permissions:
+  contents: write
+
+env:
+  PTAU_FILE: powersOfTau28_hez_final_13.ptau
+  PTAU_URL: https://circom.info/powersOfTau28_hez_final_13.ptau
+  # Published in the snarkjs README
+  PTAU_BLAKE2B: 58efc8bf2834d04768a3d7ffcd8e1e23d461561729beaac4e3e7a47829a1c9066d5320241e124a1a8e8aa6c75be0ba66f65bc8239a0542ed38e11276f6fdb4d9
+
+jobs:
+  ceremony:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: zk
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.PTAU_FILE }}
+          key: ptau-${{ env.PTAU_BLAKE2B }}
+      - name: Fetch Powers of Tau
+        run: |
+          [ -f "$PTAU_FILE" ] || curl -fsSL --retry 3 -o "$PTAU_FILE" "$PTAU_URL"
+          echo "$PTAU_BLAKE2B  $PTAU_FILE" | b2sum -c -
+      - run: cargo build --release --manifest-path zk/Cargo.toml
+      - name: Start phase 2
+        if: inputs.action == 'start'
+        run: zk/target/release/zkpay ceremony init --ptau "$PTAU_FILE" --ptau-blake2b "$PTAU_BLAKE2B" --keys keys
+      - name: Contribute
+        run: zk/target/release/zkpay ceremony contribute --name "GitHub Actions run ${{ github.run_id }}" --keys keys
+      - name: Verify
+        run: zk/target/release/zkpay ceremony verify --ptau "$PTAU_FILE" --keys keys
+      - name: Commit keys
+        run: |
+          git config user.name "Buhari Sobur"
+          git config user.email "buharisobur22@gmail.com"
+          git add keys
+          git commit -m "Key ceremony: ${{ inputs.action }} (run ${{ github.run_id }})"
+          git push

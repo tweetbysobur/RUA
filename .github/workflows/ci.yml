@@ -22,6 +22,32 @@ jobs:
       - name: Contract tests (real Groth16 proofs)
         run: cargo test --release --manifest-path contracts/Cargo.toml
 
+  ceremony-check:
+    # Re-derives the keys from the public Powers of Tau and checks every
+    # phase 2 contribution, so anyone can see the keys are what they claim.
+    runs-on: ubuntu-latest
+    env:
+      PTAU_FILE: powersOfTau28_hez_final_13.ptau
+      PTAU_URL: https://circom.info/powersOfTau28_hez_final_13.ptau
+      PTAU_BLAKE2B: 58efc8bf2834d04768a3d7ffcd8e1e23d461561729beaac4e3e7a47829a1c9066d5320241e124a1a8e8aa6c75be0ba66f65bc8239a0542ed38e11276f6fdb4d9
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: zk
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.PTAU_FILE }}
+          key: ptau-${{ env.PTAU_BLAKE2B }}
+      - name: Fetch Powers of Tau
+        run: |
+          [ -f "$PTAU_FILE" ] || curl -fsSL --retry 3 -o "$PTAU_FILE" "$PTAU_URL"
+          echo "$PTAU_BLAKE2B  $PTAU_FILE" | b2sum -c -
+      - run: cargo build --release --manifest-path zk/Cargo.toml
+      - name: Verify keys
+        run: zk/target/release/zkpay ceremony verify --ptau "$PTAU_FILE" --keys keys
+
   agent:
     runs-on: ubuntu-latest
     defaults:
