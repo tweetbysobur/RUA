@@ -1,32 +1,92 @@
+/**
+ * x402 v2 messages for RUA payments, and the on-ledger check a merchant runs.
+ *
+ * RUA uses its own scheme, "rua-zk": the client pays by calling pay() on its
+ * RUA wallet (which checks a ZK proof of the owner's policy) and hands the
+ * merchant the transaction hash. Headers and message shapes follow x402 v2:
+ * PAYMENT-REQUIRED on the 402, PAYMENT-SIGNATURE on the retry and
+ * PAYMENT-RESPONSE on success, each base64-encoded JSON.
+ */
 import { StrKey, humanizeEvents, rpc } from "@stellar/stellar-sdk";
 
-/** Body of a 402 response from a merchant that accepts RUA payments. */
-export interface PaymentRequired {
-  scheme: "rua-zk";
+export const X402_VERSION = 2;
+export const SCHEME = "rua-zk";
+export const NETWORK = "stellar:testnet";
+
+export const HEADER_REQUIRED = "payment-required";
+export const HEADER_SIGNATURE = "payment-signature";
+export const HEADER_RESPONSE = "payment-response";
+
+export interface ResourceInfo {
+  url: string;
+  description?: string;
+  mimeType?: string;
+}
+
+export interface PaymentRequirements {
+  scheme: string;
   network: string;
   /** Token contract to pay in. */
   asset: string;
-  /** Merchant address that must receive the funds. */
-  payTo: string;
-  /** Price in the token's smallest unit, as a decimal string. */
+  /** Price in the token's smallest unit. */
   amount: string;
-  resource: string;
-  description: string;
+  payTo: string;
+  maxTimeoutSeconds: number;
+  extra: Record<string, unknown>;
 }
 
-/** Header the agent sends on retry, holding the payment transaction hash. */
-export const PAYMENT_HEADER = "x-payment";
+export interface PaymentRequired {
+  x402Version: number;
+  error?: string;
+  resource: ResourceInfo;
+  accepts: PaymentRequirements[];
+}
 
-export function parsePaymentRequired(body: unknown): PaymentRequired {
-  const b = body as Partial<PaymentRequired>;
-  if (b?.scheme !== "rua-zk") throw new Error("merchant does not accept RUA payments");
-  for (const key of ["network", "asset", "payTo", "amount", "resource"] as const) {
-    if (typeof b[key] !== "string" || !b[key]) throw new Error(`payment request is missing ${key}`);
-  }
-  if (!StrKey.isValidEd25519PublicKey(b.payTo!) && !StrKey.isValidContract(b.payTo!)) throw new Error("payTo is not a Stellar address");
-  if (!StrKey.isValidContract(b.asset!)) throw new Error("asset is not a token contract");
-  if (!/^[1-9][0-9]*$/.test(b.amount!)) throw new Error("amount must be a positive integer");
-  return b as PaymentRequired;
+export interface PaymentPayload {
+  x402Version: number;
+  resource?: ResourceInfo;
+  accepted: PaymentRequirements;
+  payload: { transaction: string };
+}
+
+export interface SettleResponse {
+  success: boolean;
+  errorReason?: string;
+  payer?: string;
+  transaction: string;
+  network: string;
+}
+
+export function encodeHeader(value: unknown): string {
+  return Buffer.from(JSON.stringify(value)).toString("base64");
+}
+
+export function decodeHeader<T>(value: string): T {
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(value)) throw new Error("header is not base64");
+  return JSON.parse(Buffer.from(value, "base64").toString("utf8")) as T;
+}
+
+function isAddress(a: unknown): a is string {
+  return typeof a === "string" && (StrKey.isValidEd25519PublicKey(a) || StrKey.isValidContract(a));
+}
+
+/** Check one requirements entry is a usable RUA payment request. */
+export function checkRequirements(r: Partial<PaymentRequirements>): PaymentRequirements {
+  if (r.scheme !== SCHEME) throw new Error(`scheme ${r.scheme} is not ${SCHEME}`);
+  if (r.network !== NETWORK) throw new Error(`network ${r.network} is not ${NETWORK}`);
+  if (!isAddress(r.payTo)) throw new Error("payTo is not a Stellar address");
+  if (typeof r.asset !== "string" || !StrKey.isValidContract(r.asset)) throw new Error("asset is not a token contract");
+  if (typeof r.amount !== "string" || !/^[1-9][0-9]{0,19}$/.test(r.amount)) throw new Error("amount must be a positive integer");
+  if (typeof r.maxTimeoutSeconds !== "number" || r.maxTimeoutSeconds <= 0) throw new Error("maxTimeoutSeconds is missing");
+  return { ...r, extra: r.extra ?? {} } as PaymentRequirements;
+}
+
+/** Pick the RUA entry, in the given asset, out of a 402's PaymentRequired. */
+export function selectRequirements(required: PaymentRequired, asset: string): PaymentRequirements {
+  if (required.x402Version !== X402_VERSION) throw new Error(`x402 version ${required.x402Version} is not supported`);
+  const entry = required.accepts?.find((a) => a.scheme === SCHEME && a.network === NETWORK && a.asset === asset);
+  if (!entry) throw new Error("merchant does not accept a RUA payment in this wallet's token");
+  return checkRequirements(entry);
 }
 
 export interface VerifiedPayment {
@@ -48,19 +108,18 @@ function amountOf(data: unknown): bigint | null {
 /**
  * Check on the ledger that `hash` is a successful RUA payment of at least
  * `expected.amount` of `expected.asset` to `expected.payTo`, made within
- * `maxAgeSeconds`. The token's own transfer event is the proof of funds; the
- * wallet's `paid` event shows it went through a RUA policy check.
+ * `expected.maxTimeoutSeconds`. The token's own transfer event is the proof
+ * of funds; the wallet's `paid` event shows it went through a RUA policy check.
  */
 export async function verifyPayment(
   server: rpc.Server,
   hash: string,
-  expected: Pick<PaymentRequired, "asset" | "payTo" | "amount">,
-  maxAgeSeconds = 600,
+  expected: Pick<PaymentRequirements, "asset" | "payTo" | "amount" | "maxTimeoutSeconds">,
 ): Promise<VerifiedPayment> {
-  if (!/^[0-9a-f]{64}$/i.test(hash)) throw new Error("payment header is not a transaction hash");
+  if (!/^[0-9a-f]{64}$/i.test(hash)) throw new Error("payment transaction is not a transaction hash");
   const tx = await server.getTransaction(hash);
   if (tx.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error(`transaction is ${tx.status.toLowerCase()}`);
-  if (tx.latestLedgerCloseTime - tx.createdAt > maxAgeSeconds) throw new Error("payment is too old");
+  if (tx.latestLedgerCloseTime - tx.createdAt > expected.maxTimeoutSeconds) throw new Error("payment is too old");
 
   const events = humanizeEvents(tx.events.contractEventsXdr.flat());
   const price = BigInt(expected.amount);

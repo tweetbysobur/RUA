@@ -16,6 +16,7 @@ async function main() {
       return;
     }
     console.log(`merchant answered ${result.status}`);
+    if (result.settlement) console.log(`PAYMENT-RESPONSE: success=${result.settlement.success} tx=${result.settlement.transaction}`);
     console.log(result.body);
     return;
   }

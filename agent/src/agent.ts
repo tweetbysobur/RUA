@@ -1,6 +1,17 @@
 import { Keypair } from "@stellar/stellar-sdk";
 import { env } from "./config.js";
-import { PAYMENT_HEADER, parsePaymentRequired } from "./payment.js";
+import {
+  HEADER_REQUIRED,
+  HEADER_RESPONSE,
+  HEADER_SIGNATURE,
+  X402_VERSION,
+  type PaymentPayload,
+  type PaymentRequired,
+  type SettleResponse,
+  decodeHeader,
+  encodeHeader,
+  selectRequirements,
+} from "./payment.js";
 import { PolicyRefusal } from "./proof.js";
 import { requestProof } from "./prover-client.js";
 import { RuaWallet } from "./wallet.js";
@@ -11,41 +22,54 @@ export interface FetchResult {
   status: number;
   body: string;
   paid?: { hash: string; amount: bigint; payTo: string };
+  settlement?: SettleResponse;
   refused?: string;
 }
 
 /**
- * Fetch a resource. If the merchant answers 402, get a proof from the owner's
- * policy prover, pay through the RUA wallet and retry with the receipt. If the
+ * Fetch a resource. On an x402 402, get a proof from the owner's policy
+ * prover, pay through the RUA wallet and retry with PAYMENT-SIGNATURE. If the
  * policy does not allow the payment, nothing is sent on chain.
  */
 export async function payAndFetch(url: string, log: Log = () => {}): Promise<FetchResult> {
   const first = await fetch(url);
   if (first.status !== 402) return { status: first.status, body: await first.text() };
 
-  const request = parsePaymentRequired(await first.json());
-  const token = env("TOKEN_ID");
-  if (request.asset !== token) throw new Error(`merchant wants ${request.asset}, this wallet holds ${token}`);
-  const amount = BigInt(request.amount);
-  log(`402 from merchant: ${request.description || request.resource}, price ${request.amount} to ${request.payTo}`);
+  const header = first.headers.get(HEADER_REQUIRED);
+  const required = header ? decodeHeader<PaymentRequired>(header) : ((await first.json()) as PaymentRequired);
+  const requirements = selectRequirements(required, env("TOKEN_ID"));
+  const amount = BigInt(requirements.amount);
+  log(`402 from merchant: ${required.resource.description ?? required.resource.url}, price ${requirements.amount} to ${requirements.payTo}`);
 
   const wallet = await RuaWallet.connect(env("WALLET_ID"), Keypair.fromSecret(env("AGENT_SECRET")));
   log("asking the owner's policy prover for a proof");
 
   let proof;
   try {
-    proof = await requestProof(request.payTo, amount);
+    proof = await requestProof(requirements.payTo, amount);
   } catch (err) {
     if (err instanceof PolicyRefusal) {
-      log(`the owner's policy refused this payment. No transaction sent.`);
+      log("the owner's policy refused this payment. No transaction sent.");
       return { status: 402, body: "", refused: err.message };
     }
     throw err;
   }
   log(`proof ready for payment #${proof.nonce}, sending pay() to the wallet contract`);
-  const hash = await wallet.pay(request.payTo, amount, proof);
+  const hash = await wallet.pay(requirements.payTo, amount, proof);
   log(`paid on chain, tx ${hash}`);
 
-  const second = await fetch(url, { headers: { [PAYMENT_HEADER]: hash } });
-  return { status: second.status, body: await second.text(), paid: { hash, amount, payTo: request.payTo } };
+  const payment: PaymentPayload = {
+    x402Version: X402_VERSION,
+    resource: required.resource,
+    accepted: requirements,
+    payload: { transaction: hash },
+  };
+  const second = await fetch(url, { headers: { [HEADER_SIGNATURE]: encodeHeader(payment) } });
+  const response = second.headers.get(HEADER_RESPONSE);
+  return {
+    status: second.status,
+    body: await second.text(),
+    paid: { hash, amount, payTo: requirements.payTo },
+    settlement: response ? decodeHeader<SettleResponse>(response) : undefined,
+  };
 }
