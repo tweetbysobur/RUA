@@ -8,6 +8,8 @@ const RPC_URL = import.meta.env.VITE_RPC_URL ?? "https://soroban-testnet.stellar
 const PASSPHRASE = Networks.TESTNET;
 const EXPLORER = "https://stellar.expert/explorer/testnet";
 const XLM = 10_000_000n;
+/** Ledgers per getEvents call. */
+const EVENT_WINDOW = 10_000;
 
 interface Status {
   owner: string;
@@ -90,15 +92,20 @@ async function load() {
 }
 
 async function loadPayments() {
-  // Start at the oldest ledger this RPC still keeps events for.
+  // RPC scans a limited ledger range per call, so walk the range it still
+  // keeps in fixed windows, from the oldest ledger to the latest.
   const health = await server.getHealth();
   const topic = nativeToScVal("paid", { type: "symbol" }).toXDR("base64");
-  const res = await server.getEvents({
-    startLedger: health.oldestLedger,
-    filters: [{ type: "contract", contractIds: [walletId], topics: [[topic, "*"]] }],
-    limit: 200,
-  });
-  const rows = res.events.reverse().map((e) => {
+  const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [walletId], topics: [[topic, "*"]] }];
+  const windows: number[] = [];
+  for (let from = health.oldestLedger; from <= health.latestLedger; from += EVENT_WINDOW) windows.push(from);
+  const pages = await Promise.all(
+    windows.map((from) =>
+      server.getEvents({ startLedger: from, endLedger: Math.min(from + EVENT_WINDOW, health.latestLedger + 1), filters, limit: 1000 }),
+    ),
+  );
+  const events = pages.flatMap((p) => p.events);
+  const rows = events.reverse().map((e) => {
     const merchant = scValToNative(e.topic[1] as xdr.ScVal) as string;
     const data = scValToNative(e.value) as { amount: bigint; spent_today: bigint };
     const tr = document.createElement("tr");
