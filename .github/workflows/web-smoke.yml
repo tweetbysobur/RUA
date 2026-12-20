@@ -1,0 +1,36 @@
+# Renders the owner dashboard against a live testnet wallet and keeps a screenshot.
+name: dashboard smoke test
+on:
+  workflow_dispatch:
+    inputs:
+      wallet:
+        description: Wallet contract ID on testnet
+        required: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: npm install --no-save playwright@1.66.1 && npx playwright install --with-deps chromium
+      - name: Render dashboard
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          for _ in $(seq 1 50); do curl -s localhost:4173 >/dev/null && break; sleep 0.2; done
+          node scripts/smoke.mjs http://localhost:4173/ "${{ inputs.wallet }}" dashboard.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dashboard-screenshot
+          path: web/dashboard.png
