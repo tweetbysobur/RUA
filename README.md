@@ -13,27 +13,29 @@ Plain spending-limit wallets put the limits in contract storage, where anyone ca
 ## How a payment works
 
 ```
-agent ──GET──────────────▶ merchant API
-agent ◀──402 {price, payTo}─┘
-agent ──spent_today()────▶ RUA wallet (read)
-agent ──zkpay prove──────▶ local proof, about 0.6 s
+agent ──GET──────────────────────────────▶ merchant API
+agent ◀──402 + PAYMENT-REQUIRED (x402 v2)──┘
+agent ──{merchant, amount}──▶ owner's policy prover
+        prover reads the wallet's day total and payment counter from the chain,
+        proves against the private policy (about 0.6 s), or refuses
+agent ◀──proof────────────────┘
 agent ──pay(merchant, amount, proof)──▶ RUA wallet
-        wallet builds [commitment, merchant id, amount, spent today]
+        wallet builds [commitment, merchant id, amount, spent today, payment counter]
         wallet ──verify(proof, inputs)──▶ verifier (BN254 pairing check)
         wallet ──transfer──▶ merchant, emits `paid`
-agent ──GET + X-Payment: <tx hash>──▶ merchant
+agent ──GET + PAYMENT-SIGNATURE (tx hash)──▶ merchant
         merchant checks the token transfer and `paid` event on the ledger
-agent ◀──200 data───────────┘
+agent ◀──200 + PAYMENT-RESPONSE + data─────┘
 ```
 
-The wallet builds the public inputs from its own state and the call arguments. A proof made for one merchant, amount or daily total fails for any other, and a proof made under an old policy fails after the owner changes it.
+The wallet builds every public input from its own state and the call arguments. The payment counter makes each proof good for exactly one payment: it cannot be replayed, saved for later, or used for another merchant, amount or day total. A new policy voids every proof made under the old one.
 
-What the chain sees: the payment itself (merchant and amount, like any Stellar transfer) and the fact that it passed the policy. What stays private: the other approved merchants, the caps, and how close the agent is to them.
+What the chain sees: the payment itself (merchant and amount, like any Stellar transfer) and the fact that it passed the policy. What stays private: the other approved merchants, the caps, and how close the agent is to them. The agent never sees the policy either: it only gets proofs or a bare refusal from the owner's prover.
 
 ## What the circuit proves
 
 Private inputs: up to 8 merchant ids, cap per payment, cap per day, a random salt.
-Public inputs: policy commitment, merchant id, amount, amount already spent today.
+Public inputs: policy commitment, merchant id, amount, amount already spent today, payment counter.
 
 1. Poseidon(policy) equals the commitment stored in the wallet.
 2. The merchant id is one of the approved ids (and not zero, so empty slots never match).
@@ -42,29 +44,46 @@ Public inputs: policy commitment, merchant id, amount, amount already spent toda
 
 Merchant id is the first 31 bytes of sha256 of the address string. The prover and the contract compute it the same way, and a test checks they agree.
 
+## Where the keys come from
+
+No single person made the proving keys.
+
+- **Phase 1** is the public Hermez Powers of Tau (`powersOfTau28_hez_final_13.ptau`, BLAKE2b checked against the hash published by snarkjs), built by many independent contributors.
+- **Phase 2** is specific to this circuit. Each contributor multiplies delta by fresh randomness and throws it away. One honest contributor is enough. The record is in `keys/ceremony.json`.
+- `zkpay ceremony verify` re-derives the keys from the Powers of Tau and the circuit and checks every contribution with pairings. CI runs it on every push.
+
+Anyone can add a contribution:
+
+```bash
+cargo build --release --manifest-path zk/Cargo.toml
+zk/target/release/zkpay ceremony contribute --name "your name" --keys keys
+```
+
+After a new contribution, redeploy the verifier, since its verification key changes.
+
 ## On testnet
 
-Deployed and run by the `testnet demo` workflow (Actions tab) on Dec 19, 2026. Anyone can rerun it, or run `scripts/deploy.sh` for a fresh copy.
+Deployed and run by the `testnet demo` workflow on Dec 20, 2026. Anyone can rerun it, or run `scripts/deploy.sh` for a fresh copy.
 
 | | |
 | --- | --- |
-| Verifier | [`CAK4WDC3MO77J4CSQ4DBQZB7IKP4H6PPKEVI3JRSMW4H5NZUVDNS4WTD`](https://stellar.expert/explorer/testnet/contract/CAK4WDC3MO77J4CSQ4DBQZB7IKP4H6PPKEVI3JRSMW4H5NZUVDNS4WTD) |
-| Wallet | [`CBSTYQJ6CD7C7NXHSYDS56TQ4IS25OEHXCEDX6BPC5W2WCSSPU7DDEC2`](https://stellar.expert/explorer/testnet/contract/CBSTYQJ6CD7C7NXHSYDS56TQ4IS25OEHXCEDX6BPC5W2WCSSPU7DDEC2) |
-| Policy commitment | `049b6e8870451728b43bb3f907b8c8353a353a64b26956ce06ce6c2e69b2c499` |
-| Payment 1, 0.1 XLM, proof checked on chain | [`6ddb83d4...0168c02`](https://stellar.expert/explorer/testnet/tx/6ddb83d4f287f59dfc5def137b8fa057a233943091f95c25cb5e124540168c02) |
-| Payment 2, 0.2 XLM, proof checked on chain | [`fd33bd34...585c480c`](https://stellar.expert/explorer/testnet/tx/fd33bd345253ea8ff8841076b8ad5db0788839201136a6f1c9bbbd1f585c480c) |
+| Verifier | [`CCR5NAHV3CG2COPD6T3S6FWIFGBMU3VTSZ5HOWGKXCKJI2GN6AJBFDPK`](https://stellar.expert/explorer/testnet/contract/CCR5NAHV3CG2COPD6T3S6FWIFGBMU3VTSZ5HOWGKXCKJI2GN6AJBFDPK) |
+| Wallet | [`CDRRG5XKPIWMVAYPM473EDLBKJE6WOQRSW7H6VGDBKJRHNHDZC6EAHNU`](https://stellar.expert/explorer/testnet/contract/CDRRG5XKPIWMVAYPM473EDLBKJE6WOQRSW7H6VGDBKJRHNHDZC6EAHNU) |
+| Policy commitment | `059f47163acbe80c378c303ae01134f0e18c56362365dec3f2e7881e71b7f0e1` |
+| Payment #0, 0.1 XLM, proof checked on chain | [`92af5927...2301ce17`](https://stellar.expert/explorer/testnet/tx/92af5927116cc61f1376e93b467a0ffea53dc10b92d78aaa195d43252301ce17) |
+| Payment #1, 0.2 XLM, proof checked on chain | [`bdc941ee...635455ca`](https://stellar.expert/explorer/testnet/tx/bdc941eec17a1c520ccc85b119a31bd4f779e0c468cfe2b5918f68f1635455ca) |
 
-In the same run the agent was refused twice by its own policy, a 6 XLM item above the 5 XLM cap and a merchant not on the list, and sent no transaction for either. The wallet went from 50 XLM to 49.7 XLM.
+In the same run the owner's prover refused two payments, a 6 XLM item above the 5 XLM cap and a merchant not on the list, and no transaction was sent for either. The wallet went from 50 XLM to 49.7 XLM.
 
 ## Layout
 
 | Path | What it is |
 | --- | --- |
-| `zk/` | Rust crate and `zkpay` CLI: the spend circuit (arkworks, Groth16 on BN254), policy files, proving |
-| `keys/` | Proving key and verification key for the circuit |
+| `zk/` | Rust crate and `zkpay` CLI: the spend circuit (arkworks, Groth16 on BN254), policy files, proving, and the key ceremony |
+| `keys/` | Proving key, verification key and the ceremony record |
 | `contracts/verifier` | Soroban Groth16 verifier. Verification key is fixed at deploy time |
-| `contracts/wallet` | Soroban RUA wallet: `pay`, `set_policy`, `set_agent`, `set_paused`, `withdraw`, `status` |
-| `agent/` | TypeScript agent that pays 402 responses through the wallet, and a demo merchant that sells live testnet data |
+| `contracts/wallet` | Soroban RUA wallet: `pay`, `set_policy`, `set_agent`, `set_paused`, `withdraw`, `status`, `nonce` |
+| `agent/` | TypeScript agent that pays x402 402s through the wallet, the owner's policy prover, and a demo merchant that sells live testnet data |
 | `web/` | Owner dashboard: balance, spend today, payment history, pause and withdraw with a Stellar wallet |
 | `scripts/` | `deploy.sh` (fresh testnet deployment) and `demo.sh` (the agent run) |
 
@@ -78,20 +97,21 @@ cargo install --locked stellar-cli
 (cd agent && npm ci)
 
 scripts/deploy.sh   # fresh testnet identities, verifier, wallet, private policy, 50 XLM funding
-scripts/demo.sh     # agent pays twice inside the policy, then is refused twice
+scripts/demo.sh     # starts the owner's prover and two merchants; the agent pays twice, then is refused twice
 ```
 
-`deploy.sh` writes `agent/.env` and `policy.json`. Both are git-ignored: the policy file is the private part and never leaves your machine.
+`deploy.sh` writes `agent/owner.env` and `policy.json` for the owner, and `agent/.env` for the agent, which holds no policy, only the prover's address and a token. All three are git-ignored.
 
-The demo runs two merchants on localhost. The approved shop sells a live ledger snapshot (0.1 XLM) and fee stats (0.2 XLM), which the agent buys. A 6 XLM report is above the private 5 XLM cap, and the second merchant is not on the approved list. For those two the agent gets no proof and sends no transaction.
+The demo runs on localhost. The approved shop sells a live ledger snapshot (0.1 XLM) and fee stats (0.2 XLM), which the agent buys. A 6 XLM report is above the private 5 XLM cap, and the second merchant is not on the approved list. For those two the prover refuses and the agent sends no transaction.
 
-Agent commands on their own:
+Pieces on their own:
 
 ```bash
 cd agent
+npm run prover                                    # owner's policy prover on 127.0.0.1:4030
 npm run merchant                                  # demo merchant on :4021
 npm run agent -- fetch http://localhost:4021/fees # pay and fetch
-npm run agent -- status                           # balance, spent today, policy commitment
+npm run agent -- status                           # balance, spent today, payments, policy commitment
 ```
 
 Owner dashboard:
@@ -105,18 +125,18 @@ Connect the owner account in a Stellar wallet (Varial, xBull, Lobstr and others 
 ### Tests
 
 ```bash
-cargo test --release --manifest-path zk/Cargo.toml         # circuit: allowed and refused cases, Groth16 round trip
+cargo test --release --manifest-path zk/Cargo.toml         # circuit, ceremony (keys from a test Powers of Tau, contributions, tampering)
 cargo test --release --manifest-path contracts/Cargo.toml  # wallet + verifier with real proofs, no mocks in the proof path
-(cd agent && npm test)
+(cd agent && npm test)                                      # x402 messages
 ```
 
 ## Limits and honest notes
 
-- **Trusted setup.** The keys in `keys/` come from a single-party Groth16 setup. Whoever ran it could forge proofs. A production deployment needs a multi-party setup ceremony.
-- **Private from the public, not from the agent.** The agent holds the policy file because it has to prove against it. The contract still refuses anything outside the policy, whatever the agent does.
-- **The 402 flow** is modeled on x402 but uses its own scheme, `rua-zk`, with the payment transaction hash as the receipt. It does not plug into x402 facilitators yet.
+- **Not audited.** This is hackathon code on testnet. It needs an external audit before it holds real money.
+- **The prover token is a key.** Whoever holds the agent's prover token can ask for proofs, though only for payments the policy allows. Change it when you change the agent.
+- **More phase 2 contributors make the keys stronger.** Two have contributed so far. Production keys should have many, from people who do not know each other.
+- **x402, own scheme.** Messages follow x402 v2, but the scheme is `rua-zk`: the wallet pays by contract call after its proof check, so the merchant verifies the transaction itself instead of using an x402 facilitator.
 - Days are UTC days by ledger time. Up to 8 merchants per policy. Amounts up to 2^64 - 1 in the token's smallest unit.
-- Not audited. Testnet only.
 
 ## License
 
