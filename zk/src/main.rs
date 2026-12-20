@@ -126,9 +126,12 @@ impl PolicyFile {
     }
 }
 
+/// Account (G...) or contract (C...) address with a valid checksum.
 fn check_address(a: &str) -> Result<()> {
-    let ok = a.len() == 56 && (a.starts_with('G') || a.starts_with('C')) && a.chars().all(|c| c.is_ascii_uppercase() || ('2'..='7').contains(&c));
-    if ok { Ok(()) } else { Err(format!("not a Stellar account or contract address: {a}").into()) }
+    match stellar_strkey::Strkey::from_string(a) {
+        Ok(stellar_strkey::Strkey::PublicKeyEd25519(_)) | Ok(stellar_strkey::Strkey::Contract(_)) => Ok(()),
+        _ => Err(format!("not a Stellar account or contract address: {a}").into()),
+    }
 }
 
 #[derive(Serialize)]

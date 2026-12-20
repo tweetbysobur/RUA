@@ -18,6 +18,7 @@ interface Status {
   commitment: Uint8Array;
   paused: boolean;
   spent_today: bigint;
+  nonce: bigint;
   balance: bigint;
 }
 
@@ -80,6 +81,7 @@ async function load() {
   status = (await c.status()).result;
   $("balance").textContent = formatXlm(status.balance);
   $("spent").textContent = formatXlm(status.spent_today);
+  $("count").textContent = status.nonce.toString();
   $("state").innerHTML = status.paused ? '<span class="dot off"></span>Paused by owner' : '<span class="dot on"></span>Active';
   $("agent").textContent = status.agent;
   $("owner").textContent = status.owner;

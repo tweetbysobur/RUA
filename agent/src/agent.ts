@@ -44,18 +44,29 @@ export async function payAndFetch(url: string, log: Log = () => {}): Promise<Fet
   const wallet = await RuaWallet.connect(env("WALLET_ID"), Keypair.fromSecret(env("AGENT_SECRET")));
   log("asking the owner's policy prover for a proof");
 
-  let proof;
-  try {
-    proof = await requestProof(requirements.payTo, amount);
-  } catch (err) {
-    if (err instanceof PolicyRefusal) {
-      log("the owner's policy refused this payment. No transaction sent.");
-      return { status: 402, body: "", refused: err.message };
+  // A proof is for the wallet's current payment slot and day total. If
+  // another payment lands first, the proof goes stale and the wallet rejects
+  // it (contract error #3) before any money moves, so ask once more.
+  let hash: string | undefined;
+  for (let attempt = 1; !hash; attempt++) {
+    let proof;
+    try {
+      proof = await requestProof(requirements.payTo, amount);
+    } catch (err) {
+      if (err instanceof PolicyRefusal) {
+        log("the owner's policy refused this payment. No transaction sent.");
+        return { status: 402, body: "", refused: err.message };
+      }
+      throw err;
     }
-    throw err;
+    log(`proof ready for payment #${proof.nonce}, sending pay() to the wallet contract`);
+    try {
+      hash = await wallet.pay(requirements.payTo, amount, proof);
+    } catch (err) {
+      if (attempt >= 2 || !/Error\(Contract, #3\)/.test((err as Error).message)) throw err;
+      log("proof went stale before it landed, asking for a fresh one");
+    }
   }
-  log(`proof ready for payment #${proof.nonce}, sending pay() to the wallet contract`);
-  const hash = await wallet.pay(requirements.payTo, amount, proof);
   log(`paid on chain, tx ${hash}`);
 
   const payment: PaymentPayload = {

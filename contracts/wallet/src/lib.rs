@@ -11,7 +11,7 @@
 //! proof good for exactly one payment.
 
 use soroban_sdk::{
-    contract, contractclient, contracterror, contractevent, contractimpl, contracttype, token, vec, Address, BytesN, Env, Vec, U256,
+    contract, contractclient, contracterror, contractevent, contractimpl, contracttype, panic_with_error, token, vec, Address, BytesN, Env, Vec, U256,
 };
 
 /// Same layout as the verifier's `Proof`.
@@ -40,6 +40,8 @@ pub enum Error {
     ProofRejected = 3,
     /// Withdraw amount is zero or negative.
     BadWithdraw = 4,
+    /// Policy commitment is not a BN254 scalar, so no proof could ever match it.
+    BadCommitment = 5,
 }
 
 #[contracttype]
@@ -117,6 +119,9 @@ pub struct Wallet;
 #[contractimpl]
 impl Wallet {
     pub fn __constructor(env: Env, owner: Address, agent: Address, token: Address, verifier: Address, commitment: BytesN<32>) {
+        if !is_scalar(&commitment) {
+            panic_with_error!(&env, Error::BadCommitment);
+        }
         let s = env.storage().instance();
         s.set(&DataKey::Owner, &owner);
         s.set(&DataKey::Agent, &agent);
@@ -175,11 +180,15 @@ impl Wallet {
     }
 
     /// Owner replaces the policy. Takes effect on the next payment.
-    pub fn set_policy(env: Env, commitment: BytesN<32>) {
+    pub fn set_policy(env: Env, commitment: BytesN<32>) -> Result<(), Error> {
         owner(&env).require_auth();
         bump(&env);
+        if !is_scalar(&commitment) {
+            return Err(Error::BadCommitment);
+        }
         env.storage().instance().set(&DataKey::Commitment, &commitment);
         PolicyChanged { commitment }.publish(&env);
+        Ok(())
     }
 
     /// Owner replaces the agent key.
@@ -252,6 +261,17 @@ fn merchant_id(env: &Env, merchant: &Address) -> BytesN<32> {
     let mut be = [0u8; 32];
     be[1..].copy_from_slice(&digest[..31]);
     BytesN::from_array(env, &be)
+}
+
+/// BN254 scalar field modulus r, big endian.
+const FR_MODULUS: [u8; 32] = [
+    0x30, 0x64, 0x4e, 0x72, 0xe1, 0x31, 0xa0, 0x29, 0xb8, 0x50, 0x45, 0xb6, 0x81, 0x81, 0x58, 0x5d,
+    0x28, 0x33, 0xe8, 0x48, 0x79, 0xb9, 0x70, 0x91, 0x43, 0xe1, 0xf5, 0x93, 0xf0, 0x00, 0x00, 0x01,
+];
+
+/// Big-endian byte strings of equal length compare like the numbers they hold.
+fn is_scalar(commitment: &BytesN<32>) -> bool {
+    commitment.to_array() < FR_MODULUS
 }
 
 fn today(env: &Env) -> u64 {

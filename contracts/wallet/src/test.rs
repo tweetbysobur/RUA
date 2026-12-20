@@ -247,6 +247,13 @@ fn new_policy_voids_old_proofs() {
 }
 
 #[test]
+fn commitment_outside_the_field_is_refused() {
+    let s = setup();
+    let too_big = BytesN::from_array(&s.env, &[0xff; 32]);
+    assert_eq!(s.wallet.try_set_policy(&too_big), Err(Ok(Error::BadCommitment)));
+}
+
+#[test]
 fn bad_amounts_rejected_before_verifying() {
     let s = setup();
     let proof = s.prove(&s.policy, &s.shop, XLM, 0);

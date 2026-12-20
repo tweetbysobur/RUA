@@ -39,13 +39,18 @@ function authorized(req: IncomingMessage): boolean {
   return given.length === token.length && timingSafeEqual(given, token);
 }
 
+/** Request body as JSON, or null when it is too large or not JSON. */
 async function readJson(req: IncomingMessage): Promise<unknown> {
   let raw = "";
   for await (const chunk of req) {
     raw += chunk;
-    if (raw.length > 4096) throw new Error("request too large");
+    if (raw.length > 4096) return null;
   }
-  return JSON.parse(raw);
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
 }
 
 async function handle(req: IncomingMessage, res: ServerResponse) {
@@ -58,7 +63,8 @@ async function handle(req: IncomingMessage, res: ServerResponse) {
   }
   if (++requests > LIMIT_PER_MINUTE) return send(res, 429, { error: "too many requests" });
 
-  const body = (await readJson(req)) as { merchant?: unknown; amount?: unknown };
+  const body = (await readJson(req)) as { merchant?: unknown; amount?: unknown } | null;
+  if (!body || typeof body !== "object") return send(res, 400, { error: "body must be a small JSON object" });
   const merchant = String(body.merchant ?? "");
   const amountText = String(body.amount ?? "");
   if (!StrKey.isValidEd25519PublicKey(merchant) && !StrKey.isValidContract(merchant)) {
