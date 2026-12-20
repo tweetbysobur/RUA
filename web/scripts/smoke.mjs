@@ -10,7 +10,14 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 await page.goto(`${url}?wallet=${wallet}`);
 await page.waitForFunction(() => document.querySelector("#balance")?.textContent?.includes("XLM"), null, { timeout: 60_000 });
-await page.waitForTimeout(3_000); // let the payments table fill
+// load() clears the message once the payment history has loaded too.
+await page.waitForFunction(() => document.querySelector("#message")?.textContent !== "Reading wallet...", null, { timeout: 60_000 });
+const health = await fetch("https://soroban-testnet.stellar.org", {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getHealth" }),
+}).then((r) => r.json());
+console.log(`rpc keeps ledgers ${health.result?.oldestLedger} to ${health.result?.latestLedger}`);
 await page.screenshot({ path: out, fullPage: true });
 const rows = await page.locator("#payments tr").count();
 console.log(`balance: ${await page.textContent("#balance")}`);
