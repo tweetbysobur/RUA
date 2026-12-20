@@ -8,8 +8,6 @@ const RPC_URL = import.meta.env.VITE_RPC_URL ?? "https://soroban-testnet.stellar
 const PASSPHRASE = Networks.TESTNET;
 const EXPLORER = "https://stellar.expert/explorer/testnet";
 const XLM = 10_000_000n;
-/** About seven days of ledgers, the default event retention of public RPC. */
-const HISTORY_LEDGERS = 120_000;
 
 interface Status {
   owner: string;
@@ -92,10 +90,11 @@ async function load() {
 }
 
 async function loadPayments() {
-  const latest = await server.getLatestLedger();
+  // Start at the oldest ledger this RPC still keeps events for.
+  const health = await server.getHealth();
   const topic = nativeToScVal("paid", { type: "symbol" }).toXDR("base64");
   const res = await server.getEvents({
-    startLedger: Math.max(latest.sequence - HISTORY_LEDGERS, 1),
+    startLedger: health.oldestLedger,
     filters: [{ type: "contract", contractIds: [walletId], topics: [[topic, "*"]] }],
     limit: 200,
   });

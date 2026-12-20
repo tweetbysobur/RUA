@@ -16,6 +16,7 @@ const rows = await page.locator("#payments tr").count();
 console.log(`balance: ${await page.textContent("#balance")}`);
 console.log(`spent today: ${await page.textContent("#spent")}`);
 console.log(`payment rows: ${rows}`);
+console.log(`message: ${(await page.textContent("#message")) || "-"}`);
 await browser.close();
 if (errors.length) {
   console.error(`page errors:\n${errors.join("\n")}`);
