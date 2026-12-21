@@ -86,6 +86,12 @@ const w = await instance(WALLET);
 const v = await instance(VERIFIER);
 check("D-02", "Wallet code hash matches a build of commit 3bcdf56", process.env.BUILT_WALLET_HASH, w.wasm, w.wasm === process.env.BUILT_WALLET_HASH, `on chain ${w.wasm}`);
 check("D-03", "Verifier code hash matches a build of commit 3bcdf56", process.env.BUILT_VERIFIER_HASH, v.wasm, v.wasm === process.env.BUILT_VERIFIER_HASH, `on chain ${v.wasm}`);
+const codeTtl = async (h) => {
+  const r = await server.getLedgerEntries(xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(h, "hex") })));
+  return r.entries[0]?.liveUntilLedgerSeq;
+};
+const mandateEntry = await server.getContractData(WALLET, xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Mandate"), nativeToScVal(1, { type: "u32" })]), rpc.Durability.Persistent).catch((e) => ({ liveUntilLedgerSeq: `read failed: ${e.message}` }));
+note("D-07", "Code and mandate TTL", `wallet code live until ${await codeTtl(w.wasm)}, verifier code live until ${await codeTtl(v.wasm)}, mandate 1 live until ${mandateEntry.liveUntilLedgerSeq}; about ${Math.round((w.liveUntil - health.latestLedger) * 5 / 86400 * 10) / 10} days left at 5 s per ledger`);
 note("D-04", "Instance TTL", `wallet live until ledger ${w.liveUntil}, verifier live until ledger ${v.liveUntil} (latest ${health.latestLedger})`);
 
 const sv = (name) => w.storage[JSON.stringify([name])];
@@ -138,7 +144,15 @@ for (const [i, txHash] of TXS.entries()) {
   check(`P-0${i + 1}`, `Payment #${i} succeeded as pay() on the live wallet`, "SUCCESS, pay, wallet", `${p.status}, ${p.fn}, ${p.contract}`,
     p.status === "SUCCESS" && p.fn === "pay" && p.contract === WALLET, `tx ${txHash}, ledger ${p.ledger}`);
   check(`P-1${i + 1}`, `Payment #${i} sent by the mandate's agent`, m1.agent, p.src, p.src === m1.agent);
-  note(`R-0${i + 1}`, `Payment #${i} resources`, `fee charged ${p.fee} stroops, ${p.instructions} CPU instructions, ${p.readBytes} bytes read, ${p.writeBytes} bytes written`);
+  const feeParts = {};
+  (function walk(o, depth) {
+    if (!o || typeof o !== "object" || depth > 8) return;
+    for (const [k, val] of Object.entries(o)) {
+      if (/FeeCharged$/.test(k)) feeParts[k] = String(val);
+      else walk(val, depth + 1);
+    }
+  })(t.resultMetaXdr, 0);
+  note(`R-0${i + 1}`, `Payment #${i} resources`, `fee charged ${p.fee} stroops (bid ${parsed.fee}), ${JSON.stringify(feeParts)}, ${p.instructions} CPU instructions, ${p.readBytes} bytes read, ${p.writeBytes} bytes written`);
   const paid = p.events.find((e) => e.contractId === WALLET && e.topics[0] === "paid");
   const transfer = p.events.find((e) => e.contractId === nativeSac && e.topics[0] === "transfer");
   const paidOk = paid && paid.topics[1] === p.merchant && Number(paid.topics[2]) === p.mandate &&
