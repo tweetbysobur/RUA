@@ -20,7 +20,8 @@
 //! Budgets are ceilings, not escrow. All mandates draw on the wallet balance.
 
 use soroban_sdk::{
-    contract, contractclient, contracterror, contractevent, contractimpl, contracttype, token, vec, Address, Bytes, BytesN, Env, Vec, U256,
+    contract, contractclient, contracterror, contractevent, contractimpl, contracttype, token, vec,
+    Address, Bytes, BytesN, Env, Vec, U256,
 };
 
 /// Same layout as the verifier's `Proof`.
@@ -270,7 +271,13 @@ impl Wallet {
     // ----- Mandates (owner) -----
 
     /// Issue a mandate to `agent`. Returns its id.
-    pub fn create_mandate(env: Env, agent: Address, commitment: BytesN<32>, valid_from: u64, valid_until: u64) -> Result<u32, Error> {
+    pub fn create_mandate(
+        env: Env,
+        agent: Address,
+        commitment: BytesN<32>,
+        valid_from: u64,
+        valid_until: u64,
+    ) -> Result<u32, Error> {
         owner(&env).require_auth();
         bump(&env);
         if !is_scalar(&commitment) {
@@ -280,10 +287,27 @@ impl Wallet {
             return Err(Error::BadWindow);
         }
         let id: u32 = get(&env, &DataKey::NextMandate);
-        env.storage().instance().set(&DataKey::NextMandate, &(id + 1));
-        let m = Mandate { agent: agent.clone(), commitment: commitment.clone(), valid_from, valid_until, status: MandateStatus::Active, spent: 0, nonce: 0 };
+        env.storage()
+            .instance()
+            .set(&DataKey::NextMandate, &(id + 1));
+        let m = Mandate {
+            agent: agent.clone(),
+            commitment: commitment.clone(),
+            valid_from,
+            valid_until,
+            status: MandateStatus::Active,
+            spent: 0,
+            nonce: 0,
+        };
         put_mandate(&env, id, &m);
-        MandateCreated { id, agent, commitment, valid_from, valid_until }.publish(&env);
+        MandateCreated {
+            id,
+            agent,
+            commitment,
+            valid_from,
+            valid_until,
+        }
+        .publish(&env);
         Ok(id)
     }
 
@@ -293,7 +317,8 @@ impl Wallet {
         let mut m = load_mandate(&env, id)?;
         let allowed = matches!(
             (m.status, status),
-            (MandateStatus::Active, MandateStatus::Paused) | (MandateStatus::Paused, MandateStatus::Active)
+            (MandateStatus::Active, MandateStatus::Paused)
+                | (MandateStatus::Paused, MandateStatus::Active)
         );
         if !allowed {
             return Err(Error::BadTransition);
@@ -351,7 +376,14 @@ impl Wallet {
     /// The mandate's agent pays `merchant` `amount` of the wallet token, with
     /// a proof that the payment fits the mandate's private policy.
     /// `reference` must not have been used before.
-    pub fn pay(env: Env, mandate_id: u32, merchant: Address, amount: i128, reference: BytesN<32>, proof: Proof) -> Result<(), Error> {
+    pub fn pay(
+        env: Env,
+        mandate_id: u32,
+        merchant: Address,
+        amount: i128,
+        reference: BytesN<32>,
+        proof: Proof,
+    ) -> Result<(), Error> {
         let mut m = load_mandate(&env, mandate_id)?;
         m.agent.require_auth();
         bump(&env);
@@ -397,12 +429,23 @@ impl Wallet {
         m.nonce += 1;
         put_mandate(&env, mandate_id, &m);
         env.storage().temporary().set(&ref_key, &true);
-        env.storage().temporary().extend_ttl(&ref_key, REF_TTL, REF_TTL);
+        env.storage()
+            .temporary()
+            .extend_ttl(&ref_key, REF_TTL, REF_TTL);
 
         let token = token::Client::new(&env, &get::<Address>(&env, &DataKey::Token));
         token.transfer(&env.current_contract_address(), &merchant, &amount);
 
-        Paid { merchant, mandate: mandate_id, amount, spent: m.spent, nonce, reference, commitment: m.commitment }.publish(&env);
+        Paid {
+            merchant,
+            mandate: mandate_id,
+            amount,
+            spent: m.spent,
+            nonce,
+            reference,
+            commitment: m.commitment,
+        }
+        .publish(&env);
         Ok(())
     }
 
@@ -435,13 +478,19 @@ impl Wallet {
     pub fn propose_owner(env: Env, new_owner: Address) {
         owner(&env).require_auth();
         bump(&env);
-        env.storage().instance().set(&DataKey::PendingOwner, &new_owner);
+        env.storage()
+            .instance()
+            .set(&DataKey::PendingOwner, &new_owner);
         OwnerProposed { new_owner }.publish(&env);
     }
 
     /// Step 2 of an owner change, signed by the proposed owner.
     pub fn accept_owner(env: Env) -> Result<(), Error> {
-        let pending: Address = env.storage().instance().get(&DataKey::PendingOwner).ok_or(Error::NoPendingOwner)?;
+        let pending: Address = env
+            .storage()
+            .instance()
+            .get(&DataKey::PendingOwner)
+            .ok_or(Error::NoPendingOwner)?;
         pending.require_auth();
         bump(&env);
         set_owner(&env, &pending);
@@ -456,18 +505,32 @@ impl Wallet {
         let s = env.storage().instance();
         match &recovery {
             Some(_) if delay < MIN_RECOVERY_DELAY => return Err(Error::BadDelay),
-            Some(address) => s.set(&DataKey::Recovery, &Recovery { address: address.clone(), delay }),
+            Some(address) => s.set(
+                &DataKey::Recovery,
+                &Recovery {
+                    address: address.clone(),
+                    delay,
+                },
+            ),
             None => s.remove(&DataKey::Recovery),
         }
         s.remove(&DataKey::PendingRecovery);
-        RecoverySet { recovery, delay: if s.has(&DataKey::Recovery) { delay } else { 0 } }.publish(&env);
+        RecoverySet {
+            recovery,
+            delay: if s.has(&DataKey::Recovery) { delay } else { 0 },
+        }
+        .publish(&env);
         Ok(())
     }
 
     /// Recovery address starts moving ownership to `new_owner`. Pauses all
     /// agent payments. The owner can cancel until the delay passes.
     pub fn start_recovery(env: Env, new_owner: Address) -> Result<(), Error> {
-        let r: Recovery = env.storage().instance().get(&DataKey::Recovery).ok_or(Error::NoRecovery)?;
+        let r: Recovery = env
+            .storage()
+            .instance()
+            .get(&DataKey::Recovery)
+            .ok_or(Error::NoRecovery)?;
         r.address.require_auth();
         bump(&env);
         let s = env.storage().instance();
@@ -475,7 +538,13 @@ impl Wallet {
             return Err(Error::RecoveryInProgress);
         }
         let eta = now(&env) + r.delay;
-        s.set(&DataKey::PendingRecovery, &PendingRecovery { new_owner: new_owner.clone(), eta });
+        s.set(
+            &DataKey::PendingRecovery,
+            &PendingRecovery {
+                new_owner: new_owner.clone(),
+                eta,
+            },
+        );
         s.set(&DataKey::Paused, &true);
         PausedChanged { paused: true }.publish(&env);
         RecoveryStarted { new_owner, eta }.publish(&env);
@@ -489,16 +558,27 @@ impl Wallet {
         let s = env.storage().instance();
         let p: PendingRecovery = s.get(&DataKey::PendingRecovery).ok_or(Error::NoRecovery)?;
         s.remove(&DataKey::PendingRecovery);
-        RecoveryCancelled { new_owner: p.new_owner }.publish(&env);
+        RecoveryCancelled {
+            new_owner: p.new_owner,
+        }
+        .publish(&env);
         Ok(())
     }
 
     /// Recovery address completes the owner change after the delay.
     pub fn finish_recovery(env: Env) -> Result<(), Error> {
-        let r: Recovery = env.storage().instance().get(&DataKey::Recovery).ok_or(Error::NoRecovery)?;
+        let r: Recovery = env
+            .storage()
+            .instance()
+            .get(&DataKey::Recovery)
+            .ok_or(Error::NoRecovery)?;
         r.address.require_auth();
         bump(&env);
-        let p: PendingRecovery = env.storage().instance().get(&DataKey::PendingRecovery).ok_or(Error::NoRecovery)?;
+        let p: PendingRecovery = env
+            .storage()
+            .instance()
+            .get(&DataKey::PendingRecovery)
+            .ok_or(Error::NoRecovery)?;
         if now(&env) < p.eta {
             return Err(Error::RecoveryNotReady);
         }
@@ -600,15 +680,23 @@ fn end_mandate(env: &Env, id: u32, status: MandateStatus) -> Result<(), Error> {
 
 fn load_mandate(env: &Env, id: u32) -> Result<Mandate, Error> {
     let key = DataKey::Mandate(id);
-    let m: Mandate = env.storage().persistent().get(&key).ok_or(Error::NoMandate)?;
-    env.storage().persistent().extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+    let m: Mandate = env
+        .storage()
+        .persistent()
+        .get(&key)
+        .ok_or(Error::NoMandate)?;
+    env.storage()
+        .persistent()
+        .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
     Ok(m)
 }
 
 fn put_mandate(env: &Env, id: u32, m: &Mandate) {
     let key = DataKey::Mandate(id);
     env.storage().persistent().set(&key, m);
-    env.storage().persistent().extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+    env.storage()
+        .persistent()
+        .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
 }
 
 fn set_owner(env: &Env, new_owner: &Address) {
@@ -616,7 +704,10 @@ fn set_owner(env: &Env, new_owner: &Address) {
     s.set(&DataKey::Owner, new_owner);
     s.remove(&DataKey::PendingOwner);
     s.remove(&DataKey::PendingRecovery);
-    OwnerChanged { owner: new_owner.clone() }.publish(env);
+    OwnerChanged {
+        owner: new_owner.clone(),
+    }
+    .publish(env);
 }
 
 fn now(env: &Env) -> u64 {
@@ -628,11 +719,16 @@ fn owner(env: &Env) -> Address {
 }
 
 fn get<V: soroban_sdk::TryFromVal<Env, soroban_sdk::Val>>(env: &Env, key: &DataKey) -> V {
-    env.storage().instance().get(key).expect("wallet is not set up")
+    env.storage()
+        .instance()
+        .get(key)
+        .expect("wallet is not set up")
 }
 
 fn bump(env: &Env) {
-    env.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
+    env.storage()
+        .instance()
+        .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
 }
 
 #[cfg(test)]

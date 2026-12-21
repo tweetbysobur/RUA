@@ -8,16 +8,22 @@ use blake2::{Blake2b512, Digest};
 use clap::{Parser, Subcommand};
 use rand::{rngs::OsRng, RngCore};
 use serde::{Deserialize, Serialize};
-use std::{fs, path::{Path, PathBuf}};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 use zkpay::{
     anyhow_like::Result,
     ceremony::{self, Contribution},
-    context, fr_be, fr_from_hex, g1_bytes, g1_from_bytes, g2_bytes, g2_from_bytes, merchant_id, network_id, task_hash, Policy,
-    MAX_MERCHANTS,
+    context, fr_be, fr_from_hex, g1_bytes, g1_from_bytes, g2_bytes, g2_from_bytes, merchant_id,
+    network_id, task_hash, Policy, MAX_MERCHANTS,
 };
 
 #[derive(Parser)]
-#[command(name = "zkpay", about = "Private spending policies, payment proofs and key ceremony for RUA wallets")]
+#[command(
+    name = "zkpay",
+    about = "Private spending policies, payment proofs and key ceremony for RUA wallets"
+)]
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,
@@ -146,8 +152,13 @@ impl PolicyFile {
             task: task_hash(&self.task),
             salt: fr_from_hex(&self.salt)?,
         };
-        if policy.per_payment_limit == 0 || policy.budget == 0 || policy.per_payment_limit > policy.budget {
-            return Err("limits must be above zero and the per-payment limit at most the budget".into());
+        if policy.per_payment_limit == 0
+            || policy.budget == 0
+            || policy.per_payment_limit > policy.budget
+        {
+            return Err(
+                "limits must be above zero and the per-payment limit at most the budget".into(),
+            );
         }
         Ok(policy)
     }
@@ -177,7 +188,8 @@ fn write_private(path: &Path, text: &str) -> Result<()> {
 /// Account (G...) or contract (C...) address with a valid checksum.
 fn check_address(a: &str) -> Result<()> {
     match stellar_strkey::Strkey::from_string(a) {
-        Ok(stellar_strkey::Strkey::PublicKeyEd25519(_)) | Ok(stellar_strkey::Strkey::Contract(_)) => Ok(()),
+        Ok(stellar_strkey::Strkey::PublicKeyEd25519(_))
+        | Ok(stellar_strkey::Strkey::Contract(_)) => Ok(()),
         _ => Err(format!("not a Stellar account or contract address: {a}").into()),
     }
 }
@@ -258,7 +270,13 @@ fn main() {
 
 fn run(cli: Cli) -> Result<()> {
     match cli.cmd {
-        Cmd::NewPolicy { merchants, per_payment_limit, budget, task, out } => {
+        Cmd::NewPolicy {
+            merchants,
+            per_payment_limit,
+            budget,
+            task,
+            out,
+        } => {
             let mut salt = [0u8; 32];
             OsRng.fill_bytes(&mut salt[1..]); // 248 random bits, always a valid field element
             let file = PolicyFile {
@@ -280,17 +298,47 @@ fn run(cli: Cli) -> Result<()> {
             check_address(&address)?;
             println!("{}", hex::encode(fr_be(&merchant_id(&address))));
         }
-        Cmd::Context { network_passphrase, wallet, mandate } => {
+        Cmd::Context {
+            network_passphrase,
+            wallet,
+            mandate,
+        } => {
             check_contract(&wallet)?;
-            println!("{}", hex::encode(fr_be(&context(&network_id(&network_passphrase), &wallet, mandate))));
+            println!(
+                "{}",
+                hex::encode(fr_be(&context(
+                    &network_id(&network_passphrase),
+                    &wallet,
+                    mandate
+                )))
+            );
         }
-        Cmd::Prove { pk, policy, network_passphrase, wallet, mandate, merchant, amount, spent, nonce } => {
+        Cmd::Prove {
+            pk,
+            policy,
+            network_passphrase,
+            wallet,
+            mandate,
+            merchant,
+            amount,
+            spent,
+            nonce,
+        } => {
             check_address(&merchant)?;
             check_contract(&wallet)?;
             let pk = load_pk(&pk)?;
             let p = load_policy(&policy)?;
             let ctx = context(&network_id(&network_passphrase), &wallet, mandate);
-            let (proof, public) = zkpay::prove(&pk, &p, ctx, merchant_id(&merchant), amount, spent, nonce, &mut OsRng)?;
+            let (proof, public) = zkpay::prove(
+                &pk,
+                &p,
+                ctx,
+                merchant_id(&merchant),
+                amount,
+                spent,
+                nonce,
+                &mut OsRng,
+            )?;
             let out = ProveOutput {
                 proof: ProofJson {
                     a: hex::encode(g1_bytes(&proof.a)),
@@ -313,12 +361,32 @@ fn run(cli: Cli) -> Result<()> {
 
 fn ceremony_cmd(cmd: CeremonyCmd) -> Result<()> {
     match cmd {
-        CeremonyCmd::Init { ptau, ptau_blake2b, keys } => {
+        CeremonyCmd::Init {
+            ptau,
+            ptau_blake2b,
+            keys,
+        } => {
             let (initial, file) = initial_from_ptau(&ptau, Some(&ptau_blake2b))?;
             fs::create_dir_all(&keys)?;
-            let name = ptau.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-            save_keys(&keys, &initial, &Transcript { phase1: Phase1 { file: name, blake2b: file }, contributions: vec![] })?;
-            println!("phase 2 started in {}. Add at least one contribution before using these keys.", keys.display());
+            let name = ptau
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            save_keys(
+                &keys,
+                &initial,
+                &Transcript {
+                    phase1: Phase1 {
+                        file: name,
+                        blake2b: file,
+                    },
+                    contributions: vec![],
+                },
+            )?;
+            println!(
+                "phase 2 started in {}. Add at least one contribution before using these keys.",
+                keys.display()
+            );
         }
         CeremonyCmd::Contribute { name, keys } => {
             let mut pk = load_pk(&keys.join("spend.pk"))?;
@@ -326,19 +394,30 @@ fn ceremony_cmd(cmd: CeremonyCmd) -> Result<()> {
             let c = ceremony::contribute(&mut pk, &name, &mut OsRng);
             transcript.contributions.push(ContributionJson::from(&c));
             save_keys(&keys, &pk, &transcript)?;
-            println!("contribution {} by {name} added", transcript.contributions.len());
+            println!(
+                "contribution {} by {name} added",
+                transcript.contributions.len()
+            );
         }
         CeremonyCmd::Verify { ptau, keys } => {
             let transcript = load_transcript(&keys)?;
             let (initial, _) = initial_from_ptau(&ptau, Some(&transcript.phase1.blake2b))?;
             let pk = load_pk(&keys.join("spend.pk"))?;
-            let contributions = transcript.contributions.iter().map(ContributionJson::parse).collect::<Result<Vec<_>>>()?;
+            let contributions = transcript
+                .contributions
+                .iter()
+                .map(ContributionJson::parse)
+                .collect::<Result<Vec<_>>>()?;
             ceremony::verify(&initial, &pk, &contributions, &mut OsRng)?;
             let vk_file = fs::read_to_string(keys.join("vk.json"))?;
             if vk_file != serde_json::to_string_pretty(&vk_json(&pk.vk))? {
                 return Err("vk.json does not match spend.pk".into());
             }
-            println!("keys check out: phase 1 {} ({}), phase 2 contributions:", transcript.phase1.file, &transcript.phase1.blake2b[..16]);
+            println!(
+                "keys check out: phase 1 {} ({}), phase 2 contributions:",
+                transcript.phase1.file,
+                &transcript.phase1.blake2b[..16]
+            );
             for (i, c) in contributions.iter().enumerate() {
                 println!("  {}. {}", i + 1, c.name);
             }
@@ -347,7 +426,10 @@ fn ceremony_cmd(cmd: CeremonyCmd) -> Result<()> {
     Ok(())
 }
 
-fn initial_from_ptau(path: &Path, expected_blake2b: Option<&str>) -> Result<(ProvingKey<Bn254>, String)> {
+fn initial_from_ptau(
+    path: &Path,
+    expected_blake2b: Option<&str>,
+) -> Result<(ProvingKey<Bn254>, String)> {
     let file = fs::read(path)?;
     let hash = hex::encode(Blake2b512::digest(&file));
     if let Some(expected) = expected_blake2b {
@@ -364,17 +446,27 @@ fn save_keys(dir: &Path, pk: &ProvingKey<Bn254>, transcript: &Transcript) -> Res
     let mut buf = Vec::new();
     pk.serialize_compressed(&mut buf)?;
     fs::write(dir.join("spend.pk"), buf)?;
-    fs::write(dir.join("vk.json"), serde_json::to_string_pretty(&vk_json(&pk.vk))?)?;
-    fs::write(dir.join("ceremony.json"), serde_json::to_string_pretty(transcript)? + "\n")?;
+    fs::write(
+        dir.join("vk.json"),
+        serde_json::to_string_pretty(&vk_json(&pk.vk))?,
+    )?;
+    fs::write(
+        dir.join("ceremony.json"),
+        serde_json::to_string_pretty(transcript)? + "\n",
+    )?;
     Ok(())
 }
 
 fn load_transcript(dir: &Path) -> Result<Transcript> {
-    Ok(serde_json::from_slice(&fs::read(dir.join("ceremony.json"))?)?)
+    Ok(serde_json::from_slice(&fs::read(
+        dir.join("ceremony.json"),
+    )?)?)
 }
 
 fn load_pk(path: &Path) -> Result<ProvingKey<Bn254>> {
-    Ok(ProvingKey::<Bn254>::deserialize_compressed(&fs::read(path)?[..])?)
+    Ok(ProvingKey::<Bn254>::deserialize_compressed(
+        &fs::read(path)?[..],
+    )?)
 }
 
 fn load_policy(path: &PathBuf) -> Result<Policy> {
@@ -388,6 +480,10 @@ fn vk_json(vk: &VerifyingKey<Bn254>) -> VkJson {
         beta: hex::encode(g2_bytes(&vk.beta_g2)),
         gamma: hex::encode(g2_bytes(&vk.gamma_g2)),
         delta: hex::encode(g2_bytes(&vk.delta_g2)),
-        ic: vk.gamma_abc_g1.iter().map(|p| hex::encode(g1_bytes(p))).collect(),
+        ic: vk
+            .gamma_abc_g1
+            .iter()
+            .map(|p| hex::encode(g1_bytes(p)))
+            .collect(),
     }
 }

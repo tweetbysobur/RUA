@@ -23,7 +23,9 @@ pub mod ceremony;
 use ark_bn254::{Bn254, Fq, Fr, G1Affine, G2Affine};
 use ark_crypto_primitives::sponge::{
     constraints::CryptographicSpongeVar,
-    poseidon::{constraints::PoseidonSpongeVar, find_poseidon_ark_and_mds, PoseidonConfig, PoseidonSponge},
+    poseidon::{
+        constraints::PoseidonSpongeVar, find_poseidon_ark_and_mds, PoseidonConfig, PoseidonSponge,
+    },
     CryptographicSponge,
 };
 use ark_ec::AffineRepr;
@@ -45,7 +47,8 @@ const DOMAIN_TAG: u64 = 0x5255_4132;
 /// 8 full and 57 partial rounds. Constants come from the Grain LFSR.
 pub fn poseidon_config() -> PoseidonConfig<Fr> {
     let (full, partial, rate) = (8u64, 57u64, 2usize);
-    let (ark, mds) = find_poseidon_ark_and_mds::<Fr>(Fr::MODULUS_BIT_SIZE as u64, rate, full, partial, 0);
+    let (ark, mds) =
+        find_poseidon_ark_and_mds::<Fr>(Fr::MODULUS_BIT_SIZE as u64, rate, full, partial, 0);
     PoseidonConfig::new(full as usize, partial as usize, 5, mds, ark, rate, 1)
 }
 
@@ -77,7 +80,12 @@ pub fn network_id(passphrase: &str) -> [u8; 32] {
 /// sha256("RUA2/ctx" + network id + wallet strkey + mandate id as 4 bytes big endian).
 /// The wallet contract computes the same value.
 pub fn context(network_id: &[u8; 32], wallet_strkey: &str, mandate_id: u32) -> Fr {
-    sha256_248(&[b"RUA2/ctx", network_id, wallet_strkey.as_bytes(), &mandate_id.to_be_bytes()])
+    sha256_248(&[
+        b"RUA2/ctx",
+        network_id,
+        wallet_strkey.as_bytes(),
+        &mandate_id.to_be_bytes(),
+    ])
 }
 
 /// Private task binding: first 31 bytes of sha256("RUA2/task" + label).
@@ -169,7 +177,14 @@ pub struct PublicInputs {
 
 impl PublicInputs {
     pub fn to_vec(&self) -> Vec<Fr> {
-        vec![self.commitment, self.context, self.merchant, Fr::from(self.amount), Fr::from(self.spent), Fr::from(self.nonce)]
+        vec![
+            self.commitment,
+            self.context,
+            self.merchant,
+            Fr::from(self.amount),
+            Fr::from(self.spent),
+            Fr::from(self.nonce),
+        ]
     }
 }
 
@@ -186,8 +201,21 @@ impl SpendCircuit {
     pub fn sample() -> Self {
         let mut merchants = [Fr::zero(); MAX_MERCHANTS];
         merchants[0] = Fr::from(7u64);
-        let policy = Policy { merchants, per_payment_limit: 10, budget: 100, task: Fr::from(3u64), salt: Fr::from(42u64) };
-        let public = PublicInputs { commitment: policy.commitment(), context: Fr::from(9u64), merchant: merchants[0], amount: 1, spent: 0, nonce: 0 };
+        let policy = Policy {
+            merchants,
+            per_payment_limit: 10,
+            budget: 100,
+            task: Fr::from(3u64),
+            salt: Fr::from(42u64),
+        };
+        let public = PublicInputs {
+            commitment: policy.commitment(),
+            context: Fr::from(9u64),
+            merchant: merchants[0],
+            amount: 1,
+            spent: 0,
+            nonce: 0,
+        };
         Self { policy, public }
     }
 }
@@ -197,10 +225,17 @@ impl SpendCircuit {
 /// to near the field modulus) has no such decomposition.
 fn enforce_bits(v: &FpVar<Fr>, bits: usize) -> Result<(), SynthesisError> {
     let cs = v.cs();
-    let low: Option<Vec<bool>> = v.value().ok().map(|f| f.into_bigint().to_bits_le()[..bits].to_vec());
+    let low: Option<Vec<bool>> = v
+        .value()
+        .ok()
+        .map(|f| f.into_bigint().to_bits_le()[..bits].to_vec());
     let mut vars = Vec::with_capacity(bits);
     for i in 0..bits {
-        vars.push(Boolean::new_witness(cs.clone(), || low.as_ref().map(|b| b[i]).ok_or(SynthesisError::AssignmentMissing))?);
+        vars.push(Boolean::new_witness(cs.clone(), || {
+            low.as_ref()
+                .map(|b| b[i])
+                .ok_or(SynthesisError::AssignmentMissing)
+        })?);
     }
     Boolean::le_bits_to_fp(&vars)?.enforce_equal(v)
 }
@@ -276,6 +311,7 @@ pub fn setup<R: RngCore + CryptoRng>(rng: &mut R) -> Result<Keys, SynthesisError
 }
 
 /// Prove one payment. Fails closed with the policy reason before proving.
+#[allow(clippy::too_many_arguments)] // one argument per circuit input
 pub fn prove<R: RngCore + CryptoRng>(
     pk: &ProvingKey<Bn254>,
     policy: &Policy,
@@ -287,8 +323,18 @@ pub fn prove<R: RngCore + CryptoRng>(
     rng: &mut R,
 ) -> anyhow_like::Result<(Proof<Bn254>, PublicInputs)> {
     policy.check(merchant, amount, spent)?;
-    let public = PublicInputs { commitment: policy.commitment(), context, merchant, amount, spent, nonce };
-    let circuit = SpendCircuit { policy: policy.clone(), public };
+    let public = PublicInputs {
+        commitment: policy.commitment(),
+        context,
+        merchant,
+        amount,
+        spent,
+        nonce,
+    };
+    let circuit = SpendCircuit {
+        policy: policy.clone(),
+        public,
+    };
     let proof = Groth16::<Bn254>::prove(pk, circuit, rng)?;
     let ok = Groth16::<Bn254>::verify(&pk.vk, &public.to_vec(), &proof)?;
     if !ok {
@@ -410,7 +456,13 @@ mod tests {
         let mut merchants = [Fr::zero(); MAX_MERCHANTS];
         merchants[0] = merchant_id("GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7");
         merchants[1] = merchant_id("GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H");
-        Policy { merchants, per_payment_limit: 5_000_000, budget: 20_000_000, task: task_hash("research"), salt: Fr::from(123456789u64) }
+        Policy {
+            merchants,
+            per_payment_limit: 5_000_000,
+            budget: 20_000_000,
+            task: task_hash("research"),
+            salt: Fr::from(123456789u64),
+        }
     }
 
     fn ctx() -> Fr {
@@ -419,12 +471,21 @@ mod tests {
 
     fn satisfied_with(policy: Policy, public: PublicInputs) -> bool {
         let cs = ConstraintSystem::<Fr>::new_ref();
-        SpendCircuit { policy, public }.generate_constraints(cs.clone()).unwrap();
+        SpendCircuit { policy, public }
+            .generate_constraints(cs.clone())
+            .unwrap();
         cs.is_satisfied().unwrap()
     }
 
     fn satisfied(policy: Policy, merchant: Fr, amount: u64, spent: u64) -> bool {
-        let public = PublicInputs { commitment: policy.commitment(), context: ctx(), merchant, amount, spent, nonce: 3 };
+        let public = PublicInputs {
+            commitment: policy.commitment(),
+            context: ctx(),
+            merchant,
+            amount,
+            spent,
+            nonce: 3,
+        };
         satisfied_with(policy, public)
     }
 
@@ -452,14 +513,20 @@ mod tests {
     fn rejects_over_payment_limit() {
         let p = policy();
         assert!(!satisfied(p.clone(), p.merchants[0], 5_000_001, 0));
-        assert_eq!(p.check(p.merchants[0], 5_000_001, 0), Err(PolicyError::OverPaymentLimit));
+        assert_eq!(
+            p.check(p.merchants[0], 5_000_001, 0),
+            Err(PolicyError::OverPaymentLimit)
+        );
     }
 
     #[test]
     fn rejects_over_budget() {
         let p = policy();
         assert!(!satisfied(p.clone(), p.merchants[0], 5_000_000, 15_000_001));
-        assert_eq!(p.check(p.merchants[0], 5_000_000, 15_000_001), Err(PolicyError::OverBudget));
+        assert_eq!(
+            p.check(p.merchants[0], 5_000_000, 15_000_001),
+            Err(PolicyError::OverBudget)
+        );
     }
 
     #[test]
@@ -471,7 +538,14 @@ mod tests {
     #[test]
     fn rejects_wrong_commitment() {
         let p = policy();
-        let public = PublicInputs { commitment: Fr::from(1u64), context: ctx(), merchant: p.merchants[0], amount: 1, spent: 0, nonce: 0 };
+        let public = PublicInputs {
+            commitment: Fr::from(1u64),
+            context: ctx(),
+            merchant: p.merchants[0],
+            amount: 1,
+            spent: 0,
+            nonce: 0,
+        };
         assert!(!satisfied_with(p, public));
     }
 
@@ -479,7 +553,14 @@ mod tests {
     fn integers_must_fit_64_bits() {
         let p = policy();
         // A huge "spent" that would wrap the budget check is not 64 bits.
-        let mut public = PublicInputs { commitment: p.commitment(), context: ctx(), merchant: p.merchants[0], amount: 1, spent: 0, nonce: 0 };
+        let mut public = PublicInputs {
+            commitment: p.commitment(),
+            context: ctx(),
+            merchant: p.merchants[0],
+            amount: 1,
+            spent: 0,
+            nonce: 0,
+        };
         assert!(satisfied_with(p.clone(), public));
         public.nonce = u64::MAX;
         assert!(satisfied_with(p.clone(), public));
@@ -492,9 +573,15 @@ mod tests {
     #[test]
     fn hashes_match_fixed_vectors() {
         // The contract tests check the same values from Soroban.
-        assert_eq!(hex::encode(network_id(TESTNET)), "cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ecd472");
+        assert_eq!(
+            hex::encode(network_id(TESTNET)),
+            "cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ecd472"
+        );
         assert_eq!(fr_be(&context(&network_id(TESTNET), WALLET, 1))[0], 0);
-        assert_ne!(context(&network_id(TESTNET), WALLET, 1), context(&network_id(TESTNET), WALLET, 2));
+        assert_ne!(
+            context(&network_id(TESTNET), WALLET, 1),
+            context(&network_id(TESTNET), WALLET, 2)
+        );
         assert_ne!(task_hash("a"), task_hash("b"));
     }
 
@@ -515,11 +602,18 @@ mod tests {
         let mut rng = ChaCha20Rng::seed_from_u64(1);
         let (pk, vk) = setup(&mut rng).unwrap();
         let p = policy();
-        let (proof, public) = prove(&pk, &p, ctx(), p.merchants[0], 1_000_000, 0, 5, &mut rng).unwrap();
+        let (proof, public) =
+            prove(&pk, &p, ctx(), p.merchants[0], 1_000_000, 0, 5, &mut rng).unwrap();
         assert!(Groth16::<Bn254>::verify(&vk, &public.to_vec(), &proof).unwrap());
         let changes: [fn(&mut PublicInputs); 6] = [
             |x| x.commitment += Fr::from(1u64),
-            |x| x.context = context(&network_id("Public Global Stellar Network ; September 2015"), "CAAQEAYEAUDAOCAJBIFQYDIOB4IBCEQTCQKRMFYYDENBWHA5DYPSABDB", 1),
+            |x| {
+                x.context = context(
+                    &network_id("Public Global Stellar Network ; September 2015"),
+                    "CAAQEAYEAUDAOCAJBIFQYDIOB4IBCEQTCQKRMFYYDENBWHA5DYPSABDB",
+                    1,
+                )
+            },
             |x| x.merchant += Fr::from(1u64),
             |x| x.amount += 1,
             |x| x.spent += 1,
@@ -536,9 +630,16 @@ mod tests {
     fn circuit_size() {
         let cs = ConstraintSystem::<Fr>::new_ref();
         cs.set_mode(ark_relations::gr1cs::SynthesisMode::Setup);
-        SpendCircuit::sample().generate_constraints(cs.clone()).unwrap();
+        SpendCircuit::sample()
+            .generate_constraints(cs.clone())
+            .unwrap();
         cs.finalize();
-        std::println!("constraints: {}, instance: {}, witness: {}", cs.num_constraints(), cs.num_instance_variables(), cs.num_witness_variables());
+        std::println!(
+            "constraints: {}, instance: {}, witness: {}",
+            cs.num_constraints(),
+            cs.num_instance_variables(),
+            cs.num_witness_variables()
+        );
         assert!(cs.num_constraints() < 8192);
     }
 }
