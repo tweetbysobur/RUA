@@ -1,9 +1,10 @@
 /**
  * What the merchant and receipt checks read from the ledger, behind a small
  * interface so tests can replay recorded ledger data. The RPC version below
- * is the only one used outside tests.
+ * is the only one used outside tests. Browser-safe, so the dashboard uses it too.
  */
 import { humanizeEvents, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { toHex } from "./constants.js";
 
 export interface LedgerEvent {
   contractId?: string;
@@ -74,7 +75,7 @@ export class RpcLedger implements LedgerView {
       const key = scValToNative(item.key);
       if (Array.isArray(key) && key[0] === "Verifier") verifier = String(scValToNative(item.val));
     }
-    return { wasmHash: Buffer.from(executable.wasmHash.value).toString("hex"), verifier };
+    return { wasmHash: toHex(executable.wasmHash.value), verifier };
   }
 }
 
@@ -90,6 +91,6 @@ export function transferAmount(data: unknown): bigint | null {
 
 /** Bytes from a decoded event field, as hex. */
 export function hexOf(v: unknown): string | null {
-  if (v instanceof Uint8Array) return Buffer.from(v).toString("hex");
+  if (v instanceof Uint8Array) return toHex(v);
   return null;
 }

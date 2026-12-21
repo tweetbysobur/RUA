@@ -15,10 +15,11 @@
 import { createHash } from "node:crypto";
 import { StrKey } from "@stellar/stellar-sdk";
 
+import { NETWORK, TESTNET_PASSPHRASE } from "./constants.js";
+
+export { NETWORK, TESTNET_PASSPHRASE };
 export const X402_VERSION = 2;
 export const SCHEME = "rua-zk";
-export const NETWORK = "stellar:testnet";
-export const TESTNET_PASSPHRASE = "Test SDF Network ; September 2015";
 
 export const HEADER_REQUIRED = "payment-required";
 export const HEADER_SIGNATURE = "payment-signature";

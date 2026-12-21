@@ -1,0 +1,16 @@
+{
+  "network": "testnet",
+  "wallet": "C... wallet contract",
+  "mandates": { "1": "mandates/research.json" },
+  "tokens": [
+    {
+      "name": "research-agent",
+      "sha256": "sha256 of the token you give this agent, hex",
+      "mandates": [1],
+      "perMinute": 10,
+      "refusals": { "max": 5, "windowMinutes": 60 },
+      "lockMinutes": 60
+    }
+  ],
+  "adminTokenSha256": "sha256 of your admin token, hex"
+}

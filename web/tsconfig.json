@@ -7,8 +7,14 @@
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "lib": ["ES2022", "DOM"],
-    "types": ["vite/client"]
+    "types": ["vite/client", "node"],
+    "baseUrl": ".",
+    "paths": {
+      "@agent/*": ["../agent/src/*"],
+      "@stellar/stellar-sdk": ["./node_modules/@stellar/stellar-sdk"]
+    }
   },
-  "include": ["src"]
+  "include": ["src", "test"]
 }

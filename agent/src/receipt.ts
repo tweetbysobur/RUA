@@ -1,9 +1,10 @@
 /**
  * RUA payment receipts. Every field can be re-checked against the ledger by
  * anyone, and none of them reveals the private policy (merchant list, caps).
+ * Browser-safe, so the dashboard checks receipts with the same code.
  */
-import { createHash } from "node:crypto";
-import { NETWORK } from "./payment.js";
+import { hash } from "@stellar/stellar-sdk";
+import { NETWORK, toHex } from "./constants.js";
 import { type LedgerEvent, type LedgerTx, type LedgerView, hexOf, transferAmount } from "./ledger.js";
 
 export interface Receipt {
@@ -17,14 +18,16 @@ export interface Receipt {
   wallet: string;
   walletWasmHash: string;
   verifier: string;
+  mandateId: number;
   commitment: string;
   merchant: string;
   asset: string;
   amount: string;
   reference: string;
+  /** Payment number within the mandate. */
   nonce: string;
-  spentToday: string;
-  day: string;
+  /** Mandate total after this payment. */
+  spentAfter: string;
 }
 
 /** Which wallets and verifiers a checker accepts as genuine RUA. */
@@ -41,17 +44,17 @@ export interface Check {
 }
 
 export function networkId(passphrase: string): string {
-  return createHash("sha256").update(passphrase).digest("hex");
+  return toHex(hash(new TextEncoder().encode(passphrase) as Buffer));
 }
 
 interface PaidFields {
   event: LedgerEvent;
+  mandateId: number;
   amount: bigint;
   reference: string;
   commitment: string;
   nonce: bigint;
-  spentToday: bigint;
-  day: bigint;
+  spent: bigint;
 }
 
 function paidFields(e: LedgerEvent): PaidFields | null {
@@ -62,12 +65,12 @@ function paidFields(e: LedgerEvent): PaidFields | null {
   if (typeof d.amount !== "bigint" || !reference || !commitment) return null;
   return {
     event: e,
+    mandateId: Number(e.topics[2]),
     amount: d.amount,
     reference,
     commitment,
     nonce: BigInt(d.nonce as bigint),
-    spentToday: BigInt(d.spent_today as bigint),
-    day: BigInt(d.day as bigint),
+    spent: BigInt(d.spent as bigint),
   };
 }
 
@@ -115,14 +118,14 @@ export async function buildReceipt(
     wallet,
     walletWasmHash: code.wasmHash,
     verifier: code.verifier,
+    mandateId: paid.mandateId,
     commitment: paid.commitment,
     merchant: args.merchant,
     asset: args.asset,
     amount: paid.amount.toString(),
     reference: paid.reference,
     nonce: paid.nonce.toString(),
-    spentToday: paid.spentToday.toString(),
-    day: paid.day.toString(),
+    spentAfter: paid.spent.toString(),
   };
 }
 
@@ -149,9 +152,9 @@ export async function verifyReceipt(receipt: Receipt, view: LedgerView, trust: T
     Boolean(paid) &&
       paid!.amount.toString() === receipt.amount &&
       paid!.commitment === receipt.commitment &&
+      paid!.mandateId === receipt.mandateId &&
       paid!.nonce.toString() === receipt.nonce &&
-      paid!.spentToday.toString() === receipt.spentToday &&
-      paid!.day.toString() === receipt.day,
+      paid!.spent.toString() === receipt.spentAfter,
   );
   add("token transfer", findTransfer(tx, receipt.asset, receipt.wallet, receipt.merchant, BigInt(receipt.amount)) !== null);
 

@@ -85,7 +85,13 @@ impl Verifier {
         // e(-A, B) * e(alpha, beta) * e(vk_x, gamma) * e(C, delta) == 1
         let neg_a = -Bn254G1Affine::from_bytes(proof.a);
         bn.pairing_check(
-            vec![&env, neg_a, Bn254G1Affine::from_bytes(vk.alpha), vk_x, Bn254G1Affine::from_bytes(proof.c)],
+            vec![
+                &env,
+                neg_a,
+                Bn254G1Affine::from_bytes(vk.alpha),
+                vk_x,
+                Bn254G1Affine::from_bytes(proof.c),
+            ],
             vec![
                 &env,
                 Bn254G2Affine::from_bytes(proof.b),
@@ -97,6 +103,9 @@ impl Verifier {
     }
 
     fn vk(env: &Env) -> VerificationKey {
-        env.storage().instance().get(&DataKey::Vk).expect("verifier is not set up")
+        env.storage()
+            .instance()
+            .get(&DataKey::Vk)
+            .expect("verifier is not set up")
     }
 }

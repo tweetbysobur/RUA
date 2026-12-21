@@ -4,23 +4,45 @@ import type { SpendProof } from "./proof.js";
 
 export interface WalletStatus {
   owner: string;
-  agent: string;
+  pending_owner?: string;
+  recovery?: string;
+  recovery_delay: bigint;
+  recovery_new_owner?: string;
+  recovery_eta: bigint;
   token: string;
   verifier: string;
-  commitment: Buffer;
   paused: boolean;
-  day: bigint;
-  spent_today: bigint;
-  nonce: bigint;
+  /** Mandates created so far. Ids run from 1 to this. */
+  mandates: number;
   balance: bigint;
+}
+
+/** Contract enum MandateStatus: 0 Active, 1 Paused, 2 Revoked, 3 Completed. */
+export const MANDATE_STATUS = ["Active", "Paused", "Revoked", "Completed"] as const;
+
+export interface Mandate {
+  agent: string;
+  commitment: Buffer;
+  valid_from: bigint;
+  valid_until: bigint;
+  status: number;
+  spent: bigint;
+  nonce: bigint;
 }
 
 type Tx<T> = contract.AssembledTransaction<T>;
 
 interface WalletMethods {
   status(): Promise<Tx<WalletStatus>>;
+  mandate(args: { id: number }): Promise<Tx<contract.Result<Mandate>>>;
   reference_used(args: { reference: Buffer }): Promise<Tx<boolean>>;
-  pay(args: { merchant: string; amount: bigint; reference: Buffer; proof: { a: Buffer; b: Buffer; c: Buffer } }): Promise<Tx<null>>;
+  pay(args: {
+    mandate_id: number;
+    merchant: string;
+    amount: bigint;
+    reference: Buffer;
+    proof: { a: Buffer; b: Buffer; c: Buffer };
+  }): Promise<Tx<contract.Result<void>>>;
 }
 
 /** The transaction went out but its result is not known yet. */
@@ -50,7 +72,7 @@ export class RuaWallet {
     return new RuaWallet(client, new rpc.Server(rpcUrl));
   }
 
-  /** Read-only access, for the policy prover. */
+  /** Read-only access, for the policy prover and status reads. */
   static async readOnly(walletId: string): Promise<RuaWallet> {
     const { rpcUrl, networkPassphrase } = network();
     return new RuaWallet(await contract.Client.from<WalletMethods>({ contractId: walletId, rpcUrl, networkPassphrase }), new rpc.Server(rpcUrl));
@@ -58,6 +80,11 @@ export class RuaWallet {
 
   async status(): Promise<WalletStatus> {
     return (await this.client.status()).result;
+  }
+
+  /** A mandate's current state. Throws if there is no such mandate. */
+  async mandate(id: number): Promise<Mandate> {
+    return (await this.client.mandate({ id })).result.unwrap();
   }
 
   async referenceUsed(reference: Buffer): Promise<boolean> {
@@ -69,8 +96,9 @@ export class RuaWallet {
    * Throws PaymentPending if the transaction was sent but did not confirm in
    * time: the caller must not pay again before finding out what happened.
    */
-  async pay(merchant: string, amount: bigint, reference: Buffer, p: SpendProof, waitSeconds = 60): Promise<string> {
+  async pay(mandateId: number, merchant: string, amount: bigint, reference: Buffer, p: SpendProof, waitSeconds = 60): Promise<string> {
     const tx = await this.client.pay({
+      mandate_id: mandateId,
       merchant,
       amount,
       reference,

@@ -1,7 +1,6 @@
-import { Keypair } from "@stellar/stellar-sdk";
 import { payAndFetch, presentCopiedPayment } from "./agent.js";
 import { env } from "./config.js";
-import { RuaWallet } from "./wallet.js";
+import { MANDATE_STATUS, RuaWallet } from "./wallet.js";
 
 const XLM = 10_000_000n;
 const xlm = (v: bigint) => `${v / XLM}.${(v % XLM).toString().padStart(7, "0")} XLM`;
@@ -30,16 +29,20 @@ async function main() {
     return;
   }
   if (command === "status") {
-    const wallet = await RuaWallet.connect(env("WALLET_ID"), Keypair.fromSecret(env("AGENT_SECRET")));
+    const wallet = await RuaWallet.readOnly(env("WALLET_ID"));
     const s = await wallet.status();
     console.log(`wallet      ${env("WALLET_ID")}`);
     console.log(`owner       ${s.owner}`);
-    console.log(`agent       ${s.agent}`);
     console.log(`balance     ${xlm(s.balance)}`);
-    console.log(`spent today ${xlm(s.spent_today)}`);
-    console.log(`payments    ${s.nonce}`);
     console.log(`paused      ${s.paused ? "yes" : "no"}`);
-    console.log(`policy      ${Buffer.from(s.commitment).toString("hex")} (commitment only, the policy stays private)`);
+    console.log(`mandates    ${s.mandates}`);
+    for (let id = 1; id <= s.mandates; id++) {
+      const m = await wallet.mandate(id);
+      const state = MANDATE_STATUS[m.status] ?? "?";
+      const ends = new Date(Number(m.valid_until) * 1000).toISOString();
+      console.log(`  #${id} ${state}, agent ${m.agent}, spent ${xlm(m.spent)} in ${m.nonce} payments, ends ${ends}`);
+      console.log(`      policy ${Buffer.from(m.commitment).toString("hex")} (commitment only, the policy stays private)`);
+    }
     return;
   }
   console.log("usage: npm run agent -- fetch <url> | status | copy-payment <url> <tx>");

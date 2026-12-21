@@ -37,8 +37,8 @@ export function paidTx(args: { wallet?: string; amount: bigint; reference: Buffe
     { contractId: ASSET, topics: ["transfer", wallet, MERCHANT, "native"], data: args.transferAmount ?? args.amount },
     {
       contractId: wallet,
-      topics: ["paid", MERCHANT],
-      data: { amount: args.amount, spent_today: args.amount, day: 20_000n, nonce: 0n, reference: args.reference, commitment: COMMITMENT },
+      topics: ["paid", MERCHANT, 1],
+      data: { amount: args.amount, spent: args.amount, nonce: 0n, reference: args.reference, commitment: COMMITMENT },
     },
   ];
   return { status: "SUCCESS", ledger: 1234, closeTime: args.closeTime, events };

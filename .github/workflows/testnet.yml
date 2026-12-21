@@ -1,8 +1,12 @@
-# Deploys a fresh RUA wallet to Stellar testnet and runs the agent demo.
+# Deploys a fresh RUA wallet to Stellar testnet and runs the agent demo,
+# using the same scripts/start.sh a judge would run on a fresh clone.
 # Contract IDs and transaction hashes land in the job summary.
 name: testnet demo
 on:
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   deploy-and-demo:
@@ -36,13 +40,11 @@ jobs:
           cache-dependency-path: agent/package-lock.json
       - run: npm ci
         working-directory: agent
-      - name: Deploy to testnet
-        run: scripts/deploy.sh
-      - name: Run agent demo
-        timeout-minutes: 10
+      - name: Deploy and run the demo with the one start command
+        timeout-minutes: 30
         run: |
           set -o pipefail
-          scripts/demo.sh 2>&1 | tee demo.log
+          scripts/start.sh --fresh 2>&1 | tee demo.log
       - name: Summary
         if: always()
         run: |

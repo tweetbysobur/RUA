@@ -7,7 +7,12 @@ owner.env
 !.env.example
 # Private spending policies never leave the owner's machine.
 policy*.json
-!examples/policy.example.json
 .stellar/
 # Merchant challenge stores and other runtime state
 .rua/
+# Owner-only prover config and mandate policies, and the agent's own merchant list
+prover.json
+mandates/
+agent/agent-policy.json
+# PID files and logs from scripts/start.sh
+.run/

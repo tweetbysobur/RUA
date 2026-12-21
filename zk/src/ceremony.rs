@@ -12,13 +12,15 @@
 //! random d and divides the L and H queries by it, then forgets d. One honest
 //! contributor is enough. Every step is publicly checkable with pairings.
 
-use crate::{SpendCircuit, Fr};
+use crate::{Fr, SpendCircuit};
 use ark_bn254::{Bn254, Fq, Fq2, G1Affine, G1Projective, G2Affine, G2Projective};
 use ark_ec::{pairing::Pairing, AffineRepr, CurveGroup, VariableBaseMSM};
 use ark_ff::{BigInteger, Field, PrimeField, UniformRand, Zero};
 use ark_groth16::{ProvingKey, VerifyingKey};
 use ark_poly::{EvaluationDomain, GeneralEvaluationDomain};
-use ark_relations::gr1cs::{ConstraintSynthesizer, ConstraintSystem, OptimizationGoal, SynthesisMode};
+use ark_relations::gr1cs::{
+    ConstraintSynthesizer, ConstraintSystem, OptimizationGoal, SynthesisMode,
+};
 use ark_std::rand::{CryptoRng, RngCore};
 use std::collections::HashMap;
 
@@ -52,7 +54,10 @@ const SECTION_BETA_TAU_G1: u32 = 5;
 const SECTION_BETA_G2: u32 = 6;
 
 fn r_inverse() -> Fq {
-    Fq::from(2u64).pow([256u64]).inverse().expect("2^256 is invertible mod q")
+    Fq::from(2u64)
+        .pow([256u64])
+        .inverse()
+        .expect("2^256 is invertible mod q")
 }
 
 fn read_fq(bytes: &[u8], r_inv: &Fq) -> Result<Fq> {
@@ -69,7 +74,10 @@ fn read_g1(bytes: &[u8], r_inv: &Fq) -> Result<G1Affine> {
     if bytes.iter().all(|b| *b == 0) {
         return Ok(G1Affine::zero());
     }
-    let p = G1Affine::new_unchecked(read_fq(&bytes[..32], r_inv)?, read_fq(&bytes[32..64], r_inv)?);
+    let p = G1Affine::new_unchecked(
+        read_fq(&bytes[..32], r_inv)?,
+        read_fq(&bytes[32..64], r_inv)?,
+    );
     if !p.is_on_curve() || !p.is_in_correct_subgroup_assuming_on_curve() {
         return Err("ptau G1 point is not on the curve".into());
     }
@@ -80,8 +88,14 @@ fn read_g2(bytes: &[u8], r_inv: &Fq) -> Result<G2Affine> {
     if bytes.iter().all(|b| *b == 0) {
         return Ok(G2Affine::zero());
     }
-    let x = Fq2::new(read_fq(&bytes[..32], r_inv)?, read_fq(&bytes[32..64], r_inv)?);
-    let y = Fq2::new(read_fq(&bytes[64..96], r_inv)?, read_fq(&bytes[96..128], r_inv)?);
+    let x = Fq2::new(
+        read_fq(&bytes[..32], r_inv)?,
+        read_fq(&bytes[32..64], r_inv)?,
+    );
+    let y = Fq2::new(
+        read_fq(&bytes[64..96], r_inv)?,
+        read_fq(&bytes[96..128], r_inv)?,
+    );
     let p = G2Affine::new_unchecked(x, y);
     if !p.is_on_curve() || !p.is_in_correct_subgroup_assuming_on_curve() {
         return Err("ptau G2 point is not on the curve or not in the subgroup".into());
@@ -106,11 +120,19 @@ pub fn read_ptau(file: &[u8], n: usize) -> Result<PowersOfTau> {
         let id = u32_at(offset);
         let size = u64_at(offset + 4) as usize;
         let start = offset + 12;
-        let end = start.checked_add(size).filter(|e| *e <= file.len()).ok_or("ptau section runs past the end")?;
+        let end = start
+            .checked_add(size)
+            .filter(|e| *e <= file.len())
+            .ok_or("ptau section runs past the end")?;
         sections.insert(id, &file[start..end]);
         offset = end;
     }
-    let section = |id: u32| sections.get(&id).copied().ok_or_else(|| Error::from(format!("ptau file has no section {id}")));
+    let section = |id: u32| {
+        sections
+            .get(&id)
+            .copied()
+            .ok_or_else(|| Error::from(format!("ptau file has no section {id}")))
+    };
 
     let header = section(SECTION_HEADER)?;
     let n8 = u32::from_le_bytes(header[..4].try_into().unwrap()) as usize;
@@ -133,13 +155,17 @@ pub fn read_ptau(file: &[u8], n: usize) -> Result<PowersOfTau> {
         if data.len() < count * 64 {
             return Err("ptau section is too short".into());
         }
-        (0..count).map(|i| read_g1(&data[i * 64..(i + 1) * 64], &r_inv)).collect()
+        (0..count)
+            .map(|i| read_g1(&data[i * 64..(i + 1) * 64], &r_inv))
+            .collect()
     };
     let g2s = |data: &[u8], count: usize| -> Result<Vec<G2Affine>> {
         if data.len() < count * 128 {
             return Err("ptau section is too short".into());
         }
-        (0..count).map(|i| read_g2(&data[i * 128..(i + 1) * 128], &r_inv)).collect()
+        (0..count)
+            .map(|i| read_g2(&data[i * 128..(i + 1) * 128], &r_inv))
+            .collect()
     };
 
     Ok(PowersOfTau {
@@ -169,11 +195,13 @@ pub fn write_test_ptau(power: u32, tau: Fr, alpha: Fr, beta: Fr) -> Vec<u8> {
         let (x, y) = p.xy().unwrap();
         [fq(x.c0), fq(x.c1), fq(y.c0), fq(y.c1)].concat()
     };
-    let powers: Vec<Fr> = (0..2 * n).scan(Fr::from(1u64), |acc, _| {
-        let v = *acc;
-        *acc *= tau;
-        Some(v)
-    }).collect();
+    let powers: Vec<Fr> = (0..2 * n)
+        .scan(Fr::from(1u64), |acc, _| {
+            let v = *acc;
+            *acc *= tau;
+            Some(v)
+        })
+        .collect();
     let gen1 = G1Affine::generator();
     let gen2 = G2Affine::generator();
     let mut sections: Vec<(u32, Vec<u8>)> = Vec::new();
@@ -184,10 +212,34 @@ pub fn write_test_ptau(power: u32, tau: Fr, alpha: Fr, beta: Fr) -> Vec<u8> {
     header.extend(power.to_le_bytes());
     header.extend(power.to_le_bytes());
     sections.push((SECTION_HEADER, header));
-    sections.push((SECTION_TAU_G1, powers[..2 * n - 1].iter().flat_map(|t| g1((gen1 * t).into_affine())).collect()));
-    sections.push((SECTION_TAU_G2, powers[..n].iter().flat_map(|t| g2((gen2 * t).into_affine())).collect()));
-    sections.push((SECTION_ALPHA_TAU_G1, powers[..n].iter().flat_map(|t| g1((gen1 * (alpha * t)).into_affine())).collect()));
-    sections.push((SECTION_BETA_TAU_G1, powers[..n].iter().flat_map(|t| g1((gen1 * (beta * t)).into_affine())).collect()));
+    sections.push((
+        SECTION_TAU_G1,
+        powers[..2 * n - 1]
+            .iter()
+            .flat_map(|t| g1((gen1 * t).into_affine()))
+            .collect(),
+    ));
+    sections.push((
+        SECTION_TAU_G2,
+        powers[..n]
+            .iter()
+            .flat_map(|t| g2((gen2 * t).into_affine()))
+            .collect(),
+    ));
+    sections.push((
+        SECTION_ALPHA_TAU_G1,
+        powers[..n]
+            .iter()
+            .flat_map(|t| g1((gen1 * (alpha * t)).into_affine()))
+            .collect(),
+    ));
+    sections.push((
+        SECTION_BETA_TAU_G1,
+        powers[..n]
+            .iter()
+            .flat_map(|t| g1((gen1 * (beta * t)).into_affine()))
+            .collect(),
+    ));
     sections.push((SECTION_BETA_G2, g2((gen2 * beta).into_affine())));
     let mut out = b"ptau".to_vec();
     out.extend(1u32.to_le_bytes());
@@ -220,10 +272,13 @@ fn circuit_shape() -> Result<Shape> {
     SpendCircuit::sample().generate_constraints(cs.clone())?;
     cs.finalize();
     let all = cs.to_matrices()?;
-    let m = all.get(ark_relations::gr1cs::R1CS_PREDICATE_LABEL).ok_or("circuit has no R1CS predicate")?;
+    let m = all
+        .get(ark_relations::gr1cs::R1CS_PREDICATE_LABEL)
+        .ok_or("circuit has no R1CS predicate")?;
     let num_constraints = cs.num_constraints();
     let num_instance = cs.num_instance_variables();
-    let domain = GeneralEvaluationDomain::<Fr>::new(num_constraints + num_instance).ok_or("circuit is too large")?;
+    let domain = GeneralEvaluationDomain::<Fr>::new(num_constraints + num_instance)
+        .ok_or("circuit is too large")?;
     Ok(Shape {
         matrices: [m[0].clone(), m[1].clone(), m[2].clone()],
         num_constraints,
@@ -238,7 +293,10 @@ pub fn domain_size() -> Result<usize> {
     Ok(circuit_shape()?.domain.size())
 }
 
-fn lagrange<G: ark_poly::domain::DomainCoeff<Fr>>(domain: &GeneralEvaluationDomain<Fr>, powers: Vec<G>) -> Vec<G> {
+fn lagrange<G: ark_poly::domain::DomainCoeff<Fr>>(
+    domain: &GeneralEvaluationDomain<Fr>,
+    powers: Vec<G>,
+) -> Vec<G> {
     // [L_k(tau)] = (1/n) sum_i w^{-ik} [tau^i], an inverse FFT over the group.
     let mut v = powers;
     domain.ifft_in_place(&mut v);
@@ -247,7 +305,12 @@ fn lagrange<G: ark_poly::domain::DomainCoeff<Fr>>(domain: &GeneralEvaluationDoma
 
 /// For each variable, sum over constraints of coefficient times basis point,
 /// plus the libsnark input-consistency rows for instance variables.
-fn evaluate<G: CurveGroup<ScalarField = Fr>>(shape: &Shape, which: usize, basis: &[G], with_inputs: bool) -> Vec<G> {
+fn evaluate<G: CurveGroup<ScalarField = Fr>>(
+    shape: &Shape,
+    which: usize,
+    basis: &[G],
+    with_inputs: bool,
+) -> Vec<G> {
     let mut out = vec![G::zero(); shape.num_variables];
     for (row, terms) in shape.matrices[which].iter().enumerate() {
         for (coeff, var) in terms {
@@ -270,8 +333,16 @@ pub fn initial_keys(ptau: &PowersOfTau) -> Result<ProvingKey<Bn254>> {
     if ptau.tau_g2.len() < n || ptau.tau_g1.len() < 2 * n - 1 {
         return Err("not enough powers of tau for this circuit".into());
     }
-    let proj1 = |v: &[G1Affine]| v.iter().map(|p| p.into_group()).collect::<Vec<G1Projective>>();
-    let proj2 = |v: &[G2Affine]| v.iter().map(|p| p.into_group()).collect::<Vec<G2Projective>>();
+    let proj1 = |v: &[G1Affine]| {
+        v.iter()
+            .map(|p| p.into_group())
+            .collect::<Vec<G1Projective>>()
+    };
+    let proj2 = |v: &[G2Affine]| {
+        v.iter()
+            .map(|p| p.into_group())
+            .collect::<Vec<G2Projective>>()
+    };
 
     let l_tau = lagrange(&shape.domain, proj1(&ptau.tau_g1[..n]));
     let l_tau_g2 = lagrange(&shape.domain, proj2(&ptau.tau_g2[..n]));
@@ -286,9 +357,13 @@ pub fn initial_keys(ptau: &PowersOfTau) -> Result<ProvingKey<Bn254>> {
     let c_tau = evaluate(&shape, 2, &l_tau, false);
 
     // beta a_i + alpha b_i + c_i, divided by gamma (instance) or delta (witness), both 1 here.
-    let abc: Vec<G1Projective> = (0..shape.num_variables).map(|i| a_beta[i] + b_alpha[i] + c_tau[i]).collect();
+    let abc: Vec<G1Projective> = (0..shape.num_variables)
+        .map(|i| a_beta[i] + b_alpha[i] + c_tau[i])
+        .collect();
     // h_i = tau^i Z(tau) / delta = [tau^(i+n)] - [tau^i], for i < n - 1.
-    let h: Vec<G1Projective> = (0..n - 1).map(|i| ptau.tau_g1[i + n].into_group() - ptau.tau_g1[i]).collect();
+    let h: Vec<G1Projective> = (0..n - 1)
+        .map(|i| ptau.tau_g1[i + n].into_group() - ptau.tau_g1[i])
+        .collect();
 
     let to_affine1 = |v: Vec<G1Projective>| G1Projective::normalize_batch(&v);
     let vk = VerifyingKey::<Bn254> {
@@ -325,7 +400,11 @@ pub struct Contribution {
 }
 
 /// Apply one contribution. The secret factor lives only inside this call.
-pub fn contribute<R: RngCore + CryptoRng>(pk: &mut ProvingKey<Bn254>, name: &str, rng: &mut R) -> Contribution {
+pub fn contribute<R: RngCore + CryptoRng>(
+    pk: &mut ProvingKey<Bn254>,
+    name: &str,
+    rng: &mut R,
+) -> Contribution {
     let mut d = Fr::rand(rng);
     while d.is_zero() {
         d = Fr::rand(rng);
@@ -333,13 +412,20 @@ pub fn contribute<R: RngCore + CryptoRng>(pk: &mut ProvingKey<Bn254>, name: &str
     let d_inv = d.inverse().unwrap();
     pk.delta_g1 = (pk.delta_g1 * d).into_affine();
     pk.vk.delta_g2 = (pk.vk.delta_g2 * d).into_affine();
-    let scale = |v: &[G1Affine]| G1Projective::normalize_batch(&v.iter().map(|p| *p * d_inv).collect::<Vec<_>>());
+    let scale = |v: &[G1Affine]| {
+        G1Projective::normalize_batch(&v.iter().map(|p| *p * d_inv).collect::<Vec<_>>())
+    };
     pk.l_query = scale(&pk.l_query);
     pk.h_query = scale(&pk.h_query);
     let d_g2 = (G2Affine::generator() * d).into_affine();
     d = Fr::zero(); // drop the secret
     let _ = d;
-    Contribution { name: name.to_string(), delta_g1: pk.delta_g1, delta_g2: pk.vk.delta_g2, d_g2 }
+    Contribution {
+        name: name.to_string(),
+        delta_g1: pk.delta_g1,
+        delta_g2: pk.vk.delta_g2,
+        d_g2,
+    }
 }
 
 fn random_combination<R: RngCore>(points: &[G1Affine], rng: &mut R) -> (G1Projective, Vec<Fr>) {
@@ -358,7 +444,9 @@ pub fn verify<R: RngCore>(
     let g1 = G1Affine::generator();
     let g2 = G2Affine::generator();
     if contributions.is_empty() {
-        return Err("no phase 2 contributions: delta is still 1, so anyone could forge proofs".into());
+        return Err(
+            "no phase 2 contributions: delta is still 1, so anyone could forge proofs".into(),
+        );
     }
 
     // 1. Everything except delta, L and H is unchanged from phase 1.
@@ -373,7 +461,9 @@ pub fn verify<R: RngCore>(
         && initial.l_query.len() == current.l_query.len()
         && initial.h_query.len() == current.h_query.len();
     if !same {
-        return Err("keys differ from the ones derived from the Powers of Tau and the circuit".into());
+        return Err(
+            "keys differ from the ones derived from the Powers of Tau and the circuit".into(),
+        );
     }
 
     // 2. Each contribution multiplies the previous delta by its d.
@@ -394,7 +484,10 @@ pub fn verify<R: RngCore>(
     }
 
     // 3. L and H were divided by the final delta: e(sum r_i X_i, delta) == e(sum r_i X0_i, 1).
-    for (name, old, new) in [("L", &initial.l_query, &current.l_query), ("H", &initial.h_query, &current.h_query)] {
+    for (name, old, new) in [
+        ("L", &initial.l_query, &current.l_query),
+        ("H", &initial.h_query, &current.h_query),
+    ] {
         let (new_sum, r) = random_combination(new, rng);
         let old_sum = G1Projective::msm(old, &r).expect("lengths match");
         if Bn254::pairing(new_sum, current.vk.delta_g2) != Bn254::pairing(old_sum, g2) {
@@ -415,14 +508,25 @@ mod tests {
     fn test_ptau() -> PowersOfTau {
         let n = domain_size().unwrap();
         let power = n.trailing_zeros();
-        let file = write_test_ptau(power, Fr::from(987654321u64), Fr::from(1111u64), Fr::from(2222u64));
+        let file = write_test_ptau(
+            power,
+            Fr::from(987654321u64),
+            Fr::from(1111u64),
+            Fr::from(2222u64),
+        );
         read_ptau(&file, n).unwrap()
     }
 
     fn policy() -> Policy {
         let mut merchants = [Fr::zero(); MAX_MERCHANTS];
         merchants[0] = merchant_id("GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7");
-        Policy { merchants, per_payment_cap: 10, daily_cap: 100, salt: Fr::from(5u64) }
+        Policy {
+            merchants,
+            per_payment_limit: 10,
+            budget: 100,
+            task: Fr::from(1u64),
+            salt: Fr::from(5u64),
+        }
     }
 
     #[test]
@@ -435,14 +539,15 @@ mod tests {
         verify(&initial, &pk, &[c1.clone(), c2.clone()], &mut rng).unwrap();
 
         let p = policy();
-        let (proof, public) = crate::prove(&pk, &p, p.merchants[0], 3, 0, 0, &mut rng).unwrap();
+        let (proof, public) =
+            crate::prove(&pk, &p, Fr::from(77u64), p.merchants[0], 3, 0, 0, &mut rng).unwrap();
         assert!(Groth16::<Bn254>::verify(&pk.vk, &public.to_vec(), &proof).unwrap());
         let mut wrong = public;
         wrong.amount = 4;
         assert!(!Groth16::<Bn254>::verify(&pk.vk, &wrong.to_vec(), &proof).unwrap());
 
         // Dropping or reordering contributions fails.
-        assert!(verify(&initial, &pk, &[c2.clone()], &mut rng).is_err());
+        assert!(verify(&initial, &pk, std::slice::from_ref(&c2), &mut rng).is_err());
         assert!(verify(&initial, &pk, &[c2, c1], &mut rng).is_err());
     }
 
