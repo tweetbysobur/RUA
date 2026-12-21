@@ -125,19 +125,18 @@ After a new contribution, redeploy the verifier, since its verification key chan
 
 ## On testnet
 
-The code in this branch (mandates, circuit v2, new keys) is not on testnet yet. `scripts/start.sh` deploys a fresh copy of it in one command.
-
-The table below is the first version (one policy per wallet, daily cap), deployed and run by the `testnet demo` workflow on Dec 20, 2026, from commit e085a9e.
+Deployed and run with `scripts/start.sh --fresh` by the `testnet demo` workflow on Dec 21, 2026, from commit 3bcdf56.
 
 | | |
 | --- | --- |
-| Verifier | [`CCR5NAHV3CG2COPD6T3S6FWIFGBMU3VTSZ5HOWGKXCKJI2GN6AJBFDPK`](https://stellar.expert/explorer/testnet/contract/CCR5NAHV3CG2COPD6T3S6FWIFGBMU3VTSZ5HOWGKXCKJI2GN6AJBFDPK) |
-| Wallet | [`CDRRG5XKPIWMVAYPM473EDLBKJE6WOQRSW7H6VGDBKJRHNHDZC6EAHNU`](https://stellar.expert/explorer/testnet/contract/CDRRG5XKPIWMVAYPM473EDLBKJE6WOQRSW7H6VGDBKJRHNHDZC6EAHNU) |
-| Policy commitment | `059f47163acbe80c378c303ae01134f0e18c56362365dec3f2e7881e71b7f0e1` |
-| Payment #0, 0.1 XLM, proof checked on chain | [`92af5927...2301ce17`](https://stellar.expert/explorer/testnet/tx/92af5927116cc61f1376e93b467a0ffea53dc10b92d78aaa195d43252301ce17) |
-| Payment #1, 0.2 XLM, proof checked on chain | [`bdc941ee...635455ca`](https://stellar.expert/explorer/testnet/tx/bdc941eec17a1c520ccc85b119a31bd4f779e0c468cfe2b5918f68f1635455ca) |
+| Verifier | [`CAHMRNKCBMDIINBNGJYBYRKSVNBPTYHUAJH44QZHVRFW5TQADOSCHOHE`](https://stellar.expert/explorer/testnet/contract/CAHMRNKCBMDIINBNGJYBYRKSVNBPTYHUAJH44QZHVRFW5TQADOSCHOHE) |
+| Wallet | [`CCGXKUP4YMXWXR4OXNRJZAKC7JZO3PRNICBQMIYPBN2YX6HB452RG56Z`](https://stellar.expert/explorer/testnet/contract/CCGXKUP4YMXWXR4OXNRJZAKC7JZO3PRNICBQMIYPBN2YX6HB452RG56Z) |
+| Wallet code (wasm hash) | `b4329fda7087b2d2934c19008af4ea206788043910ab87d02b4e4e22cf51c009` |
+| Mandate 1 policy commitment | `2a8181f7945249d9a7f3f20db0173d3ba35972026e895b47cab9d0bc00300386` |
+| Payment #0, 0.1 XLM, proof checked on chain | [`9d801bb0...0bacdc1a`](https://stellar.expert/explorer/testnet/tx/9d801bb09cba4d12cc205abc838cfc584312190b6bb79c90d29816370bacdc1a) |
+| Payment #1, 0.2 XLM, proof checked on chain | [`da6c3f28...6828451f`](https://stellar.expert/explorer/testnet/tx/da6c3f2803e0a361e2faef471d4e704083bd8f09933a271b3813bd636828451f) |
 
-In the same run the owner's prover refused two payments, a 6 XLM item above the 5 XLM cap and a merchant not on the list, and no transaction was sent for either. The wallet went from 50 XLM to 49.7 XLM.
+In the same run the shop refused the copied hash of payment #0, the owner's prover refused a 6 XLM item above the 5 XLM limit and a merchant the mandate does not approve, and the agent refused a site not on its own list. No transaction was sent for any of the refusals. The wallet went from 50 XLM to 49.7 XLM, and mandate 1 shows 0.3 XLM spent in 2 payments.
 
 ## Layout
 
