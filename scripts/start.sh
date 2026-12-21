@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# One command for the whole RUA testnet demo.
+#   scripts/start.sh            deploy once (or reuse), then run the demo
+#   scripts/start.sh --fresh    deploy a new wallet even if one exists
+#   scripts/start.sh --no-demo  start the prover and merchants and keep them running
+# It never touches anything but Stellar testnet, never installs tools, and
+# Ctrl+C stops only what this run started.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source scripts/lib.sh
+
+FRESH=0
+DEMO=1
+for arg in "$@"; do
+  case "$arg" in
+    --fresh) FRESH=1 ;;
+    --no-demo) DEMO=0 ;;
+    -h | --help) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) die "unknown option $arg (use --fresh or --no-demo)" ;;
+  esac
+done
+
+echo "== checking tools"
+preflight
+echo "== checking the network is Stellar testnet"
+guard_network
+
+DEPLOYMENT=deployments/testnet.local.json
+deployed_wallet() { [ -f "$DEPLOYMENT" ] && sed -n 's/.*"wallet": "\(C[A-Z0-9]*\)".*/\1/p' "$DEPLOYMENT"; }
+
+# The deployment is reused only if every file the demo needs is here and the
+# wallet still answers on testnet. Testnet resets wipe old contracts.
+reusable() {
+  local wallet
+  wallet=$(deployed_wallet)
+  [ -n "$wallet" ] && [ -f agent/.env ] && [ -f agent/owner.env ] && [ -f prover.json ] && [ -d mandates ] || return 1
+  [ "$(sed -n 's/^WALLET_ID=//p' agent/.env)" = "$wallet" ] || return 1
+  stellar contract invoke --quiet --id "$wallet" --source-account rua-owner --network testnet --send=no -- status >/dev/null 2>&1
+}
+
+if [ "$FRESH" = 0 ] && reusable; then
+  echo "== reusing wallet $(deployed_wallet) (run with --fresh for a new one)"
+else
+  [ "$FRESH" = 1 ] || echo "== no working deployment found, deploying a new one"
+  scripts/deploy.sh
+fi
+[ "${RUA_START_STOP_AFTER:-}" = deploy ] && exit 0
+
+echo "== installing the agent's packages"
+[ -d agent/node_modules ] || (cd agent && npm ci --silent)
+
+status=0
+DEMO_STEPS=$DEMO scripts/demo.sh || status=$?
+
+WALLET=$(deployed_wallet)
+cat <<TXT
+
+== where to look
+wallet     $WALLET
+verifier   $(sed -n 's/.*"verifier": "\(C[A-Z0-9]*\)".*/\1/p' "$DEPLOYMENT")
+mandate    $(sed -n 's/.*"mandate": \([0-9]*\).*/\1/p' "$DEPLOYMENT")
+explorer   https://stellar.expert/explorer/testnet/contract/$WALLET
+logs       $RUN_DIR/logs/
+dashboard  cd web && npm install && VITE_WALLET_ID=$WALLET npm run dev
+TXT
+exit "$status"

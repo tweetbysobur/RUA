@@ -5,14 +5,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-NETWORK="${NETWORK:-testnet}"
-[ "$NETWORK" = testnet ] || { echo "RUA deploys to testnet only" >&2; exit 1; }
+source scripts/lib.sh
+NETWORK=testnet
+preflight
+guard_network
 XLM=10000000
-
-need() { command -v "$1" >/dev/null || { echo "missing $1: $2" >&2; exit 1; }; }
-need stellar "install with: cargo install --locked stellar-cli"
-need cargo "install Rust from rustup.rs, then: rustup target add wasm32v1-none"
-need node "install Node 22.12 or later"
 
 identity() {
   if ! stellar keys address "$1" >/dev/null 2>&1; then
@@ -144,4 +141,4 @@ echo "verifier   $VERIFIER"
 echo "wallet     $WALLET"
 echo "mandate    $MANDATE ($COMMITMENT)"
 echo "Wrote agent/.env and agent/agent-policy.json (agent), agent/owner.env, prover.json and mandates/ (owner, private), deployments/$NETWORK.local.json."
-echo "Next: scripts/demo.sh"
+echo "Next: scripts/demo.sh, or scripts/start.sh to do both"

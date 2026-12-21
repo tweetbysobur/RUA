@@ -14,3 +14,5 @@ policy*.json
 prover.json
 mandates/
 agent/agent-policy.json
+# PID files and logs from scripts/start.sh
+.run/

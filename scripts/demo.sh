@@ -9,26 +9,40 @@
 # refusals. Refusals happen before any transaction, so nothing is sent.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-[ -f agent/.env ] && [ -f agent/owner.env ] || { echo "run scripts/deploy.sh first" >&2; exit 1; }
+source scripts/lib.sh
+[ -f agent/.env ] && [ -f agent/owner.env ] || die "run scripts/start.sh first"
+guard_network
+WALLET_ID=$(sed -n 's/^WALLET_ID=//p' agent/.env)
+SHOP_PUBLIC=$(sed -n 's/^MERCHANT_PUBLIC=//p' agent/.env)
 STRANGER_PUBLIC=$(sed -n 's/^STRANGER_PUBLIC=//p' agent/.env)
 [ -d agent/node_modules ] || (cd agent && npm ci --silent)
 
-LOGS=$(mktemp -d)
+LOGS="$RUN_DIR/logs"
+mkdir -p "$LOGS"
 cleanup() {
-  kill "${PROVER_PID:-}" "${SHOP_PID:-}" "${STRANGER_PID:-}" 2>/dev/null || true
-  echo; echo "== owner's policy prover log"; cat "$LOGS/prover.log" 2>/dev/null || true
-  echo; echo "== approved shop log"; cat "$LOGS/shop.log" 2>/dev/null || true
+  local code=$?
+  stop_ours
+  if [ "$code" -ne 0 ]; then
+    echo; echo "== owner's policy prover log"; cat "$LOGS/prover.log" 2>/dev/null || true
+    echo; echo "== approved shop log"; cat "$LOGS/shop.log" 2>/dev/null || true
+  fi
 }
 trap cleanup EXIT
+trap 'exit 130' INT TERM
 
-# exec so the PID is node itself, and merchant output goes to files, not to
-# this script's stdout, so nothing keeps a pipe open after the demo ends.
-(cd agent && RUA_ENV_FILE=owner.env exec node --import tsx src/prover-server.ts) >"$LOGS/prover.log" 2>&1 & PROVER_PID=$!
-(cd agent && MERCHANT_PORT=4021 exec node --import tsx src/merchant.ts) >"$LOGS/shop.log" 2>&1 & SHOP_PID=$!
-(cd agent && MERCHANT_PORT=4022 MERCHANT_PUBLIC="$STRANGER_PUBLIC" exec node --import tsx src/merchant.ts) >"$LOGS/stranger.log" 2>&1 & STRANGER_PID=$!
-for port in 4021 4022 4030; do
-  for _ in $(seq 1 50); do curl -s "localhost:$port/health" >/dev/null && break; sleep 0.2; done
-done
+# exec so the PID is node itself, and output goes to files, so nothing keeps
+# a pipe open after the demo ends.
+start_service prover 4030 wallet "$WALLET_ID" "$LOGS/prover.log" \
+  bash -c 'cd agent && RUA_ENV_FILE=owner.env exec node --import tsx src/prover-server.ts'
+start_service shop 4021 payTo "$SHOP_PUBLIC" "$LOGS/shop.log" \
+  bash -c 'cd agent && MERCHANT_PORT=4021 exec node --import tsx src/merchant.ts'
+start_service stranger 4022 payTo "$STRANGER_PUBLIC" "$LOGS/stranger.log" \
+  bash -c "cd agent && MERCHANT_PORT=4022 MERCHANT_PUBLIC=$STRANGER_PUBLIC exec node --import tsx src/merchant.ts"
+
+if [ "${DEMO_STEPS:-1}" = 0 ]; then
+  echo "Prover on 4030, shop on 4021, unapproved merchant on 4022. Logs in $LOGS. Ctrl+C stops what this run started."
+  while :; do sleep 3600; done
+fi
 
 agent() { (cd agent && timeout 180 node --import tsx src/cli.ts "$@"); }
 step() { echo; echo "== $1"; }
