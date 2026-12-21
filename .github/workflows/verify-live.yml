@@ -1,0 +1,74 @@
+# Read-only acceptance checks against the live v2 deployment on testnet.
+# Runs only on the verify-v2 branch. Sends no transactions.
+name: verify live deployment
+on:
+  push:
+    branches: [verify-v2]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      STELLAR_CLI_VERSION: 30.1.0
+      DEPLOYED_COMMIT: 3bcdf56
+      PTAU_FILE: powersOfTau28_hez_final_13.ptau
+      PTAU_URL: https://circom.info/powersOfTau28_hez_final_13.ptau
+      PTAU_BLAKE2B: 58efc8bf2834d04768a3d7ffcd8e1e23d461561729beaac4e3e7a47829a1c9066d5320241e124a1a8e8aa6c75be0ba66f65bc8239a0542ed38e11276f6fdb4d9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Contracts, circuit and keys unchanged since the deployed commit
+        run: |
+          git diff --exit-code --stat "$DEPLOYED_COMMIT" HEAD -- contracts zk keys
+          echo "no changes to contracts, zk or keys since $DEPLOYED_COMMIT"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            zk
+            contracts
+      - name: Cache Stellar CLI
+        id: cli-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/stellar
+          key: stellar-cli-${{ env.STELLAR_CLI_VERSION }}-${{ runner.os }}
+      - name: Install Stellar CLI
+        if: steps.cli-cache.outputs.cache-hit != 'true'
+        run: cargo install --locked stellar-cli@${{ env.STELLAR_CLI_VERSION }} --no-default-features
+      - name: Build contracts from source
+        run: |
+          rustc --version
+          git checkout -q "$DEPLOYED_COMMIT" -- contracts
+          (cd contracts && stellar contract build --quiet)
+          W=contracts/target/wasm32v1-none/release
+          sha256sum "$W/rua_wallet.wasm" "$W/rua_verifier.wasm"
+          echo "BUILT_WALLET_HASH=$(sha256sum "$W/rua_wallet.wasm" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          echo "BUILT_VERIFIER_HASH=$(sha256sum "$W/rua_verifier.wasm" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.PTAU_FILE }}
+          key: ptau-${{ env.PTAU_BLAKE2B }}
+      - name: Keys belong to circuit v2 (ceremony re-derived from Powers of Tau)
+        run: |
+          [ -f "$PTAU_FILE" ] || curl -fsSL --retry 3 -o "$PTAU_FILE" "$PTAU_URL"
+          echo "$PTAU_BLAKE2B  $PTAU_FILE" | b2sum -c -
+          cargo build --release --locked --manifest-path zk/Cargo.toml
+          zk/target/release/zkpay ceremony verify --ptau "$PTAU_FILE" --keys keys
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: agent/package-lock.json
+      - run: npm ci
+        working-directory: agent
+      - name: Checks against the live contracts (reads and simulations only)
+        working-directory: agent
+        run: node --import tsx verify-live.mjs
