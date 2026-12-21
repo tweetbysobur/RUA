@@ -46,10 +46,10 @@ Merchant id is the first 31 bytes of sha256 of the address string. The prover an
 
 ## Where the keys come from
 
-No single person made the proving keys.
+These are testnet keys. Read this before trusting them.
 
 - **Phase 1** is the public Hermez Powers of Tau (`powersOfTau28_hez_final_13.ptau`, BLAKE2b checked against the hash published by snarkjs), built by many independent contributors.
-- **Phase 2** is specific to this circuit. Each contributor multiplies delta by fresh randomness and throws it away. One honest contributor is enough. The record is in `keys/ceremony.json`.
+- **Phase 2** is specific to this circuit. Each contributor multiplies delta by fresh randomness and throws it away, and one honest contributor is enough. The two contributions so far came from the builder's own environments (a GitHub Actions run in this repo and the build workspace), so they are not independent. Whoever learned both secrets could forge proofs for this circuit. The record is in `keys/ceremony.json`.
 - `zkpay ceremony verify` re-derives the keys from the Powers of Tau and the circuit and checks every contribution with pairings. CI runs it on every push.
 
 Anyone can add a contribution:
@@ -134,7 +134,9 @@ cargo test --release --manifest-path contracts/Cargo.toml  # wallet + verifier w
 
 - **Not audited.** This is hackathon code on testnet. It needs an external audit before it holds real money.
 - **The prover token is a key.** Whoever holds the agent's prover token can ask for proofs, though only for payments the policy allows. Change it when you change the agent.
-- **More phase 2 contributors make the keys stronger.** Two have contributed so far. Production keys should have many, from people who do not know each other.
+- **Phase 2 contributors are not independent.** Both contributions came from the builder's own environments. Production keys need many contributors who do not know each other.
+- **The prover can be probed.** A token holder sees only "refused", never which rule failed, but by trying merchants and amounts it can learn something about the policy over time. The rate limit slows this down without stopping it.
+- **A merchant can be front-run (being fixed).** The merchant accepts a transaction hash as payment, and hashes are public. Someone watching the ledger could present an agent's hash first. The fix is designed in `docs/receipts.md`.
 - **x402, own scheme.** Messages follow x402 v2, but the scheme is `rua-zk`: the wallet pays by contract call after its proof check, so the merchant verifies the transaction itself instead of using an x402 facilitator.
 - Days are UTC days by ledger time. Up to 8 merchants per policy. Amounts up to 2^64 - 1 in the token's smallest unit.
 

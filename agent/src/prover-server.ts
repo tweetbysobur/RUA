@@ -2,8 +2,10 @@
  * Policy prover, run by the wallet owner. It is the only place the private
  * policy file lives. The agent asks it for a proof for one payment; the
  * prover reads the wallet's state from the chain itself, proves against the
- * policy and returns the proof, or refuses without saying which rule failed,
- * so the agent learns nothing about the merchants or caps.
+ * policy and returns the proof, or refuses without saying which rule failed.
+ * A refusal still tells the agent that this merchant and amount are not
+ * allowed, so repeated requests can reveal part of the policy. The rate
+ * limit below slows that down.
  */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { timingSafeEqual } from "node:crypto";
