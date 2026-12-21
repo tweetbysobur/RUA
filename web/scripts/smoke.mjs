@@ -1,31 +1,41 @@
 // Opens the built dashboard against a live testnet wallet in headless
-// Chromium, waits for the wallet data, and saves a screenshot.
-// Usage: node scripts/smoke.mjs <preview-url> <wallet-id> <out.png>
+// Chromium, waits for the wallet data, and saves screenshots of each view.
+// Usage: node scripts/smoke.mjs <preview-url> <wallet-id> <out-prefix>
 import { chromium } from "playwright";
 
-const [url, wallet, out = "dashboard.png"] = process.argv.slice(2);
+const [url, wallet, out = "dashboard"] = process.argv.slice(2);
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
 const errors = [];
-page.on("pageerror", (e) => errors.push(e.message));
-await page.goto(`${url}?wallet=${wallet}`);
-await page.waitForFunction(() => document.querySelector("#balance")?.textContent?.includes("XLM"), null, { timeout: 60_000 });
-// load() clears the message once the payment history has loaded too.
-await page.waitForFunction(() => document.querySelector("#message")?.textContent !== "Reading wallet...", null, { timeout: 60_000 });
-const health = await fetch("https://soroban-testnet.stellar.org", {
-  method: "POST",
-  headers: { "content-type": "application/json" },
-  body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getHealth" }),
-}).then((r) => r.json());
-console.log(`rpc keeps ledgers ${health.result?.oldestLedger} to ${health.result?.latestLedger}`);
-await page.screenshot({ path: out, fullPage: true });
-const rows = await page.locator("#payments tr").count();
-console.log(`balance: ${await page.textContent("#balance")}`);
-console.log(`spent today: ${await page.textContent("#spent")}`);
-console.log(`payment rows: ${rows}`);
-console.log(`message: ${(await page.textContent("#message")) || "-"}`);
+for (const [label, width] of [["wide", 1200], ["phone", 375]]) {
+  const page = await browser.newPage({ viewport: { width, height: 900 } });
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(`${url}?wallet=${wallet}#/`);
+  await page.waitForFunction(() => document.querySelector("#view .amount")?.textContent?.includes("XLM"), null, { timeout: 60_000 });
+  await page.waitForFunction(() => document.querySelector("#message")?.textContent !== "Reading wallet...", null, { timeout: 60_000 });
+  for (const view of ["", "mandates", "activity", "alerts"]) {
+    await page.goto(`${url}?wallet=${wallet}#/${view}`);
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `${out}-${label}-${view || "overview"}.png`, fullPage: true });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+    if (overflow) errors.push(`${label} ${view || "overview"}: page is wider than the screen`);
+  }
+  if (label === "wide") {
+    await page.goto(`${url}?wallet=${wallet}#/activity`);
+    await page.waitForTimeout(500);
+    console.log(`payment rows: ${await page.locator("table.payments tbody tr").count()}`);
+    console.log(`message: ${(await page.textContent("#message")) || "-"}`);
+    const first = page.locator('a[href^="#/receipt/"]').first();
+    if (await first.count()) {
+      await first.click();
+      await page.waitForFunction(() => !document.querySelector("#view")?.textContent?.includes("Checking on the ledger"), null, { timeout: 60_000 });
+      console.log(`receipt: ${(await page.textContent("#view p")) ?? "-"}`);
+      await page.screenshot({ path: `${out}-receipt.png`, fullPage: true });
+    }
+  }
+  await page.close();
+}
 await browser.close();
 if (errors.length) {
-  console.error(`page errors:\n${errors.join("\n")}`);
+  console.error(`problems:\n${errors.join("\n")}`);
   process.exit(1);
 }

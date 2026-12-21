@@ -1,9 +1,10 @@
 /**
  * RUA payment receipts. Every field can be re-checked against the ledger by
  * anyone, and none of them reveals the private policy (merchant list, caps).
+ * Browser-safe, so the dashboard checks receipts with the same code.
  */
-import { createHash } from "node:crypto";
-import { NETWORK } from "./payment.js";
+import { hash } from "@stellar/stellar-sdk";
+import { NETWORK, toHex } from "./constants.js";
 import { type LedgerEvent, type LedgerTx, type LedgerView, hexOf, transferAmount } from "./ledger.js";
 
 export interface Receipt {
@@ -43,7 +44,7 @@ export interface Check {
 }
 
 export function networkId(passphrase: string): string {
-  return createHash("sha256").update(passphrase).digest("hex");
+  return toHex(hash(new TextEncoder().encode(passphrase) as Buffer));
 }
 
 interface PaidFields {

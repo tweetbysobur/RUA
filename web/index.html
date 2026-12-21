@@ -20,34 +20,18 @@
         </div>
       </form>
       <p id="message" class="message" role="status"></p>
-      <section id="wallet" hidden>
-        <dl class="doc">
-          <div><dt>Balance</dt><dd id="balance" class="amount">-</dd></div>
-          <div><dt>Spent today (UTC)</dt><dd id="spent" class="amount">-</dd></div>
-          <div><dt>Payments made</dt><dd id="count" class="amount">-</dd></div>
-          <div><dt>Agent payments</dt><dd id="state">-</dd></div>
-          <div><dt>Agent</dt><dd id="agent" class="mono">-</dd></div>
-          <div><dt>Owner</dt><dd id="owner" class="mono">-</dd></div>
-          <div><dt>Policy commitment</dt><dd><span id="commitment" class="mono">-</span><small>The merchants and caps behind it stay with the owner.</small></dd></div>
-        </dl>
-        <section id="owner-controls" class="controls" hidden>
-          <h2>Owner</h2>
-          <div class="row">
-            <button id="toggle-pause" type="button">Pause agent</button>
-          </div>
-          <form id="withdraw" class="row">
-            <input id="withdraw-amount" inputmode="decimal" placeholder="Amount in XLM" required />
-            <button type="submit">Withdraw to my wallet</button>
-          </form>
-        </section>
-        <h2>Recent payments</h2>
-        <table class="payments">
-          <thead><tr><th>Time</th><th>Merchant</th><th class="num">Amount</th><th class="num">Day total</th><th>Transaction</th></tr></thead>
-          <tbody id="payments"></tbody>
-        </table>
-        <p id="no-payments" class="empty" hidden>No payments yet. Run <code>scripts/demo.sh</code> to have the agent buy from the demo merchant.</p>
+      <section id="wallet-view" hidden>
+        <nav>
+          <a href="#/">Overview</a>
+          <a href="#/mandates">Mandates</a>
+          <a href="#/activity">Activity</a>
+          <a href="#/alerts">Alerts</a>
+        </nav>
+        <section id="review" class="review" hidden></section>
+        <div id="view"></div>
       </section>
     </main>
+    <footer>Stellar testnet. Testnet keys. Setup-key contributors were not independent.</footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

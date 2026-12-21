@@ -1,0 +1,168 @@
+/**
+ * Everything the dashboard reads from or sends to Stellar. Values on screen
+ * come from here, from the owner's own local file, or from local settings.
+ */
+import { Networks, contract, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
+import { toHex } from "@agent/constants";
+import type { PaidEvent, WalletEvent } from "./alerts";
+
+export const RPC_URL = import.meta.env.VITE_RPC_URL ?? "https://soroban-testnet.stellar.org";
+export const PASSPHRASE = Networks.TESTNET;
+export const EXPLORER = "https://stellar.expert/explorer/testnet";
+/** Ledgers per getEvents call. */
+const EVENT_WINDOW = 10_000;
+
+export const server = new rpc.Server(RPC_URL);
+
+export interface Status {
+  owner: string;
+  pending_owner?: string;
+  recovery?: string;
+  recovery_delay: bigint;
+  recovery_new_owner?: string;
+  recovery_eta: bigint;
+  token: string;
+  verifier: string;
+  paused: boolean;
+  mandates: number;
+  balance: bigint;
+}
+
+export interface Mandate {
+  id: number;
+  agent: string;
+  commitment: Uint8Array;
+  valid_from: bigint;
+  valid_until: bigint;
+  status: number;
+  spent: bigint;
+  nonce: bigint;
+}
+
+export const STATUS_NAMES = ["Active", "Paused", "Revoked", "Completed"] as const;
+
+type Tx<T> = contract.AssembledTransaction<T>;
+export interface WalletMethods {
+  status(): Promise<Tx<Status>>;
+  mandate(args: { id: number }): Promise<Tx<contract.Result<Omit<Mandate, "id">>>>;
+  set_paused(args: { paused: boolean }): Promise<Tx<null>>;
+  withdraw(args: { to: string; amount: bigint }): Promise<Tx<unknown>>;
+  create_mandate(args: { agent: string; commitment: Buffer; valid_from: bigint; valid_until: bigint }): Promise<Tx<unknown>>;
+  set_mandate_status(args: { id: number; status: number }): Promise<Tx<unknown>>;
+  revoke_mandate(args: { id: number }): Promise<Tx<unknown>>;
+  complete_mandate(args: { id: number }): Promise<Tx<unknown>>;
+  set_mandate_window(args: { id: number; valid_until: bigint }): Promise<Tx<unknown>>;
+  replace_mandate_policy(args: { id: number; commitment: Buffer }): Promise<Tx<unknown>>;
+  propose_owner(args: { new_owner: string }): Promise<Tx<null>>;
+  accept_owner(): Promise<Tx<unknown>>;
+  set_recovery(args: { recovery: string | undefined; delay: bigint }): Promise<Tx<unknown>>;
+  cancel_recovery(): Promise<Tx<unknown>>;
+}
+
+export type WalletClient = contract.Client & WalletMethods;
+
+export async function client(walletId: string, signer?: string): Promise<WalletClient> {
+  return (await contract.Client.from<WalletMethods>({
+    contractId: walletId,
+    rpcUrl: RPC_URL,
+    networkPassphrase: PASSPHRASE,
+    ...(signer
+      ? {
+          publicKey: signer,
+          signTransaction: async (txXdr: string) => {
+            const { signedTxXdr, signerAddress } = await StellarWalletsKit.signTransaction(txXdr, { networkPassphrase: PASSPHRASE, address: signer });
+            return { signedTxXdr, signerAddress };
+          },
+        }
+      : {}),
+  })) as WalletClient;
+}
+
+export async function readMandates(c: WalletClient, count: number): Promise<Mandate[]> {
+  const ids = Array.from({ length: count }, (_, i) => i + 1);
+  return Promise.all(ids.map(async (id) => ({ id, ...(await c.mandate({ id })).result.unwrap() })));
+}
+
+export interface EventScan {
+  paid: PaidEvent[];
+  other: WalletEvent[];
+  /** Ledger range RPC still keeps, so the page can say what it covers. */
+  fromLedger: number;
+  toLedger: number;
+}
+
+const sym = (s: string) => nativeToScVal(s, { type: "symbol" }).toXDR("base64");
+const WATCHED = ["paid", "mandate", "mandate_status", "mandate_window", "mandate_policy", "paused", "recovery_started", "recovery_cancelled", "owner_changed", "withdraw"] as const;
+
+/** All of the wallet's events RPC still keeps, oldest first. */
+export async function scanEvents(walletId: string): Promise<EventScan> {
+  const health = await server.getHealth();
+  // RPC takes at most 5 topic patterns per filter; "**" matches any further topics.
+  const filters: rpc.Api.EventFilter[] = [WATCHED.slice(0, 5), WATCHED.slice(5)].map((names) => ({
+    type: "contract",
+    contractIds: [walletId],
+    topics: names.map((t) => [sym(t), "**"]),
+  }));
+  const windows: number[] = [];
+  for (let from = health.oldestLedger; from <= health.latestLedger; from += EVENT_WINDOW) windows.push(from);
+  const pages = await Promise.all(
+    windows.map((from) => server.getEvents({ startLedger: from, endLedger: Math.min(from + EVENT_WINDOW, health.latestLedger + 1), filters, limit: 1000 })),
+  );
+  const paid: PaidEvent[] = [];
+  const other: WalletEvent[] = [];
+  for (const e of pages.flatMap((p) => p.events)) {
+    const topics = e.topic.map((t) => scValToNative(t as xdr.ScVal));
+    const name = String(topics[0]);
+    const data = scValToNative(e.value) as Record<string, unknown>;
+    const at = Math.floor(new Date(e.ledgerClosedAt).getTime() / 1000);
+    if (name === "paid") {
+      const reference = data.reference instanceof Uint8Array ? toHex(data.reference) : undefined;
+      paid.push({
+        kind: "paid",
+        at,
+        tx: e.txHash,
+        merchant: String(topics[1]),
+        mandate: Number(topics[2]),
+        amount: BigInt(data.amount as bigint),
+        spent: BigInt(data.spent as bigint),
+        ...(reference ? { reference } : {}),
+      });
+      continue;
+    }
+    const mandate = topics[1] !== undefined && /^mandate/.test(name) ? Number(topics[1]) : undefined;
+    other.push({ kind: name as WalletEvent["kind"], at, tx: e.txHash, ...(mandate ? { mandate } : {}), detail: describe(name, mandate, data) });
+  }
+  return { paid, other, fromLedger: health.oldestLedger, toLedger: health.latestLedger };
+}
+
+function describe(name: string, mandate: number | undefined, d: Record<string, unknown>): string {
+  switch (name) {
+    case "mandate":
+      return `Mandate ${mandate} issued to ${d.agent}`;
+    case "mandate_status":
+      return `Mandate ${mandate} is now ${STATUS_NAMES[Number(d.status)] ?? "changed"}`;
+    case "mandate_window":
+      return `Mandate ${mandate} now ends ${new Date(Number(d.valid_until) * 1000).toLocaleString()}`;
+    case "mandate_policy":
+      return `Mandate ${mandate} got a new policy`;
+    case "paused":
+      return d.paused ? "All agent payments paused" : "Agent payments resumed";
+    case "recovery_started":
+      return `New owner proposed: ${d.new_owner}. It can finish after ${new Date(Number(d.eta) * 1000).toLocaleString()}.`;
+    case "recovery_cancelled":
+      return "Recovery cancelled by the owner";
+    case "owner_changed":
+      return `Owner is now ${d.owner}`;
+    default:
+      return name;
+  }
+}
+
+/** Sign and send, then wait for the ledger. Returns the transaction hash. */
+export async function submit(tx: contract.AssembledTransaction<unknown>): Promise<string> {
+  const sent = await tx.signAndSend();
+  const hash = sent.sendTransactionResponse?.hash;
+  if (!hash || sent.getTransactionResponse?.status !== "SUCCESS") throw new Error(`Not confirmed${hash ? ` (tx ${hash})` : ""}`);
+  return hash;
+}
