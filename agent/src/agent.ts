@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { Keypair } from "@stellar/stellar-sdk";
 import { env } from "./config.js";
 import {
@@ -10,26 +11,51 @@ import {
   type SettleResponse,
   decodeHeader,
   encodeHeader,
+  paymentReference,
   selectRequirements,
 } from "./payment.js";
 import { PolicyRefusal } from "./proof.js";
 import { requestProof } from "./prover-client.js";
-import { RuaWallet } from "./wallet.js";
+import type { Receipt } from "./receipt.js";
+import { PaymentPending, RuaWallet } from "./wallet.js";
 
 export type Log = (line: string) => void;
 
 export interface FetchResult {
   status: number;
   body: string;
-  paid?: { hash: string; amount: bigint; payTo: string };
+  paid?: { hash: string; amount: bigint; payTo: string; challenge: string };
   settlement?: SettleResponse;
+  receipt?: Receipt;
   refused?: string;
+}
+
+/** Seconds a challenge must still have left before the agent pays for it. */
+const MIN_CHALLENGE_SECONDS = 30;
+
+/**
+ * A payment was sent but did not confirm in time. Wait longer, then ask the
+ * wallet whether the reference was used. Never pays again without knowing.
+ */
+export async function settlePending(
+  hash: string,
+  reference: Buffer,
+  wallet: Pick<RuaWallet, "confirm" | "referenceUsed">,
+): Promise<string> {
+  try {
+    return await wallet.confirm(hash, 120);
+  } catch (err) {
+    if (!(err instanceof PaymentPending)) throw err;
+  }
+  if (await wallet.referenceUsed(reference)) return hash;
+  throw new Error(`payment ${hash} is still unknown. Not paying again; check it before retrying.`);
 }
 
 /**
  * Fetch a resource. On an x402 402, get a proof from the owner's policy
- * prover, pay through the RUA wallet and retry with PAYMENT-SIGNATURE. If the
- * policy does not allow the payment, nothing is sent on chain.
+ * prover, pay through the RUA wallet with a hash-locked reference and retry
+ * with PAYMENT-SIGNATURE. If the policy does not allow the payment, nothing
+ * is sent on chain.
  */
 export async function payAndFetch(url: string, log: Log = () => {}): Promise<FetchResult> {
   const first = await fetch(url);
@@ -38,8 +64,15 @@ export async function payAndFetch(url: string, log: Log = () => {}): Promise<Fet
   const header = first.headers.get(HEADER_REQUIRED);
   const required = header ? decodeHeader<PaymentRequired>(header) : ((await first.json()) as PaymentRequired);
   const requirements = selectRequirements(required, env("TOKEN_ID"));
+  const { challenge, challengeExpiresAt, resource } = requirements.extra;
+  if (resource !== new URL(url).pathname) throw new Error("the 402 is for another resource than the one requested");
+  if (challengeExpiresAt - Date.now() / 1000 < MIN_CHALLENGE_SECONDS) throw new Error("the merchant's challenge is about to expire");
   const amount = BigInt(requirements.amount);
   log(`402 from merchant: ${required.resource.description ?? required.resource.url}, price ${requirements.amount} to ${requirements.payTo}`);
+
+  // Only this agent knows the secret. The chain sees sha256(challenge + secret).
+  const secret = randomBytes(32).toString("hex");
+  const reference = paymentReference(challenge, secret);
 
   const wallet = await RuaWallet.connect(env("WALLET_ID"), Keypair.fromSecret(env("AGENT_SECRET")));
   log("asking the owner's policy prover for a proof");
@@ -61,8 +94,13 @@ export async function payAndFetch(url: string, log: Log = () => {}): Promise<Fet
     }
     log(`proof ready for payment #${proof.nonce}, sending pay() to the wallet contract`);
     try {
-      hash = await wallet.pay(requirements.payTo, amount, proof);
+      hash = await wallet.pay(requirements.payTo, amount, reference, proof);
     } catch (err) {
+      if (err instanceof PaymentPending) {
+        log("payment sent but not confirmed yet, waiting before doing anything else");
+        hash = await settlePending(err.hash, reference, wallet);
+        break;
+      }
       if (attempt >= 2 || !/Error\(Contract, #3\)/.test((err as Error).message)) throw err;
       log("proof went stale before it landed, asking for a fresh one");
     }
@@ -73,14 +111,36 @@ export async function payAndFetch(url: string, log: Log = () => {}): Promise<Fet
     x402Version: X402_VERSION,
     resource: required.resource,
     accepted: requirements,
-    payload: { transaction: hash },
+    payload: { transaction: hash, challenge, secret },
   };
   const second = await fetch(url, { headers: { [HEADER_SIGNATURE]: encodeHeader(payment) } });
   const response = second.headers.get(HEADER_RESPONSE);
+  const settlement = response ? decodeHeader<SettleResponse>(response) : undefined;
   return {
     status: second.status,
     body: await second.text(),
-    paid: { hash, amount, payTo: requirements.payTo },
-    settlement: response ? decodeHeader<SettleResponse>(response) : undefined,
+    paid: { hash, amount, payTo: requirements.payTo, challenge },
+    ...(settlement ? { settlement } : {}),
+    ...(settlement?.extra?.receipt ? { receipt: settlement.extra.receipt as Receipt } : {}),
   };
+}
+
+/**
+ * What someone who copied a payment from the ledger can try: present its
+ * transaction hash with a challenge of their own and a guessed secret.
+ */
+export async function presentCopiedPayment(url: string, tx: string): Promise<{ status: number; error?: string }> {
+  const first = await fetch(url);
+  const header = first.headers.get(HEADER_REQUIRED);
+  if (first.status !== 402 || !header) return { status: first.status };
+  const required = decodeHeader<PaymentRequired>(header);
+  const accepted = required.accepts[0]!;
+  const payment: PaymentPayload = {
+    x402Version: X402_VERSION,
+    accepted,
+    payload: { transaction: tx, challenge: accepted.extra.challenge, secret: randomBytes(32).toString("hex") },
+  };
+  const second = await fetch(url, { headers: { [HEADER_SIGNATURE]: encodeHeader(payment) } });
+  const body = (await second.json().catch(() => ({}))) as { error?: string };
+  return { status: second.status, ...(body.error ? { error: body.error } : {}) };
 }

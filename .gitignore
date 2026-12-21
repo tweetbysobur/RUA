@@ -9,3 +9,5 @@ owner.env
 policy*.json
 !examples/policy.example.json
 .stellar/
+# Merchant challenge stores and other runtime state
+.rua/

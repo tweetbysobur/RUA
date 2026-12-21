@@ -53,6 +53,8 @@ stellar contract invoke --quiet --id "$TOKEN" --source-account rua-owner --netwo
   -- transfer --from "$OWNER" --to "$WALLET" --amount $((50 * XLM)) >/dev/null
 
 PROVER_TOKEN=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')
+# Merchants accept payments only from this wallet code and this verifier.
+WALLET_WASM_HASH=$(sha256sum "$WASM/rua_wallet.wasm" | cut -d' ' -f1)
 RPC=${RPC_URL:-https://soroban-testnet.stellar.org}
 
 # Owner side: only the prover reads the policy.
@@ -77,6 +79,8 @@ AGENT_SECRET=$(stellar keys secret rua-agent)
 PROVER_URL=http://127.0.0.1:4030
 PROVER_TOKEN=$PROVER_TOKEN
 MERCHANT_PUBLIC=$SHOP
+TRUSTED_WALLET_WASM_HASHES=$WALLET_WASM_HASH
+TRUSTED_VERIFIERS=$VERIFIER
 STRANGER_PUBLIC=$STRANGER
 CAFE_PUBLIC=$CAFE
 MERCHANT_PORT=4021
@@ -92,7 +96,8 @@ cat > "deployments/$NETWORK.local.json" <<JSON
   "owner": "$OWNER",
   "agent": "$AGENT",
   "merchants": { "shop": "$SHOP", "cafe": "$CAFE", "stranger_not_approved": "$STRANGER" },
-  "policy_commitment": "$COMMITMENT"
+  "policy_commitment": "$COMMITMENT",
+  "wallet_wasm_hash": "$WALLET_WASM_HASH"
 }
 JSON
 

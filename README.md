@@ -14,19 +14,23 @@ Plain spending-limit wallets put the limits in contract storage, where anyone ca
 
 ```
 agent ──GET──────────────────────────────▶ merchant API
-agent ◀──402 + PAYMENT-REQUIRED (x402 v2)──┘
+agent ◀──402 + PAYMENT-REQUIRED (x402 v2, one-time challenge)──┘
+        agent picks a secret; reference = sha256(challenge + secret)
 agent ──{merchant, amount}──▶ owner's policy prover
         prover reads the wallet's day total and payment counter from the chain,
         proves against the private policy (about 0.6 s), or refuses
 agent ◀──proof────────────────┘
-agent ──pay(merchant, amount, proof)──▶ RUA wallet
+agent ──pay(merchant, amount, reference, proof)──▶ RUA wallet
         wallet builds [commitment, merchant id, amount, spent today, payment counter]
         wallet ──verify(proof, inputs)──▶ verifier (BN254 pairing check)
-        wallet ──transfer──▶ merchant, emits `paid`
-agent ──GET + PAYMENT-SIGNATURE (tx hash)──▶ merchant
-        merchant checks the token transfer and `paid` event on the ledger
-agent ◀──200 + PAYMENT-RESPONSE + data─────┘
+        wallet ──transfer──▶ merchant, emits `paid` with the reference (each reference works once)
+agent ──GET + PAYMENT-SIGNATURE (tx hash, challenge, secret)──▶ merchant
+        merchant checks sha256(challenge + secret) is the reference in `paid`,
+        that the payer runs trusted RUA wallet code and verifier, and the token transfer
+agent ◀──200 + PAYMENT-RESPONSE + receipt + data─────┘
 ```
+
+A transaction hash is public, so it cannot show who paid. The secret can: only the paying agent knows it, so copying a hash from the ledger buys nothing. Every payment also gets a receipt that anyone can re-check on the ledger (`agent/src/receipt.ts`).
 
 The wallet builds every public input from its own state and the call arguments. The payment counter makes each proof good for exactly one payment: it cannot be replayed, saved for later, or used for another merchant, amount or day total. A new policy voids every proof made under the old one.
 
@@ -63,7 +67,7 @@ After a new contribution, redeploy the verifier, since its verification key chan
 
 ## On testnet
 
-Deployed and run by the `testnet demo` workflow on Dec 20, 2026. Anyone can rerun it, or run `scripts/deploy.sh` for a fresh copy.
+Deployed and run by the `testnet demo` workflow on Dec 20, 2026, from commit e085a9e. Main has moved on since (payment references), so `scripts/deploy.sh` deploys the current code fresh.
 
 | | |
 | --- | --- |
@@ -127,7 +131,7 @@ Connect the owner account in a Stellar wallet (Varial, xBull, Lobstr and others 
 ```bash
 cargo test --release --manifest-path zk/Cargo.toml         # circuit, ceremony (keys from a test Powers of Tau, contributions, tampering)
 cargo test --release --manifest-path contracts/Cargo.toml  # wallet + verifier with real proofs, no mocks in the proof path
-(cd agent && npm test)                                      # x402 messages
+(cd agent && npm test)                                      # x402 messages, merchant challenges, receipts
 ```
 
 ## Limits and honest notes
@@ -136,7 +140,8 @@ cargo test --release --manifest-path contracts/Cargo.toml  # wallet + verifier w
 - **The prover token is a key.** Whoever holds the agent's prover token can ask for proofs, though only for payments the policy allows. Change it when you change the agent.
 - **Phase 2 contributors are not independent.** Both contributions came from the builder's own environments. Production keys need many contributors who do not know each other.
 - **The prover can be probed.** A token holder sees only "refused", never which rule failed, but by trying merchants and amounts it can learn something about the policy over time. The rate limit slows this down without stopping it.
-- **A merchant can be front-run (being fixed).** The merchant accepts a transaction hash as payment, and hashes are public. Someone watching the ledger could present an agent's hash first. The fix is designed in `docs/receipts.md`.
+- **Merchant challenges are fixed in code, not yet on testnet.** The contracts listed above were deployed before payment references were added, so they still use the older `pay`. A redeploy is planned. Until then, `scripts/deploy.sh` gives you a fresh copy with the current code.
+- **The demo merchant keeps every challenge it issues** (for two days, in `.rua/`). A real merchant would also rate-limit 402s.
 - **x402, own scheme.** Messages follow x402 v2, but the scheme is `rua-zk`: the wallet pays by contract call after its proof check, so the merchant verifies the transaction itself instead of using an x402 facilitator.
 - Days are UTC days by ledger time. Up to 8 merchants per policy. Amounts up to 2^64 - 1 in the token's smallest unit.
 

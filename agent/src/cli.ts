@@ -1,5 +1,5 @@
 import { Keypair } from "@stellar/stellar-sdk";
-import { payAndFetch } from "./agent.js";
+import { payAndFetch, presentCopiedPayment } from "./agent.js";
 import { env } from "./config.js";
 import { RuaWallet } from "./wallet.js";
 
@@ -17,7 +17,16 @@ async function main() {
     }
     console.log(`merchant answered ${result.status}`);
     if (result.settlement) console.log(`PAYMENT-RESPONSE: success=${result.settlement.success} tx=${result.settlement.transaction}`);
+    if (result.receipt) console.log(`receipt: payment #${result.receipt.nonce} from wallet ${result.receipt.wallet}, reference ${result.receipt.reference}`);
     console.log(result.body);
+    return;
+  }
+  if (command === "copy-payment" && arg && process.argv[4]) {
+    // Shows what happens to someone who copies a payment's hash from the ledger.
+    const tx = process.argv[4];
+    const result = await presentCopiedPayment(arg, tx);
+    console.log(`observer presented tx ${tx}: merchant answered ${result.status}${result.error ? ` (${result.error})` : ""}`);
+    if (result.status === 200) process.exitCode = 3;
     return;
   }
   if (command === "status") {
@@ -33,7 +42,7 @@ async function main() {
     console.log(`policy      ${Buffer.from(s.commitment).toString("hex")} (commitment only, the policy stays private)`);
     return;
   }
-  console.log("usage: npm run agent -- fetch <url> | status");
+  console.log("usage: npm run agent -- fetch <url> | status | copy-payment <url> <tx>");
   process.exitCode = 1;
 }
 

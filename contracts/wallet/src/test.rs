@@ -30,6 +30,7 @@ struct Setup {
     cafe: Address,
     stranger: Address,
     owner: Address,
+    refs: std::cell::Cell<u8>,
 }
 
 fn strkey(a: &Address) -> String {
@@ -100,10 +101,18 @@ fn setup() -> Setup {
         cafe,
         stranger,
         owner,
+        refs: std::cell::Cell::new(0),
     }
 }
 
 impl Setup {
+    /// A payment reference that has not been used yet.
+    fn fresh_ref(&self) -> BytesN<32> {
+        let n = self.refs.get() + 1;
+        self.refs.set(n);
+        bytes(&self.env, [n; 32])
+    }
+
     /// Proof for the wallet's next payment slot.
     fn prove(&self, policy: &Policy, merchant: &Address, amount: i128, spent: i128) -> Proof {
         self.prove_at(policy, merchant, amount, spent, self.wallet.nonce())
@@ -122,7 +131,7 @@ impl Setup {
 }
 
 fn rejected(s: &Setup, merchant: &Address, amount: i128, proof: &Proof) -> Error {
-    match s.wallet.try_pay(merchant, &amount, proof) {
+    match s.wallet.try_pay(merchant, &amount, &s.fresh_ref(), proof) {
         Err(Ok(e)) => e,
         other => panic!("expected a contract error, got {:?}", other.map(|_| ())),
     }
@@ -139,12 +148,12 @@ fn merchant_id_matches_prover() {
 fn pays_approved_merchant_inside_limits() {
     let s = setup();
     let proof = s.prove(&s.policy, &s.shop, 3 * XLM, 0);
-    s.wallet.pay(&s.shop, &(3 * XLM), &proof);
+    s.wallet.pay(&s.shop, &(3 * XLM), &s.fresh_ref(), &proof);
     assert_eq!(s.token.balance(&s.shop), 3 * XLM);
     assert_eq!(s.wallet.spent_today(), 3 * XLM);
 
     let proof = s.prove(&s.policy, &s.cafe, 5 * XLM, 3 * XLM);
-    s.wallet.pay(&s.cafe, &(5 * XLM), &proof);
+    s.wallet.pay(&s.cafe, &(5 * XLM), &s.fresh_ref(), &proof);
     assert_eq!(s.token.balance(&s.cafe), 5 * XLM);
     let st = s.wallet.status();
     assert_eq!(st.spent_today, 8 * XLM);
@@ -178,18 +187,18 @@ fn unapproved_merchant_gets_no_proof() {
 fn daily_cap_holds_and_stale_proofs_fail() {
     let s = setup();
     let first = s.prove(&s.policy, &s.shop, 5 * XLM, 0);
-    s.wallet.pay(&s.shop, &(5 * XLM), &first);
+    s.wallet.pay(&s.shop, &(5 * XLM), &s.fresh_ref(), &first);
     // Replaying the first proof: spent_today is now 5 XLM, so inputs differ.
     assert_eq!(rejected(&s, &s.shop, 5 * XLM, &first), Error::ProofRejected);
 
     let second = s.prove(&s.policy, &s.shop, 5 * XLM, 5 * XLM);
-    s.wallet.pay(&s.shop, &(5 * XLM), &second);
+    s.wallet.pay(&s.shop, &(5 * XLM), &s.fresh_ref(), &second);
     // 10 XLM spent, cap is 12: a 5 XLM payment cannot be proven.
     let err = s.policy.check(merchant_id(&strkey(&s.shop)), 5 * XLM as u64, 10 * XLM as u64).unwrap_err();
     assert_eq!(err, zkpay::PolicyError::OverDailyCap);
     // 2 XLM still fits.
     let third = s.prove(&s.policy, &s.shop, 2 * XLM, 10 * XLM);
-    s.wallet.pay(&s.shop, &(2 * XLM), &third);
+    s.wallet.pay(&s.shop, &(2 * XLM), &s.fresh_ref(), &third);
     assert_eq!(s.wallet.spent_today(), 12 * XLM);
 }
 
@@ -197,7 +206,7 @@ fn daily_cap_holds_and_stale_proofs_fail() {
 fn proof_cannot_be_replayed_on_a_later_day() {
     let s = setup();
     let proof = s.prove(&s.policy, &s.shop, XLM, 0);
-    s.wallet.pay(&s.shop, &XLM, &proof);
+    s.wallet.pay(&s.shop, &XLM, &s.fresh_ref(), &proof);
     // Next day spent_today is 0 again, so only the counter stops a replay.
     s.env.ledger().with_mut(|l| l.timestamp += DAY);
     assert_eq!(rejected(&s, &s.shop, XLM, &proof), Error::ProofRejected);
@@ -215,11 +224,11 @@ fn proof_held_back_for_a_later_slot_is_rejected() {
 fn new_day_resets_spend() {
     let s = setup();
     let proof = s.prove(&s.policy, &s.shop, 5 * XLM, 0);
-    s.wallet.pay(&s.shop, &(5 * XLM), &proof);
+    s.wallet.pay(&s.shop, &(5 * XLM), &s.fresh_ref(), &proof);
     s.env.ledger().with_mut(|l| l.timestamp += DAY);
     assert_eq!(s.wallet.spent_today(), 0);
     let proof = s.prove(&s.policy, &s.shop, 5 * XLM, 0);
-    s.wallet.pay(&s.shop, &(5 * XLM), &proof);
+    s.wallet.pay(&s.shop, &(5 * XLM), &s.fresh_ref(), &proof);
     assert_eq!(s.token.balance(&s.shop), 10 * XLM);
 }
 
@@ -230,7 +239,7 @@ fn pause_blocks_payments() {
     let proof = s.prove(&s.policy, &s.shop, XLM, 0);
     assert_eq!(rejected(&s, &s.shop, XLM, &proof), Error::Paused);
     s.wallet.set_paused(&false);
-    s.wallet.pay(&s.shop, &XLM, &proof);
+    s.wallet.pay(&s.shop, &XLM, &s.fresh_ref(), &proof);
 }
 
 #[test]
@@ -243,7 +252,7 @@ fn new_policy_voids_old_proofs() {
     s.wallet.set_policy(&bytes(&s.env, fr_be(&tighter.commitment())));
     assert_eq!(rejected(&s, &s.shop, XLM, &old), Error::ProofRejected);
     let ok = s.prove(&tighter, &s.shop, XLM / 2, 0);
-    s.wallet.pay(&s.shop, &(XLM / 2), &ok);
+    s.wallet.pay(&s.shop, &(XLM / 2), &s.fresh_ref(), &ok);
 }
 
 #[test]
@@ -266,7 +275,7 @@ fn only_agent_can_pay_and_only_owner_can_withdraw() {
     let s = setup();
     let agent = s.wallet.status().agent;
     let proof = s.prove(&s.policy, &s.shop, XLM, 0);
-    s.wallet.pay(&s.shop, &XLM, &proof);
+    s.wallet.pay(&s.shop, &XLM, &s.fresh_ref(), &proof);
     assert_eq!(s.env.auths()[0].0, agent);
 
     s.wallet.withdraw(&s.owner, &(10 * XLM));
@@ -301,4 +310,51 @@ fn verifier_rejects_bad_inputs() {
     );
     let shifted = r.add(&U256::from_u128(&s.env, XLM as u128));
     assert!(!v.verify(&vp, &vec![&s.env, commitment, merchant, shifted, U256::from_u32(&s.env, 0), U256::from_u32(&s.env, 0)]));
+}
+
+#[test]
+fn paid_event_carries_reference_and_commitment() {
+    use soroban_sdk::{testutils::Events as _, Event as _};
+    let s = setup();
+    let proof = s.prove(&s.policy, &s.shop, XLM, 0);
+    let reference = bytes(&s.env, [0xab; 32]);
+    let commitment = s.wallet.status().commitment;
+    s.wallet.pay(&s.shop, &XLM, &reference, &proof);
+    // events() holds the last invocation only, so read it before other calls.
+    let ours = s.env.events().all().filter_by_contract(&s.wallet.address);
+
+    let expected = super::Paid {
+        merchant: s.shop.clone(),
+        amount: XLM,
+        spent_today: XLM,
+        day: 20_000,
+        nonce: 0,
+        reference: reference.clone(),
+        commitment,
+    }
+    .to_xdr(&s.env, &s.wallet.address);
+    assert_eq!(ours.events().last(), Some(&expected));
+    assert!(s.wallet.reference_used(&reference));
+}
+
+#[test]
+fn reused_reference_is_refused_before_money_moves() {
+    let s = setup();
+    let reference = bytes(&s.env, [0xcd; 32]);
+    let first = s.prove(&s.policy, &s.shop, XLM, 0);
+    s.wallet.pay(&s.shop, &XLM, &reference, &first);
+    let before = s.token.balance(&s.shop);
+
+    // A valid proof for the next slot, but the same reference.
+    let second = s.prove(&s.policy, &s.shop, XLM, XLM);
+    match s.wallet.try_pay(&s.shop, &XLM, &reference, &second) {
+        Err(Ok(e)) => assert_eq!(e, Error::ReferenceUsed),
+        other => panic!("expected ReferenceUsed, got {:?}", other.map(|_| ())),
+    }
+    assert_eq!(s.token.balance(&s.shop), before);
+    assert_eq!(s.wallet.nonce(), 1);
+
+    // The same proof with a fresh reference goes through.
+    s.wallet.pay(&s.shop, &XLM, &s.fresh_ref(), &second);
+    assert_eq!(s.wallet.nonce(), 2);
 }

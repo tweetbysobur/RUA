@@ -8,6 +8,7 @@ import {
   type PaymentRequired,
   checkRequirements,
   decodeHeader,
+  paymentReference,
   encodeHeader,
   selectRequirements,
 } from "../src/payment.js";
@@ -22,7 +23,7 @@ const valid = {
   amount: "1000000",
   payTo,
   maxTimeoutSeconds: 600,
-  extra: {},
+  extra: { challenge: "ab".repeat(32), challengeExpiresAt: 2_000_000_000, resource: "/network" },
 };
 const required: PaymentRequired = {
   x402Version: X402_VERSION,
@@ -61,4 +62,17 @@ test("rejects zero, negative and fractional amounts", () => {
   for (const amount of ["0", "-5", "1.5", "01", ""]) {
     assert.throws(() => checkRequirements({ ...valid, amount }), Error, `amount ${amount}`);
   }
+});
+
+test("refuses a request without a usable RUA challenge", () => {
+  assert.throws(() => checkRequirements({ ...valid, extra: undefined as never }), /no RUA challenge/);
+  assert.throws(() => checkRequirements({ ...valid, extra: { ...valid.extra, challenge: "xyz" } }), /no RUA challenge/);
+  assert.throws(() => checkRequirements({ ...valid, extra: { ...valid.extra, resource: "network" } }), /no resource/);
+});
+
+test("reference is sha256 of challenge then secret", () => {
+  // Expected value computed independently with Python's hashlib.
+  const got = paymentReference("11".repeat(32), "22".repeat(32)).toString("hex");
+  assert.equal(got, "5189c77d29fe5d546a045ec46986852785fea5c13ac7da9c115ff5fb6edf817c");
+  assert.throws(() => paymentReference("11", "22".repeat(32)), /32 bytes/);
 });

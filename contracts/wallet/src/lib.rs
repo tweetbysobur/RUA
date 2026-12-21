@@ -9,6 +9,12 @@
 //! amount, what it has paid today, its payment counter) and asks the verifier
 //! contract to check the proof before any token moves. The counter makes every
 //! proof good for exactly one payment.
+//!
+//! Every payment also carries a 32-byte reference, which the wallet emits in
+//! its `paid` event and accepts only once. Merchants use it as a hash lock:
+//! the reference is sha256(challenge + secret), where the merchant issued the
+//! challenge and only the paying agent knows the secret. That lets a merchant
+//! serve the payer and nobody who merely copied the public transaction hash.
 
 use soroban_sdk::{
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype, panic_with_error, token, vec, Address, BytesN, Env, Vec, U256,
@@ -42,6 +48,8 @@ pub enum Error {
     BadWithdraw = 4,
     /// Policy commitment is not a BN254 scalar, so no proof could ever match it.
     BadCommitment = 5,
+    /// This payment reference was already used by an earlier payment.
+    ReferenceUsed = 6,
 }
 
 #[contracttype]
@@ -59,6 +67,8 @@ enum DataKey {
     Spent,
     /// Number of payments made so far. The next proof must be for this value.
     Nonce,
+    /// A payment reference already used (temporary storage).
+    Ref(BytesN<32>),
 }
 
 /// Snapshot of the wallet for dashboards and agents.
@@ -85,6 +95,10 @@ pub struct Paid {
     pub spent_today: i128,
     pub day: u64,
     pub nonce: u64,
+    /// sha256(merchant challenge + agent secret), see the module docs.
+    pub reference: BytesN<32>,
+    /// Policy commitment the proof was checked against.
+    pub commitment: BytesN<32>,
 }
 
 #[contractevent(topics = ["policy"])]
@@ -112,6 +126,9 @@ pub struct Withdrawn {
 const DAY_SECONDS: u64 = 86_400;
 const TTL_THRESHOLD: u32 = 100_000;
 const TTL_EXTEND_TO: u32 = 500_000;
+/// How long a used reference is remembered, in ledgers (about two days at 5 s).
+/// Merchant challenges expire long before this.
+const REF_TTL: u32 = 34_560;
 
 #[contract]
 pub struct Wallet;
@@ -135,8 +152,9 @@ impl Wallet {
     }
 
     /// Agent pays `merchant` `amount` of the wallet token, with a proof that
-    /// the payment fits the private policy.
-    pub fn pay(env: Env, merchant: Address, amount: i128, proof: Proof) -> Result<(), Error> {
+    /// the payment fits the private policy. `reference` must not have been
+    /// used before.
+    pub fn pay(env: Env, merchant: Address, amount: i128, reference: BytesN<32>, proof: Proof) -> Result<(), Error> {
         let agent: Address = get(&env, &DataKey::Agent);
         agent.require_auth();
         bump(&env);
@@ -147,6 +165,10 @@ impl Wallet {
         if amount <= 0 || amount > u64::MAX as i128 {
             return Err(Error::BadAmount);
         }
+        let ref_key = DataKey::Ref(reference.clone());
+        if env.storage().temporary().has(&ref_key) {
+            return Err(Error::ReferenceUsed);
+        }
 
         let day = today(&env);
         let spent = spent_on(&env, day);
@@ -155,7 +177,7 @@ impl Wallet {
 
         let public = vec![
             &env,
-            U256::from_be_bytes(&env, &commitment.into()),
+            U256::from_be_bytes(&env, &commitment.clone().into()),
             U256::from_be_bytes(&env, &merchant_id(&env, &merchant).into()),
             U256::from_u128(&env, amount as u128),
             U256::from_u128(&env, spent as u128),
@@ -171,11 +193,13 @@ impl Wallet {
         env.storage().instance().set(&DataKey::Day, &day);
         env.storage().instance().set(&DataKey::Spent, &spent_today);
         env.storage().instance().set(&DataKey::Nonce, &(nonce + 1));
+        env.storage().temporary().set(&ref_key, &true);
+        env.storage().temporary().extend_ttl(&ref_key, REF_TTL, REF_TTL);
 
         let token = token::Client::new(&env, &get::<Address>(&env, &DataKey::Token));
         token.transfer(&env.current_contract_address(), &merchant, &amount);
 
-        Paid { merchant, amount, spent_today, day, nonce }.publish(&env);
+        Paid { merchant, amount, spent_today, day, nonce, reference, commitment }.publish(&env);
         Ok(())
     }
 
@@ -224,6 +248,11 @@ impl Wallet {
     /// proving, since it is a public input.
     pub fn spent_today(env: Env) -> i128 {
         spent_on(&env, today(&env))
+    }
+
+    /// Whether a payment reference has been used (while it is remembered).
+    pub fn reference_used(env: Env, reference: BytesN<32>) -> bool {
+        env.storage().temporary().has(&DataKey::Ref(reference))
     }
 
     /// Payment counter the next proof must be made for.

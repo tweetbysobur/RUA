@@ -3,6 +3,7 @@
 #   1. pays an approved merchant inside the limits (two purchases)
 #   2. is refused by its own policy for an item above the per-payment cap
 #   3. is refused for a merchant that is not on the approved list
+# It also shows that copying a payment's public tx hash does not buy anything.
 # The owner's policy prover holds the policy; the agent only gets proofs or
 # refusals. Refusals happen before any transaction, so nothing is sent.
 set -euo pipefail
@@ -34,7 +35,10 @@ step() { echo; echo "== $1"; }
 step "wallet before"
 agent status
 step "buy live network snapshot from approved shop (0.1 XLM)"
-agent fetch http://localhost:4021/network
+agent fetch http://localhost:4021/network | tee "$LOGS/first.log"
+PAID_TX=$(sed -n 's/^agent: paid on chain, tx //p' "$LOGS/first.log")
+step "someone copies that payment's tx hash from the ledger and tries to use it"
+agent copy-payment http://localhost:4021/network "$PAID_TX"
 step "buy fee stats from approved shop (0.2 XLM)"
 agent fetch http://localhost:4021/fees
 step "try a 6 XLM report: above the private 5 XLM per-payment cap"
