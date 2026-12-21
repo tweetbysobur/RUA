@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { Keypair } from "@stellar/stellar-sdk";
-import { env } from "./config.js";
+import { checkAgainstPolicy, fetchListed, loadAgentPolicy } from "./agent-policy.js";
+import { env, fromRoot } from "./config.js";
 import {
   HEADER_REQUIRED,
   HEADER_RESPONSE,
@@ -57,15 +58,29 @@ export async function settlePending(
  * with PAYMENT-SIGNATURE. If the policy does not allow the payment, nothing
  * is sent on chain.
  */
-export async function payAndFetch(url: string, log: Log = () => {}): Promise<FetchResult> {
-  const first = await fetch(url);
+export async function payAndFetch(requested: string, log: Log = () => {}): Promise<FetchResult> {
+  const policy = loadAgentPolicy(fromRoot(env("AGENT_POLICY")));
+  const mandateId = Number(env("RUA_MANDATE_ID"));
+  let first: Response;
+  let url: string;
+  try {
+    ({ res: first, url } = await fetchListed(policy, requested));
+  } catch (err) {
+    log(`not paying: ${(err as Error).message}`);
+    return { status: 0, body: "", refused: (err as Error).message };
+  }
   if (first.status !== 402) return { status: first.status, body: await first.text() };
 
   const header = first.headers.get(HEADER_REQUIRED);
   const required = header ? decodeHeader<PaymentRequired>(header) : ((await first.json()) as PaymentRequired);
   const requirements = selectRequirements(required, env("TOKEN_ID"));
-  const { challenge, challengeExpiresAt, resource } = requirements.extra;
-  if (resource !== new URL(url).pathname) throw new Error("the 402 is for another resource than the one requested");
+  try {
+    checkAgainstPolicy(policy, url, required.resource.url, requirements);
+  } catch (err) {
+    log(`not paying: ${(err as Error).message}`);
+    return { status: 402, body: "", refused: (err as Error).message };
+  }
+  const { challenge, challengeExpiresAt } = requirements.extra;
   if (challengeExpiresAt - Date.now() / 1000 < MIN_CHALLENGE_SECONDS) throw new Error("the merchant's challenge is about to expire");
   const amount = BigInt(requirements.amount);
   log(`402 from merchant: ${required.resource.description ?? required.resource.url}, price ${requirements.amount} to ${requirements.payTo}`);
@@ -77,14 +92,14 @@ export async function payAndFetch(url: string, log: Log = () => {}): Promise<Fet
   const wallet = await RuaWallet.connect(env("WALLET_ID"), Keypair.fromSecret(env("AGENT_SECRET")));
   log("asking the owner's policy prover for a proof");
 
-  // A proof is for the wallet's current payment slot and day total. If
+  // A proof is for the mandate's current payment slot and total spent. If
   // another payment lands first, the proof goes stale and the wallet rejects
   // it (contract error #3) before any money moves, so ask once more.
   let hash: string | undefined;
   for (let attempt = 1; !hash; attempt++) {
     let proof;
     try {
-      proof = await requestProof(requirements.payTo, amount);
+      proof = await requestProof(mandateId, requirements.payTo, amount);
     } catch (err) {
       if (err instanceof PolicyRefusal) {
         log("the owner's policy refused this payment. No transaction sent.");
@@ -92,9 +107,9 @@ export async function payAndFetch(url: string, log: Log = () => {}): Promise<Fet
       }
       throw err;
     }
-    log(`proof ready for payment #${proof.nonce}, sending pay() to the wallet contract`);
+    log(`proof ready for payment #${proof.nonce} of mandate ${mandateId}, sending pay() to the wallet contract`);
     try {
-      hash = await wallet.pay(requirements.payTo, amount, reference, proof);
+      hash = await wallet.pay(mandateId, requirements.payTo, amount, reference, proof);
     } catch (err) {
       if (err instanceof PaymentPending) {
         log("payment sent but not confirmed yet, waiting before doing anything else");
@@ -113,7 +128,7 @@ export async function payAndFetch(url: string, log: Log = () => {}): Promise<Fet
     accepted: requirements,
     payload: { transaction: hash, challenge, secret },
   };
-  const second = await fetch(url, { headers: { [HEADER_SIGNATURE]: encodeHeader(payment) } });
+  const second = await fetch(url, { headers: { [HEADER_SIGNATURE]: encodeHeader(payment) }, redirect: "error" });
   const response = second.headers.get(HEADER_RESPONSE);
   const settlement = response ? decodeHeader<SettleResponse>(response) : undefined;
   return {
@@ -140,7 +155,7 @@ export async function presentCopiedPayment(url: string, tx: string): Promise<{ s
     accepted,
     payload: { transaction: tx, challenge: accepted.extra.challenge, secret: randomBytes(32).toString("hex") },
   };
-  const second = await fetch(url, { headers: { [HEADER_SIGNATURE]: encodeHeader(payment) } });
+  const second = await fetch(url, { headers: { [HEADER_SIGNATURE]: encodeHeader(payment) }, redirect: "error" });
   const body = (await second.json().catch(() => ({}))) as { error?: string };
   return { status: second.status, ...(body.error ? { error: body.error } : {}) };
 }

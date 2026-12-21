@@ -1,0 +1,6 @@
+{
+  "maxAmountPerRequest": "10000000",
+  "merchants": [
+    { "origin": "http://localhost:4021", "payTo": ["G... the shop's address"], "maxAmount": "10000000" }
+  ]
+}

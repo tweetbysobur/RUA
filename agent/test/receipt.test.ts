@@ -27,6 +27,8 @@ test("tampering with any field fails verification", async () => {
     { ...receipt, amount: "5000000" },
     { ...receipt, reference: hex32() },
     { ...receipt, nonce: "7" },
+    { ...receipt, mandateId: 2 },
+    { ...receipt, spentAfter: "1" },
     { ...receipt, commitment: hex32() },
     { ...receipt, tx: hex32() },
     { ...receipt, wallet: FAKE_WALLET },

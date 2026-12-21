@@ -1,45 +1,72 @@
 /**
  * Policy prover, run by the wallet owner. It is the only place the private
- * policy file lives. The agent asks it for a proof for one payment; the
- * prover reads the wallet's state from the chain itself, proves against the
- * policy and returns the proof, or refuses without saying which rule failed.
- * A refusal still tells the agent that this merchant and amount are not
- * allowed, so repeated requests can reveal part of the policy. The rate
- * limit below slows that down.
+ * mandate policies live. An agent asks it for a proof for one payment under
+ * one mandate; the prover reads the mandate from the chain itself, proves
+ * against the policy and returns the proof, or refuses without saying which
+ * rule failed. A refusal still tells the agent that this merchant and amount
+ * are not allowed, so each token has a refusal budget and is locked when it
+ * runs out. The owner sees every reason on the admin endpoint and in the log.
  */
+import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { timingSafeEqual } from "node:crypto";
-import { StrKey } from "@stellar/stellar-sdk";
-import { env, fromRoot } from "./config.js";
-import { PolicyRefusal, proveWithZkpay } from "./proof.js";
+import { env, fromRoot, network } from "./config.js";
+import { TESTNET_PASSPHRASE } from "./payment.js";
+import { commitmentOf, proveWithZkpay } from "./proof.js";
+import { type OwnerEvent, type ProverConfig, ProverCore } from "./prover-core.js";
 import { RuaWallet } from "./wallet.js";
 
+const { networkPassphrase } = network();
+if (networkPassphrase !== TESTNET_PASSPHRASE) throw new Error("the RUA prover runs on Stellar testnet only");
+
+const config = JSON.parse(readFileSync(fromRoot(env("PROVER_CONFIG")), "utf8")) as ProverConfig;
+if (config.network !== "testnet") throw new Error("prover config must say network: testnet");
 const port = Number(process.env.PROVER_PORT ?? 4030);
-const token = Buffer.from(env("PROVER_TOKEN"));
-const paths = {
-  zkpay: fromRoot(env("ZKPAY_BIN")),
-  provingKey: fromRoot(env("PROVING_KEY_PATH")),
-  policy: fromRoot(env("POLICY_PATH")),
+const dashboardOrigin = process.env.DASHBOARD_ORIGIN ?? "http://localhost:5173";
+const zkpay = fromRoot(env("ZKPAY_BIN"));
+const provingKey = fromRoot(env("PROVING_KEY_PATH"));
+const wallet = await RuaWallet.readOnly(config.wallet);
+
+mkdirSync(fromRoot(".rua"), { recursive: true });
+const eventLog = fromRoot(".rua/prover-events.jsonl");
+const logEvent = (e: OwnerEvent) => {
+  appendFileSync(eventLog, JSON.stringify(e) + "\n", { mode: 0o600 });
+  // The reason goes to the owner's log only.
+  console.log(`${e.kind}${e.mandate ? ` mandate ${e.mandate}` : ""}${e.amount ? ` ${e.amount} to ${e.merchant}` : ""} [${e.token}]${e.reason ? `: ${e.reason}` : ""}`);
 };
-const wallet = await RuaWallet.readOnly(env("WALLET_ID"));
 
-/** At most this many proof requests per minute, to slow down probing. */
-const LIMIT_PER_MINUTE = 20;
-let windowStart = Date.now();
-let requests = 0;
+const core = new ProverCore(
+  config,
+  {
+    async readMandate(id) {
+      try {
+        const [m, s] = await Promise.all([wallet.mandate(id), wallet.status()]);
+        return {
+          status: m.status,
+          validFrom: m.valid_from,
+          validUntil: m.valid_until,
+          spent: m.spent,
+          nonce: m.nonce,
+          commitment: Buffer.from(m.commitment).toString("hex"),
+          walletPaused: s.paused,
+        };
+      } catch {
+        return null;
+      }
+    },
+    commitmentOf: (policy) => commitmentOf({ zkpay, policy: fromRoot(policy) }),
+    prove: (policy, mandate, merchant, amount, spent, nonce) =>
+      proveWithZkpay({ zkpay, provingKey, policy: fromRoot(policy) }, { networkPassphrase, wallet: config.wallet, mandate }, merchant, amount, spent, nonce),
+    now: () => Math.floor(Date.now() / 1000),
+  },
+  logEvent,
+);
 
-/** One proof at a time: each is for the wallet's current payment slot. */
-let queue: Promise<unknown> = Promise.resolve();
-
-function send(res: ServerResponse, status: number, body: unknown) {
-  res.writeHead(status, { "content-type": "application/json" });
+function send(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) {
+  res.writeHead(status, { "content-type": "application/json", ...headers });
   res.end(JSON.stringify(body));
 }
 
-function authorized(req: IncomingMessage): boolean {
-  const given = Buffer.from((req.headers.authorization ?? "").replace(/^Bearer /, ""));
-  return given.length === token.length && timingSafeEqual(given, token);
-}
+const bearer = (req: IncomingMessage) => (req.headers.authorization ?? "").replace(/^Bearer /, "");
 
 /** Request body as JSON, or null when it is too large or not JSON. */
 async function readJson(req: IncomingMessage): Promise<unknown> {
@@ -56,47 +83,29 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 }
 
 async function handle(req: IncomingMessage, res: ServerResponse) {
-  if (req.method !== "POST" || req.url !== "/prove") return send(res, 404, { error: "not found" });
-  if (!authorized(req)) return send(res, 401, { error: "unauthorized" });
+  const path = new URL(req.url ?? "/", "http://localhost").pathname;
+  if (path === "/health") return send(res, 200, { ok: true, wallet: config.wallet });
 
-  if (Date.now() - windowStart > 60_000) {
-    windowStart = Date.now();
-    requests = 0;
+  // Owner-only events for the dashboard on this machine.
+  if (path === "/admin/events") {
+    const cors = { "access-control-allow-origin": dashboardOrigin, "access-control-allow-headers": "authorization", vary: "origin" };
+    if (req.method === "OPTIONS") return send(res, 204, null, { ...cors, "access-control-allow-methods": "GET" });
+    if (req.method !== "GET" || !core.isAdmin(bearer(req))) return send(res, 401, { error: "unauthorized" }, cors);
+    return send(res, 200, { events: core.events }, cors);
   }
-  if (++requests > LIMIT_PER_MINUTE) return send(res, 429, { error: "too many requests" });
 
-  const body = (await readJson(req)) as { merchant?: unknown; amount?: unknown } | null;
+  if (req.method !== "POST" || path !== "/prove") return send(res, 404, { error: "not found" });
+  const body = await readJson(req);
   if (!body || typeof body !== "object") return send(res, 400, { error: "body must be a small JSON object" });
-  const merchant = String(body.merchant ?? "");
-  const amountText = String(body.amount ?? "");
-  if (!StrKey.isValidEd25519PublicKey(merchant) && !StrKey.isValidContract(merchant)) {
-    return send(res, 400, { error: "merchant is not a Stellar address" });
-  }
-  if (!/^[1-9][0-9]{0,19}$/.test(amountText)) return send(res, 400, { error: "amount must be a positive integer" });
-  const amount = BigInt(amountText);
-
-  const job = queue.then(async () => {
-    const status = await wallet.status();
-    if (status.paused) return send(res, 409, { error: "wallet is paused by its owner" });
-    try {
-      const proof = await proveWithZkpay(paths, merchant, amount, BigInt(status.spent_today), BigInt(status.nonce));
-      console.log(`proved payment #${status.nonce}: ${amount} to ${merchant}`);
-      send(res, 200, proof);
-    } catch (err) {
-      if (err instanceof PolicyRefusal) {
-        // The reason stays here, with the owner.
-        console.log(`refused ${amount} to ${merchant}: ${err.message}`);
-        return send(res, 403, { error: "refused by the owner's policy" });
-      }
-      throw err;
-    }
-  });
-  queue = job.catch(() => {});
-  await job;
+  const answer = await core.request(bearer(req), body);
+  send(res, answer.status, answer.body);
 }
 
 createServer((req, res) => {
-  handle(req, res).catch((err) => send(res, 500, { error: (err as Error).message }));
+  handle(req, res).catch((err) => {
+    console.error(`prover error: ${(err as Error).message}`);
+    send(res, 500, { error: "prover error" });
+  });
 }).listen(port, "127.0.0.1", () => {
-  console.log(`policy prover for wallet ${env("WALLET_ID")} on http://127.0.0.1:${port}`);
+  console.log(`policy prover for wallet ${config.wallet} on http://127.0.0.1:${port}, ${config.tokens.length} agent token(s)`);
 });
