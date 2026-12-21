@@ -25,7 +25,11 @@ jobs:
   ceremony:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      ACTION: ${{ inputs.action }}
     steps:
+      - name: Check input
+        run: case "$ACTION" in start | contribute) ;; *) echo "action must be start or contribute"; exit 1 ;; esac
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
@@ -39,12 +43,12 @@ jobs:
         run: |
           [ -f "$PTAU_FILE" ] || curl -fsSL --retry 3 -o "$PTAU_FILE" "$PTAU_URL"
           echo "$PTAU_BLAKE2B  $PTAU_FILE" | b2sum -c -
-      - run: cargo build --release --manifest-path zk/Cargo.toml
+      - run: cargo build --release --locked --manifest-path zk/Cargo.toml
       - name: Start phase 2
         if: inputs.action == 'start'
         run: zk/target/release/zkpay ceremony init --ptau "$PTAU_FILE" --ptau-blake2b "$PTAU_BLAKE2B" --keys keys
       - name: Contribute
-        run: zk/target/release/zkpay ceremony contribute --name "GitHub Actions run ${{ github.run_id }}" --keys keys
+        run: zk/target/release/zkpay ceremony contribute --name "GitHub Actions run $GITHUB_RUN_ID" --keys keys
       - name: Verify
         run: zk/target/release/zkpay ceremony verify --ptau "$PTAU_FILE" --keys keys
       - name: Commit keys
@@ -52,5 +56,5 @@ jobs:
           git config user.name "Buhari Sobur"
           git config user.email "buharisobur22@gmail.com"
           git add keys
-          git commit -m "Key ceremony: ${{ inputs.action }} (run ${{ github.run_id }})"
+          git commit -m "Key ceremony: $ACTION (run $GITHUB_RUN_ID)"
           git push
