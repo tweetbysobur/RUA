@@ -422,7 +422,7 @@ mod tests {
     fn policy() -> Policy {
         let mut merchants = [Fr::zero(); MAX_MERCHANTS];
         merchants[0] = merchant_id("GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7");
-        Policy { merchants, per_payment_cap: 10, daily_cap: 100, salt: Fr::from(5u64) }
+        Policy { merchants, per_payment_limit: 10, budget: 100, task: Fr::from(1u64), salt: Fr::from(5u64) }
     }
 
     #[test]
@@ -435,7 +435,7 @@ mod tests {
         verify(&initial, &pk, &[c1.clone(), c2.clone()], &mut rng).unwrap();
 
         let p = policy();
-        let (proof, public) = crate::prove(&pk, &p, p.merchants[0], 3, 0, 0, &mut rng).unwrap();
+        let (proof, public) = crate::prove(&pk, &p, Fr::from(77u64), p.merchants[0], 3, 0, 0, &mut rng).unwrap();
         assert!(Groth16::<Bn254>::verify(&pk.vk, &public.to_vec(), &proof).unwrap());
         let mut wrong = public;
         wrong.amount = 4;

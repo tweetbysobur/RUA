@@ -12,7 +12,8 @@ use std::{fs, path::{Path, PathBuf}};
 use zkpay::{
     anyhow_like::Result,
     ceremony::{self, Contribution},
-    fr_be, fr_from_hex, g1_bytes, g1_from_bytes, g2_bytes, g2_from_bytes, merchant_id, Policy, MAX_MERCHANTS,
+    context, fr_be, fr_from_hex, g1_bytes, g1_from_bytes, g2_bytes, g2_from_bytes, merchant_id, network_id, task_hash, Policy,
+    MAX_MERCHANTS,
 };
 
 #[derive(Parser)]
@@ -24,17 +25,20 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Write a new private policy file with a fresh random salt.
+    /// Write a new private mandate policy with a fresh random salt and print its commitment.
     NewPolicy {
         /// Approved merchant address (G... or C...). Repeat for each, up to 8.
         #[arg(long = "merchant", required = true)]
         merchants: Vec<String>,
         /// Largest single payment, in stroops (1 XLM = 10,000,000).
         #[arg(long)]
-        per_payment_cap: u64,
-        /// Most the agent may spend per UTC day, in stroops.
+        per_payment_limit: u64,
+        /// Most the mandate may spend in total, in stroops.
         #[arg(long)]
-        daily_cap: u64,
+        budget: u64,
+        /// Task label. Only its hash goes into the commitment.
+        #[arg(long)]
+        task: String,
         #[arg(long, default_value = "policy.json")]
         out: PathBuf,
     },
@@ -45,6 +49,15 @@ enum Cmd {
     },
     /// Print the field id the contract derives for a merchant address.
     MerchantId { address: String },
+    /// Print the context the contract derives for a wallet's mandate.
+    Context {
+        #[arg(long)]
+        network_passphrase: String,
+        #[arg(long)]
+        wallet: String,
+        #[arg(long)]
+        mandate: u32,
+    },
     /// Prove one payment and print the proof and public inputs as JSON.
     Prove {
         #[arg(long, default_value = "keys/spend.pk")]
@@ -52,14 +65,22 @@ enum Cmd {
         #[arg(long, default_value = "policy.json")]
         policy: PathBuf,
         #[arg(long)]
+        network_passphrase: String,
+        /// Wallet contract address (C...).
+        #[arg(long)]
+        wallet: String,
+        /// Mandate id in that wallet.
+        #[arg(long)]
+        mandate: u32,
+        #[arg(long)]
         merchant: String,
         /// Payment amount in stroops.
         #[arg(long)]
         amount: u64,
-        /// What the wallet has already paid today, in stroops (read it from the contract).
+        /// What the mandate has already spent, in stroops (read it from the contract).
         #[arg(long)]
-        spent_today: u64,
-        /// The wallet's payment counter (read it from the contract).
+        spent: u64,
+        /// The mandate's payment counter (read it from the contract).
         #[arg(long)]
         nonce: u64,
     },
@@ -102,8 +123,9 @@ enum CeremonyCmd {
 #[derive(Serialize, Deserialize)]
 struct PolicyFile {
     merchants: Vec<String>,
-    per_payment_cap: String,
-    daily_cap: String,
+    per_payment_limit: String,
+    budget: String,
+    task: String,
     salt: String,
 }
 
@@ -117,13 +139,39 @@ impl PolicyFile {
             check_address(address)?;
             *slot = merchant_id(address);
         }
-        Ok(Policy {
+        let policy = Policy {
             merchants,
-            per_payment_cap: self.per_payment_cap.parse()?,
-            daily_cap: self.daily_cap.parse()?,
+            per_payment_limit: self.per_payment_limit.parse()?,
+            budget: self.budget.parse()?,
+            task: task_hash(&self.task),
             salt: fr_from_hex(&self.salt)?,
-        })
+        };
+        if policy.per_payment_limit == 0 || policy.budget == 0 || policy.per_payment_limit > policy.budget {
+            return Err("limits must be above zero and the per-payment limit at most the budget".into());
+        }
+        Ok(policy)
     }
+}
+
+/// Contract address (C...) with a valid checksum.
+fn check_contract(a: &str) -> Result<()> {
+    match stellar_strkey::Strkey::from_string(a) {
+        Ok(stellar_strkey::Strkey::Contract(_)) => Ok(()),
+        _ => Err(format!("not a Stellar contract address: {a}").into()),
+    }
+}
+
+/// Write a file only its owner can read.
+fn write_private(path: &Path, text: &str) -> Result<()> {
+    use std::io::Write;
+    #[cfg(unix)]
+    use std::os::unix::fs::OpenOptionsExt;
+    let mut opts = fs::OpenOptions::new();
+    opts.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    opts.mode(0o600);
+    opts.open(path)?.write_all(text.as_bytes())?;
+    Ok(())
 }
 
 /// Account (G...) or contract (C...) address with a valid checksum.
@@ -154,9 +202,10 @@ struct ProofJson {
 struct ProveOutput {
     proof: ProofJson,
     commitment: String,
+    context: String,
     merchant_id: String,
     amount: String,
-    spent_today: String,
+    spent: String,
     nonce: String,
 }
 
@@ -209,20 +258,18 @@ fn main() {
 
 fn run(cli: Cli) -> Result<()> {
     match cli.cmd {
-        Cmd::NewPolicy { merchants, per_payment_cap, daily_cap, out } => {
-            if per_payment_cap == 0 || daily_cap == 0 || per_payment_cap > daily_cap {
-                return Err("caps must be above zero and the per-payment cap at most the daily cap".into());
-            }
+        Cmd::NewPolicy { merchants, per_payment_limit, budget, task, out } => {
             let mut salt = [0u8; 32];
             OsRng.fill_bytes(&mut salt[1..]); // 248 random bits, always a valid field element
             let file = PolicyFile {
                 merchants,
-                per_payment_cap: per_payment_cap.to_string(),
-                daily_cap: daily_cap.to_string(),
+                per_payment_limit: per_payment_limit.to_string(),
+                budget: budget.to_string(),
+                task,
                 salt: hex::encode(salt),
             };
             let policy = file.to_policy()?;
-            fs::write(&out, serde_json::to_string_pretty(&file)?)?;
+            write_private(&out, &serde_json::to_string_pretty(&file)?)?;
             println!("{}", hex::encode(fr_be(&policy.commitment())));
         }
         Cmd::Commitment { policy } => {
@@ -233,11 +280,17 @@ fn run(cli: Cli) -> Result<()> {
             check_address(&address)?;
             println!("{}", hex::encode(fr_be(&merchant_id(&address))));
         }
-        Cmd::Prove { pk, policy, merchant, amount, spent_today, nonce } => {
+        Cmd::Context { network_passphrase, wallet, mandate } => {
+            check_contract(&wallet)?;
+            println!("{}", hex::encode(fr_be(&context(&network_id(&network_passphrase), &wallet, mandate))));
+        }
+        Cmd::Prove { pk, policy, network_passphrase, wallet, mandate, merchant, amount, spent, nonce } => {
             check_address(&merchant)?;
+            check_contract(&wallet)?;
             let pk = load_pk(&pk)?;
             let p = load_policy(&policy)?;
-            let (proof, public) = zkpay::prove(&pk, &p, merchant_id(&merchant), amount, spent_today, nonce, &mut OsRng)?;
+            let ctx = context(&network_id(&network_passphrase), &wallet, mandate);
+            let (proof, public) = zkpay::prove(&pk, &p, ctx, merchant_id(&merchant), amount, spent, nonce, &mut OsRng)?;
             let out = ProveOutput {
                 proof: ProofJson {
                     a: hex::encode(g1_bytes(&proof.a)),
@@ -245,9 +298,10 @@ fn run(cli: Cli) -> Result<()> {
                     c: hex::encode(g1_bytes(&proof.c)),
                 },
                 commitment: hex::encode(fr_be(&public.commitment)),
+                context: hex::encode(fr_be(&public.context)),
                 merchant_id: hex::encode(fr_be(&public.merchant)),
                 amount: public.amount.to_string(),
-                spent_today: public.spent_today.to_string(),
+                spent: public.spent.to_string(),
                 nonce: public.nonce.to_string(),
             };
             println!("{}", serde_json::to_string(&out)?);
