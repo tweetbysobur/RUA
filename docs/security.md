@@ -1,6 +1,6 @@
 # Security design, risk alerts and threat model
 
-> Design for RUA v2, written in Phase 1 (21 December 2026). Parts of it are not built yet. The main README says what runs today.
+> Design for RUA v2, written in Phase 1 (21 December 2026) and since built on the v2 branch, except delegation, which was deferred. Where this page and the code differ, the code and the main README are right. Decisions taken while building: the daily cap was dropped for per-mandate budgets, the testnet recovery delay is at least 10 minutes, and mandates are created with the CLI or the dashboard.
 
 ## 8. Security designs for M-2, M-3 and M-4
 
