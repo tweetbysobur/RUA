@@ -12,10 +12,10 @@ for (const [label, width] of [["wide", 1200], ["phone", 375]]) {
   await page.goto(`${url}?wallet=${wallet}#/`);
   await page.waitForFunction(() => document.querySelector("#view .amount")?.textContent?.includes("XLM"), null, { timeout: 60_000 });
   await page.waitForFunction(() => document.querySelector("#message")?.textContent !== "Reading wallet...", null, { timeout: 60_000 });
-  for (const view of ["", "mandates", "activity", "alerts"]) {
+  for (const view of ["", "mandates", "mandates/1", "activity", "alerts"]) {
     await page.goto(`${url}?wallet=${wallet}#/${view}`);
     await page.waitForTimeout(500);
-    await page.screenshot({ path: `${out}-${label}-${view || "overview"}.png`, fullPage: true });
+    await page.screenshot({ path: `${out}-${label}-${(view || "overview").replace("/", "-")}.png`, fullPage: true });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     if (overflow) errors.push(`${label} ${view || "overview"}: page is wider than the screen`);
   }
@@ -27,8 +27,9 @@ for (const [label, width] of [["wide", 1200], ["phone", 375]]) {
     const first = page.locator('a[href^="#/receipt/"]').first();
     if (await first.count()) {
       await first.click();
-      await page.waitForFunction(() => !document.querySelector("#view")?.textContent?.includes("Checking on the ledger"), null, { timeout: 60_000 });
-      console.log(`receipt: ${(await page.textContent("#view p")) ?? "-"}`);
+      await page.waitForFunction(() => location.hash.startsWith("#/receipt/") && document.querySelector("#view ul.checks"), null, { timeout: 90_000 });
+      console.log(`receipt: ${await page.textContent("#view p")}`);
+      for (const li of await page.locator("#view ul.checks li").allTextContents()) console.log(`  check ${li}`);
       await page.screenshot({ path: `${out}-receipt.png`, fullPage: true });
     }
   }

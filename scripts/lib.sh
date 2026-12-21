@@ -101,7 +101,7 @@ stop_ours() {
   for file in "$RUN_DIR"/*.pid; do
     [ -f "$file" ] || continue
     for pid in "${OUR_PIDS[@]}"; do
-      [ "$(cat "$file")" = "$pid" ] && rm -f "$file"
+      if [ "$(cat "$file")" = "$pid" ]; then rm -f "$file"; break; fi
     done
   done
   OUR_PIDS=()
