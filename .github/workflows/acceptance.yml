@@ -1,0 +1,75 @@
+# Testnet acceptance: deploys a fresh RUA wallet with scripts/start.sh, runs
+# the demo, walks the whole mandate lifecycle with real transactions, then
+# keeps the wallet live for about 60 days. Every hash lands in the summary.
+name: testnet acceptance
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      STELLAR_CLI_VERSION: 30.1.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            zk
+            contracts
+      - name: Cache Stellar CLI
+        id: cli-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/stellar
+          key: stellar-cli-${{ env.STELLAR_CLI_VERSION }}-${{ runner.os }}
+      - name: Install Stellar CLI
+        if: steps.cli-cache.outputs.cache-hit != 'true'
+        run: cargo install --locked stellar-cli@${{ env.STELLAR_CLI_VERSION }} --no-default-features
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: agent/package-lock.json
+      - run: npm ci
+        working-directory: agent
+      - name: Deploy and run the demo with the one start command
+        timeout-minutes: 30
+        run: |
+          set -o pipefail
+          scripts/start.sh --fresh 2>&1 | tee demo.log
+      - name: Mandate lifecycle with real transactions
+        timeout-minutes: 25
+        working-directory: agent
+        run: |
+          OWNER_SECRET=$(stellar keys secret rua-owner)
+          echo "::add-mask::$OWNER_SECRET"
+          export OWNER_SECRET
+          node --import tsx acceptance.ts
+      - name: Keep the wallet, verifier and mandates live for about 60 days
+        if: always()
+        run: scripts/extend-ttl.sh 1036800 | tee ttl.log
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Deployment"
+            echo '```json'
+            cat deployments/testnet.local.json 2>/dev/null || echo "deploy did not finish"
+            echo '```'
+            echo "## Storage lifetime"
+            echo '```'
+            cat ttl.log 2>/dev/null || true
+            echo '```'
+            echo "## Demo output"
+            echo '```'
+            cat demo.log 2>/dev/null || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

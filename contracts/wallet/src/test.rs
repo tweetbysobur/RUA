@@ -688,3 +688,28 @@ fn verifier_rejects_bad_inputs() {
         ]
     ));
 }
+
+#[test]
+fn payments_never_extend_wallet_or_verifier_lifetime() {
+    use soroban_sdk::testutils::storage::Instance as _;
+    // Regression: a payment once extended the verifier's code lifetime by
+    // 500,000 ledgers and the agent paid about 15 XLM of storage rent.
+    let s = setup();
+    let wallet_id = s.wallet.address.clone();
+    let ttl = |id: &Address| {
+        s.env
+            .as_contract(id, || s.env.storage().instance().get_ttl())
+    };
+    let (wallet_before, verifier_before) = (ttl(&wallet_id), ttl(&s.verifier));
+    // The verifier starts near the minimum lifetime, so the old code would
+    // have extended it here.
+    assert!(verifier_before < 100_000);
+    let proof = s.prove(&s.wallet, 1, &s.policy, &s.shop, XLM);
+    s.pay(1, &s.shop, XLM, &proof);
+    assert_eq!(s.token.balance(&s.shop), XLM);
+    assert!(ttl(&wallet_id) <= wallet_before, "pay extended the wallet");
+    assert!(
+        ttl(&s.verifier) <= verifier_before,
+        "verify extended the verifier"
+    );
+}

@@ -18,7 +18,7 @@ import {
 import { PolicyRefusal } from "./proof.js";
 import { requestProof } from "./prover-client.js";
 import type { Receipt } from "./receipt.js";
-import { PaymentPending, RuaWallet } from "./wallet.js";
+import { DEFAULT_MAX_FEE, FeeTooHigh, PaymentPending, RuaWallet } from "./wallet.js";
 
 export type Log = (line: string) => void;
 
@@ -89,7 +89,8 @@ export async function payAndFetch(requested: string, log: Log = () => {}): Promi
   const secret = randomBytes(32).toString("hex");
   const reference = paymentReference(challenge, secret);
 
-  const wallet = await RuaWallet.connect(env("WALLET_ID"), Keypair.fromSecret(env("AGENT_SECRET")));
+  const maxFee = process.env.AGENT_MAX_FEE?.trim() ? BigInt(process.env.AGENT_MAX_FEE.trim()) : DEFAULT_MAX_FEE;
+  const wallet = await RuaWallet.connect(env("WALLET_ID"), Keypair.fromSecret(env("AGENT_SECRET")), maxFee);
   log("asking the owner's policy prover for a proof");
 
   // A proof is for the mandate's current payment slot and total spent. If
@@ -111,6 +112,10 @@ export async function payAndFetch(requested: string, log: Log = () => {}): Promi
     try {
       hash = await wallet.pay(mandateId, requirements.payTo, amount, reference, proof);
     } catch (err) {
+      if (err instanceof FeeTooHigh) {
+        log(`not paying: the ${err.message}. No transaction sent.`);
+        return { status: 402, body: "", refused: err.message };
+      }
       if (err instanceof PaymentPending) {
         log("payment sent but not confirmed yet, waiting before doing anything else");
         hash = await settlePending(err.hash, reference, wallet);

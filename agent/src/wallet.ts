@@ -45,6 +45,17 @@ interface WalletMethods {
   }): Promise<Tx<contract.Result<void>>>;
 }
 
+/** Highest network fee an agent pays for one payment unless set otherwise: 1 XLM. */
+export const DEFAULT_MAX_FEE = 10_000_000n;
+
+/** The network fee for a payment is above the agent's cap, so it is not sent. */
+export class FeeTooHigh extends Error {}
+
+/** Fails closed when a payment's total network fee is above the cap. */
+export function checkFee(fee: bigint, cap: bigint): void {
+  if (fee > cap) throw new FeeTooHigh(`network fee of ${fee} stroops is above this agent's cap of ${cap} stroops`);
+}
+
 /** The transaction went out but its result is not known yet. */
 export class PaymentPending extends Error {
   constructor(readonly hash: string) {
@@ -57,10 +68,11 @@ export class RuaWallet {
   private constructor(
     private readonly client: contract.Client & WalletMethods,
     private readonly server: rpc.Server,
+    private readonly maxFee: bigint = DEFAULT_MAX_FEE,
   ) {}
 
   /** Signs as the agent. Needed for `pay`. */
-  static async connect(walletId: string, agent: Keypair): Promise<RuaWallet> {
+  static async connect(walletId: string, agent: Keypair, maxFee: bigint = DEFAULT_MAX_FEE): Promise<RuaWallet> {
     const { rpcUrl, networkPassphrase } = network();
     const client = await contract.Client.from<WalletMethods>({
       contractId: walletId,
@@ -69,7 +81,7 @@ export class RuaWallet {
       publicKey: agent.publicKey(),
       ...contract.basicNodeSigner(agent, networkPassphrase),
     });
-    return new RuaWallet(client, new rpc.Server(rpcUrl));
+    return new RuaWallet(client, new rpc.Server(rpcUrl), maxFee);
   }
 
   /** Read-only access, for the policy prover and status reads. */
@@ -104,6 +116,9 @@ export class RuaWallet {
       reference,
       proof: { a: Buffer.from(p.proof.a, "hex"), b: Buffer.from(p.proof.b, "hex"), c: Buffer.from(p.proof.c, "hex") },
     });
+    // The fee includes storage rent, which a contract call can raise. Check it
+    // before signing, so a surprise cost is refused rather than paid.
+    checkFee(BigInt(tx.built?.fee ?? "0"), this.maxFee);
     await tx.sign();
     if (!tx.signed) throw new Error("payment was not signed");
     const sent = await this.server.sendTransaction(tx.signed);

@@ -20,39 +20,39 @@ identity() {
   stellar keys address "$1"
 }
 
-echo "1/7 testnet identities"
+echo "1/8 testnet identities"
 OWNER=$(identity rua-owner)
 AGENT=$(identity rua-agent)
 SHOP=$(identity rua-shop)
 CAFE=$(identity rua-cafe)
 STRANGER=$(identity rua-stranger)
 
-echo "2/7 building zkpay prover and contracts"
+echo "2/8 building zkpay prover and contracts"
 cargo build --quiet --release --locked --manifest-path zk/Cargo.toml
 (cd contracts && stellar contract build --quiet >/dev/null)
 WASM=contracts/target/wasm32v1-none/release
 
-echo "3/7 deploying verifier with keys/vk.json"
+echo "3/8 deploying verifier with keys/vk.json"
 VERIFIER=$(stellar contract deploy --quiet --wasm "$WASM/rua_verifier.wasm" --source-account rua-owner --network "$NETWORK" \
   -- --vk "$(cat keys/vk.json)")
 
-echo "4/7 deploying wallet"
+echo "4/8 deploying wallet"
 TOKEN=$(stellar contract id asset --asset native --network "$NETWORK")
 WALLET=$(stellar contract deploy --quiet --wasm "$WASM/rua_wallet.wasm" --source-account rua-owner --network "$NETWORK" \
   -- --owner "$OWNER" --token "$TOKEN" --verifier "$VERIFIER")
 
-echo "5/7 writing a private mandate policy (shop and cafe approved, 5 XLM per payment, 12 XLM in total)"
+echo "5/8 writing a private mandate policy (shop and cafe approved, 5 XLM per payment, 12 XLM in total)"
 mkdir -p mandates
 COMMITMENT=$(zk/target/release/zkpay new-policy \
   --merchant "$SHOP" --merchant "$CAFE" \
   --per-payment-limit $((5 * XLM)) --budget $((12 * XLM)) --task "demo: buy testnet data" --out mandates/demo.json)
 
-echo "6/7 issuing mandate 1 to the agent for 7 days"
+echo "6/8 issuing mandate 1 to the agent for 7 days"
 NOW=$(date +%s)
 MANDATE=$(stellar contract invoke --quiet --id "$WALLET" --source-account rua-owner --network "$NETWORK" --send=yes \
   -- create_mandate --agent "$AGENT" --commitment "$COMMITMENT" --valid_from $((NOW - 300)) --valid_until $((NOW + 7 * 86400)))
 
-echo "7/7 funding wallet with 50 XLM from the owner"
+echo "7/8 funding wallet with 50 XLM from the owner"
 stellar contract invoke --quiet --id "$TOKEN" --source-account rua-owner --network "$NETWORK" \
   -- transfer --from "$OWNER" --to "$WALLET" --amount $((50 * XLM)) >/dev/null
 
@@ -64,6 +64,7 @@ RPC=${RPC_URL:-https://soroban-testnet.stellar.org}
 PASSPHRASE="Test SDF Network ; September 2015"
 # Merchants accept payments only from this wallet code and this verifier.
 WALLET_WASM_HASH=$(sha256sum "$WASM/rua_wallet.wasm" | cut -d' ' -f1)
+VERIFIER_WASM_HASH=$(sha256sum "$WASM/rua_verifier.wasm" | cut -d' ' -f1)
 umask 077
 
 # Owner side: only the prover reads the policy. Tokens are stored as hashes.
@@ -127,6 +128,7 @@ cat > "deployments/$NETWORK.local.json" <<JSON
   "verifier": "$VERIFIER",
   "wallet": "$WALLET",
   "wallet_wasm_hash": "$WALLET_WASM_HASH",
+  "verifier_wasm_hash": "$VERIFIER_WASM_HASH",
   "token": "$TOKEN",
   "owner": "$OWNER",
   "agent": "$AGENT",
@@ -135,6 +137,9 @@ cat > "deployments/$NETWORK.local.json" <<JSON
   "merchants": { "shop": "$SHOP", "cafe": "$CAFE", "stranger_not_approved": "$STRANGER" }
 }
 JSON
+
+echo "8/8 keeping the wallet, verifier and mandate live for ${TTL_LEDGERS:-518400} ledgers (the owner pays, never the agent)"
+scripts/extend-ttl.sh "${TTL_LEDGERS:-518400}"
 
 echo
 echo "verifier   $VERIFIER"

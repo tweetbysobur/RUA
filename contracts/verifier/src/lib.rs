@@ -62,9 +62,11 @@ impl Verifier {
 
     /// Returns true only for a valid proof of the given public inputs.
     /// Wrong input count or an input outside the scalar field returns false.
+    /// It never extends storage lifetimes, so the agent paying for a proof
+    /// check never pays storage rent. The owner keeps the verifier live with
+    /// scripts/extend-ttl.sh.
     pub fn verify(env: Env, proof: Proof, public: Vec<U256>) -> bool {
         let vk = Self::vk(&env);
-        env.storage().instance().extend_ttl(100_000, 500_000);
         if public.len() + 1 != vk.ic.len() {
             return false;
         }

@@ -386,8 +386,6 @@ impl Wallet {
     ) -> Result<(), Error> {
         let mut m = load_mandate(&env, mandate_id)?;
         m.agent.require_auth();
-        bump(&env);
-
         if get::<bool>(&env, &DataKey::Paused) {
             return Err(Error::Paused);
         }
@@ -725,6 +723,9 @@ fn get<V: soroban_sdk::TryFromVal<Env, soroban_sdk::Val>>(env: &Env, key: &DataK
         .expect("wallet is not set up")
 }
 
+/// Extends the wallet's own lifetime. Only owner calls use it, so the owner
+/// pays that rent. A payment pays rent only for its own small records: the
+/// mandate entry and the one-use reference.
 fn bump(env: &Env) {
     env.storage()
         .instance()
