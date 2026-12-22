@@ -125,7 +125,7 @@ After a new contribution, redeploy the verifier, since its verification key chan
 
 ## On testnet
 
-Deployed on Dec 22, 2026, from commit 4858488, by the `testnet acceptance` workflow. It ran `scripts/start.sh --fresh`, then walked the whole mandate lifecycle with real transactions: 32 of 32 checks passed over 27 transactions. A separate read-only check rebuilt both contracts from source and matched them byte for byte to what is on chain (56 of 56 checks).
+Deployed on Dec 22, 2026, from commit 4858488, by the `testnet acceptance` workflow. It ran `scripts/start.sh --fresh`, then walked the whole mandate lifecycle with real transactions: 32 of 32 checks passed over 30 transactions. A separate read-only check rebuilt both contracts from source and matched them byte for byte to what is on chain (56 of 56 checks).
 
 | | |
 | --- | --- |
