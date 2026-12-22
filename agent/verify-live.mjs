@@ -230,7 +230,7 @@ const cases = [
   ["W-03", "Payment #1 proof with a new reference", { reference: fresh, proof: pays[1].proof, amount: pays[1].amount }, "3", "ProofRejected"],
   ["W-04", "Payment #0 proof sent to the unapproved merchant", { reference: fresh, merchant: STRANGER }, "3", "ProofRejected"],
   ["W-05", "Payment #0 proof for a larger amount", { reference: fresh, amount: 60000000n }, "3", "ProofRejected"],
-  ["W-06", "Payment under a mandate that does not exist", { mandate: 2, reference: fresh }, "7", "NoMandate"],
+  ["W-06", "Payment under a mandate that does not exist", { mandate: 9, reference: fresh }, "7", "NoMandate"],
   ["W-07", "Zero amount", { reference: fresh, amount: 0n }, "2", "BadAmount"],
 ];
 for (const [id, label, o, code, name] of cases) {
