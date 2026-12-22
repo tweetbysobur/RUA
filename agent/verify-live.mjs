@@ -13,13 +13,13 @@ import { buildReceipt, verified, verifyReceipt } from "./src/receipt.ts";
 
 const RPC = "https://soroban-testnet.stellar.org";
 const PASS = Networks.TESTNET;
-const WALLET = "CCGXKUP4YMXWXR4OXNRJZAKC7JZO3PRNICBQMIYPBN2YX6HB452RG56Z";
-const VERIFIER = "CAHMRNKCBMDIINBNGJYBYRKSVNBPTYHUAJH44QZHVRFW5TQADOSCHOHE";
+const WALLET = "CBXABL5PVK6TZO7PLEVBRGQSUUAWFTOIGU2OCK35G2OBCAGRGDZCKGMW";
+const VERIFIER = "CBIRMCHGCHVZBZPMRYGU7XD6BON2UB7M2IAXRJDBYQXEUV5JQEAXAAKA";
 const TXS = [
-  "9d801bb09cba4d12cc205abc838cfc584312190b6bb79c90d29816370bacdc1a",
-  "da6c3f2803e0a361e2faef471d4e704083bd8f09933a271b3813bd636828451f",
+  "f9a8d3f2d996e86cdf052ec36523e27de6d4defa6a9bde729663686cece47645",
+  "f39e4fa0894a17f0a3ba86e77e99b735ace817c5c271efb6843da1a0db61a084",
 ];
-const STRANGER = "GBOQIALA2CQCSCHMJ3F3SZZKDCJFO5LD2PCHYGBO7AVSYLPNFXIRZN2L";
+const STRANGER = "GAV47DGKKSTBOEYNYNCHZNFZKBDWGLPWUW6J5CD74ZA22MZLGUMR6LVT";
 const server = new rpc.Server(RPC);
 const results = [];
 const hex = (b) => Buffer.from(b).toString("hex");
@@ -84,14 +84,16 @@ note("D-00", "RPC ledger range", `${health.oldestLedger} to ${health.latestLedge
 
 const w = await instance(WALLET);
 const v = await instance(VERIFIER);
-check("D-02", "Wallet code hash matches a build of commit 3bcdf56", process.env.BUILT_WALLET_HASH, w.wasm, w.wasm === process.env.BUILT_WALLET_HASH, `on chain ${w.wasm}`);
-check("D-03", "Verifier code hash matches a build of commit 3bcdf56", process.env.BUILT_VERIFIER_HASH, v.wasm, v.wasm === process.env.BUILT_VERIFIER_HASH, `on chain ${v.wasm}`);
+check("D-02", "Wallet code hash matches a build of the deployed commit", process.env.BUILT_WALLET_HASH, w.wasm, w.wasm === process.env.BUILT_WALLET_HASH, `on chain ${w.wasm}`);
+check("D-03", "Verifier code hash matches a build of the deployed commit", process.env.BUILT_VERIFIER_HASH, v.wasm, v.wasm === process.env.BUILT_VERIFIER_HASH, `on chain ${v.wasm}`);
 const codeTtl = async (h) => {
   const r = await server.getLedgerEntries(xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(h, "hex") })));
   return r.entries[0]?.liveUntilLedgerSeq;
 };
 const mandateEntry = await server.getContractData(WALLET, xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Mandate"), nativeToScVal(1, { type: "u32" })]), rpc.Durability.Persistent).catch((e) => ({ liveUntilLedgerSeq: `read failed: ${e.message}` }));
-note("D-07", "Code and mandate TTL", `wallet code live until ${await codeTtl(w.wasm)}, verifier code live until ${await codeTtl(v.wasm)}, mandate 1 live until ${mandateEntry.liveUntilLedgerSeq}; about ${Math.round((w.liveUntil - health.latestLedger) * 5 / 86400 * 10) / 10} days left at 5 s per ledger`);
+const lives = { "wallet code": await codeTtl(w.wasm), "verifier code": await codeTtl(v.wasm), "mandate 1": mandateEntry.liveUntilLedgerSeq, wallet: w.liveUntil, verifier: v.liveUntil };
+const minLive = Math.min(...Object.values(lives).map(Number));
+check("D-07", "Wallet, verifier, code and mandate stay live well past judging", "every entry live for 50 days or more", `${JSON.stringify(lives)}, shortest about ${Math.round((minLive - health.latestLedger) * 5 / 86400)} days`, minLive - health.latestLedger > 864_000);
 note("D-04", "Instance TTL", `wallet live until ledger ${w.liveUntil}, verifier live until ledger ${v.liveUntil} (latest ${health.latestLedger})`);
 
 const sv = (name) => w.storage[JSON.stringify([name])];
@@ -115,12 +117,12 @@ const status = (await sim(WALLET, "status", [])).value;
 note("S-00", "Wallet status", JSON.stringify(status, (_, x) => (typeof x === "bigint" ? x.toString() : x)));
 const m1 = (await sim(WALLET, "mandate", [u32(1)])).value;
 note("S-01", "Mandate 1", JSON.stringify(m1, (_, x) => (typeof x === "bigint" ? x.toString() : x instanceof Uint8Array || Buffer.isBuffer(x) ? hex(x) : x)));
-check("S-02", "One mandate issued, wallet not paused", "mandates 1, paused false", `mandates ${status.mandates}, paused ${status.paused}`, status.mandates === 1 && status.paused === false);
-check("S-03", "No owner change or recovery pending", "pending owner none, recovery none, eta 0",
-  `pending ${status.pending_owner ?? "none"}, recovery ${status.recovery ?? "none"}, eta ${status.recovery_eta}`,
-  !status.pending_owner && !status.recovery && BigInt(status.recovery_eta) === 0n);
-const m2 = await sim(WALLET, "mandate", [u32(2)]);
-check("S-04", "Unknown mandate 2 is refused", "Error #7 NoMandate", m2.ok ? "returned a mandate" : `#${contractError(m2)}`, contractError(m2) === "7");
+check("S-02", "Five mandates after the acceptance run, wallet running", "mandates 5, paused false", `mandates ${status.mandates}, paused ${status.paused}`, status.mandates === 5 && status.paused === false);
+check("S-03", "No owner change or takeover pending after the run", "pending owner none, eta 0",
+  `pending ${status.pending_owner ?? "none"}, recovery address ${status.recovery ?? "none"}, eta ${status.recovery_eta}`,
+  !status.pending_owner && BigInt(status.recovery_eta) === 0n);
+const m2 = await sim(WALLET, "mandate", [u32(9)]);
+check("S-04", "Unknown mandate 9 is refused", "Error #7 NoMandate", m2.ok ? "returned a mandate" : `#${contractError(m2)}`, contractError(m2) === "7");
 
 // ---------- 3. The two live payments ----------
 const pays = [];
@@ -152,7 +154,8 @@ for (const [i, txHash] of TXS.entries()) {
       else walk(val, depth + 1);
     }
   })(t.resultMetaXdr, 0);
-  note(`R-0${i + 1}`, `Payment #${i} resources`, `fee charged ${p.fee} stroops (bid ${parsed.fee}), ${JSON.stringify(feeParts)}, ${p.instructions} CPU instructions, ${p.readBytes} bytes read, ${p.writeBytes} bytes written`);
+  check(`R-0${i + 1}`, `Payment #${i} fee stays small (storage rent fix)`, "under 1 XLM, rent under 0.01 XLM", `fee ${p.fee} stroops, rent ${feeParts.rentFeeCharged}`, BigInt(p.fee) < 10_000_000n && BigInt(feeParts.rentFeeCharged ?? "0") < 100_000n);
+  note(`R-1${i + 1}`, `Payment #${i} resources`, `fee charged ${p.fee} stroops (bid ${parsed.fee}), ${JSON.stringify(feeParts)}, ${p.instructions} CPU instructions, ${p.readBytes} bytes read, ${p.writeBytes} bytes written`);
   const paid = p.events.find((e) => e.contractId === WALLET && e.topics[0] === "paid");
   const transfer = p.events.find((e) => e.contractId === nativeSac && e.topics[0] === "transfer");
   const paidOk = paid && paid.topics[1] === p.merchant && Number(paid.topics[2]) === p.mandate &&
@@ -163,17 +166,28 @@ for (const [i, txHash] of TXS.entries()) {
   check(`E-1${i + 1}`, `Payment #${i} token transfer wallet to merchant`, `${WALLET} to ${p.merchant}, ${p.amount}`, transfer ? `${transfer.topics[1]} to ${transfer.topics[2]}, ${JSON.stringify(transfer.data, (_, x) => (typeof x === "bigint" ? x.toString() : x))}` : "none", Boolean(trOk));
 }
 
-// Accounting: spent, nonce, balance, events.
-const sumPaid = pays.reduce((a, p) => a + p.amount, 0n);
-check("A-01", "Mandate spent equals the sum of its payments", String(sumPaid), String(m1.spent), BigInt(m1.spent) === sumPaid);
-check("A-02", "Mandate counter equals the number of payments", "2", String(m1.nonce), BigInt(m1.nonce) === 2n);
+// Accounting across every mandate, from the events RPC holds.
+const events = await server.getEvents({ startLedger: Math.max(health.oldestLedger, pays[0].ledger - 200), filters: [{ type: "contract", contractIds: [WALLET] }], limit: 200 });
+const evs = events.events.map((e) => ({ name: scValToNative(e.topic[0]), topics: e.topic.map((t) => scValToNative(t)), data: scValToNative(e.value) }));
+note("A-00", "Wallet events RPC holds", evs.map((e) => e.name).join(", "));
+const paidEvents = evs.filter((e) => e.name === "paid");
+let allOk = true;
+const perMandate = [];
+for (let id = 1; id <= status.mandates; id++) {
+  const m = (await sim(WALLET, "mandate", [u32(id)])).value;
+  const mine = paidEvents.filter((e) => Number(e.topics[2]) === id);
+  const sum = mine.reduce((a, e) => a + BigInt(e.data.amount), 0n);
+  const ok = BigInt(m.spent) === sum && BigInt(m.nonce) === BigInt(mine.length);
+  allOk &&= ok;
+  perMandate.push(`#${id} status ${m.status} spent ${m.spent} in ${m.nonce}, events ${sum} in ${mine.length}`);
+}
+check("A-01", "Every mandate's spent and counter equal its paid events", "equal for all mandates", perMandate.join("; "), allOk);
+const totalPaid = paidEvents.reduce((a, e) => a + BigInt(e.data.amount), 0n);
+const withdrawn = evs.filter((e) => e.name === "withdraw").reduce((a, e) => a + BigInt(e.data.amount ?? e.data), 0n);
 const bal = await sim(nativeSac, "balance", [Address.fromString(WALLET).toScVal()]);
-check("A-03", "Wallet balance is 50 XLM minus payments", String(500000000n - sumPaid), String(bal.value), BigInt(bal.value) === 500000000n - sumPaid);
+check("A-03", "Balance is 50 XLM minus payments and withdrawals", String(500000000n - totalPaid - withdrawn), `${bal.value} (paid ${totalPaid}, withdrawn ${withdrawn})`, BigInt(bal.value) === 500000000n - totalPaid - withdrawn);
 check("A-04", "status() balance agrees with the token", String(bal.value), String(status.balance), BigInt(status.balance) === BigInt(bal.value));
-const events = await server.getEvents({ startLedger: Math.max(health.oldestLedger, pays[0].ledger - 50), filters: [{ type: "contract", contractIds: [WALLET] }], limit: 100 });
-const names = events.events.map((e) => scValToNative(e.topic[0]));
-note("A-05", "All wallet events RPC holds", names.join(", "));
-check("A-06", "Exactly two paid events on chain", "2", names.filter((n) => n === "paid").length, names.filter((n) => n === "paid").length === 2);
+check("A-06", "Eight payments on chain (2 demo, 6 acceptance)", "8", paidEvents.length, paidEvents.length === 8);
 
 // ---------- 4. Proof binding, checked on the live verifier ----------
 const p0 = pays[0];
@@ -248,8 +262,9 @@ check("U-05", "Agent cannot withdraw", "auth error", withdrawByAgent.ok ? "accep
 const proposeArgs = [Address.fromString(m1.agent).toScVal()];
 const proposeByAgent = await enforced(WALLET, "propose_owner", proposeArgs, m1.agent);
 check("U-06", "Agent cannot propose a new owner", "auth error", proposeByAgent.ok ? "accepted" : proposeByAgent.error?.slice(0, 160), authFail(proposeByAgent));
-const startRec = await sim(WALLET, "start_recovery", [Address.fromString(m1.agent).toScVal()], { source: m1.agent });
-check("U-07", "Recovery cannot start when no recovery address is set", "Error #13 NoRecovery", startRec.ok ? "accepted" : `#${contractError(startRec) ?? startRec.error?.slice(0, 120)}`, contractError(startRec) === "13");
+const recArgs = [Address.fromString(m1.agent).toScVal()];
+const startRec = await enforced(WALLET, "start_recovery", recArgs, m1.agent);
+check("U-07", "Only the recovery address can start a takeover", "auth error", startRec.ok ? "accepted" : startRec.error?.slice(0, 160), authFail(startRec));
 
 // ---------- 7. Receipts ----------
 const view = new RpcLedger(server);

@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 40
     env:
       STELLAR_CLI_VERSION: 30.1.0
-      DEPLOYED_COMMIT: 3bcdf56
+      DEPLOYED_COMMIT: 4858488
       PTAU_FILE: powersOfTau28_hez_final_13.ptau
       PTAU_URL: https://circom.info/powersOfTau28_hez_final_13.ptau
       PTAU_BLAKE2B: 58efc8bf2834d04768a3d7ffcd8e1e23d461561729beaac4e3e7a47829a1c9066d5320241e124a1a8e8aa6c75be0ba66f65bc8239a0542ed38e11276f6fdb4d9
