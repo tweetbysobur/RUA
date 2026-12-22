@@ -125,18 +125,28 @@ After a new contribution, redeploy the verifier, since its verification key chan
 
 ## On testnet
 
-Deployed and run with `scripts/start.sh --fresh` by the `testnet demo` workflow on Dec 21, 2026, from commit 3bcdf56.
+Deployed on Dec 22, 2026, from commit 4858488, by the `testnet acceptance` workflow. It ran `scripts/start.sh --fresh`, then walked the whole mandate lifecycle with real transactions: 32 of 32 checks passed over 27 transactions. A separate read-only check rebuilt both contracts from source and matched them byte for byte to what is on chain (56 of 56 checks).
 
 | | |
 | --- | --- |
-| Verifier | [`CAHMRNKCBMDIINBNGJYBYRKSVNBPTYHUAJH44QZHVRFW5TQADOSCHOHE`](https://stellar.expert/explorer/testnet/contract/CAHMRNKCBMDIINBNGJYBYRKSVNBPTYHUAJH44QZHVRFW5TQADOSCHOHE) |
-| Wallet | [`CCGXKUP4YMXWXR4OXNRJZAKC7JZO3PRNICBQMIYPBN2YX6HB452RG56Z`](https://stellar.expert/explorer/testnet/contract/CCGXKUP4YMXWXR4OXNRJZAKC7JZO3PRNICBQMIYPBN2YX6HB452RG56Z) |
-| Wallet code (wasm hash) | `b4329fda7087b2d2934c19008af4ea206788043910ab87d02b4e4e22cf51c009` |
-| Mandate 1 policy commitment | `2a8181f7945249d9a7f3f20db0173d3ba35972026e895b47cab9d0bc00300386` |
-| Payment #0, 0.1 XLM, proof checked on chain | [`9d801bb0...0bacdc1a`](https://stellar.expert/explorer/testnet/tx/9d801bb09cba4d12cc205abc838cfc584312190b6bb79c90d29816370bacdc1a) |
-| Payment #1, 0.2 XLM, proof checked on chain | [`da6c3f28...6828451f`](https://stellar.expert/explorer/testnet/tx/da6c3f2803e0a361e2faef471d4e704083bd8f09933a271b3813bd636828451f) |
+| Verifier | [`CBIRMCHGCHVZBZPMRYGU7XD6BON2UB7M2IAXRJDBYQXEUV5JQEAXAAKA`](https://stellar.expert/explorer/testnet/contract/CBIRMCHGCHVZBZPMRYGU7XD6BON2UB7M2IAXRJDBYQXEUV5JQEAXAAKA) |
+| Wallet | [`CBXABL5PVK6TZO7PLEVBRGQSUUAWFTOIGU2OCK35G2OBCAGRGDZCKGMW`](https://stellar.expert/explorer/testnet/contract/CBXABL5PVK6TZO7PLEVBRGQSUUAWFTOIGU2OCK35G2OBCAGRGDZCKGMW) |
+| Wallet code (wasm hash) | `0de35e2fac438cece7671bea4b45a3764a02a3c79b62529adc3bd7ee4ab2c1fb` |
+| Verifier code (wasm hash) | `8ba5c89c9602f5aac8eeb1b247d68723cabd2c295ec9f24afab17766a8c20e5f` |
+| Mandate 1 policy commitment | `1bf0e6d89f42b2b98d602496a4c213d408a4defba96a2f0b19e68421410a369d` |
+| Demo payment #0, 0.1 XLM, proof checked on chain | [`f9a8d3f2...ece47645`](https://stellar.expert/explorer/testnet/tx/f9a8d3f2d996e86cdf052ec36523e27de6d4defa6a9bde729663686cece47645) |
+| Demo payment #1, 0.2 XLM, proof checked on chain | [`f39e4fa0...db61a084`](https://stellar.expert/explorer/testnet/tx/f39e4fa0894a17f0a3ba86e77e99b735ace817c5c271efb6843da1a0db61a084) |
+| A mandate reaches its 0.3 XLM budget, the next payment cannot be proven | [`8be8618f...797841bb`](https://stellar.expert/explorer/testnet/tx/8be8618fa2ce9a720ad667f33fced3c3ab00a8f9a20ae104107da1f9797841bb) |
+| Owner pauses the wallet, payments refused until resumed | [`45ff1bbe...c76acaca`](https://stellar.expert/explorer/testnet/tx/45ff1bbec64b770dee8c9081106ea39cfe3aecc7e970669d22e9998ec76acaca) |
+| Owner revokes a mandate, payments under it refused | [`6db4e1f5...537eadbc`](https://stellar.expert/explorer/testnet/tx/6db4e1f589c2167e405e017805342a7e3a655054bc33292b3267bf35537eadbc) |
+| Payment inside a 90 second window, refused once it ends | [`e80f97c1...2ab917f6`](https://stellar.expert/explorer/testnet/tx/e80f97c1f312e9b7c2e79a3e624357d458a07bb493bfa483da9343f72ab917f6) |
+| Owner replaces a policy, proofs under the old one rejected | [`3b400344...9938f0d7`](https://stellar.expert/explorer/testnet/tx/3b4003447a1d802bc773a91fa45f47ca37c3869de1acd15ee36e692c9938f0d7) |
+| Payment the merchant serves only to its payer | [`3f2516d1...e17f3440`](https://stellar.expert/explorer/testnet/tx/3f2516d1d53daad43d0507a10fffe88e1670bb46c8533bee22a1a26be17f3440) |
+| Recovery finishes only after its 10 minute delay | [`9e4e39f9...de694fb8`](https://stellar.expert/explorer/testnet/tx/9e4e39f990abf2a075fb304ace5e04813d0c6b4b108d1504fb24ded1de694fb8) |
 
-In the same run the shop refused the copied hash of payment #0, the owner's prover refused a 6 XLM item above the 5 XLM limit and a merchant the mandate does not approve, and the agent refused a site not on its own list. No transaction was sent for any of the refusals. The wallet went from 50 XLM to 49.7 XLM, and mandate 1 shows 0.3 XLM spent in 2 payments.
+In the demo the shop refused the copied hash of payment #0, the owner's prover refused a 6 XLM item above the 5 XLM limit and a merchant the mandate does not approve, and the agent refused a site not on its own list. No transaction was sent for any refusal. Each agent payment cost about 0.003 XLM in fees. The wallet, verifier, their code and the mandates are kept live until about 20 February 2027.
+
+The first v2 wallet (`CCGXKUP4...RG56Z`, Dec 21) is retired. Its review found that one payment charged the agent about 15 XLM of storage rent, which this deployment fixes.
 
 ## Layout
 
@@ -148,7 +158,7 @@ In the same run the shop refused the copied hash of payment #0, the owner's prov
 | `contracts/wallet` | Soroban RUA wallet: mandates, `pay`, pause, withdraw, ownership and recovery |
 | `agent/` | TypeScript agent that pays x402 402s through the wallet, the owner's policy prover, a demo merchant that sells live testnet data, and receipts |
 | `web/` | Owner dashboard |
-| `scripts/` | `start.sh` (the one command), `deploy.sh`, `demo.sh`, and guard tests for `start.sh` |
+| `scripts/` | `start.sh` (the one command), `deploy.sh`, `demo.sh`, `extend-ttl.sh` (owner keeps the contracts live), and guard tests for `start.sh` |
 | `docs/` | Design docs: product, architecture, mandate protocol, circuit, receipts, security, dashboard |
 
 `start.sh` writes `agent/.env` and `agent/agent-policy.json` for the agent, and `agent/owner.env`, `prover.json` and `mandates/` for the owner, all git-ignored and readable only by you. The agent's files hold no policy, only the prover's address, its token and the sites it is willing to pay.
@@ -184,6 +194,7 @@ CI runs all of these, plus formatting, lints and the key check, on every push.
 - **Spending is public, the budget is not.** Anyone can see each mandate's running total and payment pattern. The budget and merchant list stay private.
 - **One owner key.** Recovery helps if it is lost, but if both the owner key and the recovery key are lost, the funds are stuck.
 - **The demo merchant keeps every challenge it issues** (for two days, in `.rua/`). A real merchant would also rate-limit 402s.
+- **Storage needs upkeep.** Payments never pay to keep the wallet or verifier alive on chain. The owner runs `scripts/extend-ttl.sh` (start.sh does it once for 30 days). The agent refuses any payment whose network fee is above 1 XLM, or `AGENT_MAX_FEE` in stroops.
 - **Activity and alerts cover only the recent ledgers public RPC keeps.** Older history needs an indexer.
 - **x402, own scheme.** Messages follow x402 v2, but the scheme is `rua-zk`: the wallet pays by contract call after its proof check, so the merchant verifies the transaction itself instead of using an x402 facilitator.
 - Up to 8 merchants per policy. Amounts up to 2^64 - 1 in the token's smallest unit.
