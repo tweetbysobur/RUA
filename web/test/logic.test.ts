@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PaidEvent } from "../src/alerts.ts";
-import { agentsFrom, isLanding, mandateState, parseRoute, routeEntity, share, totalBy } from "../src/app/logic.ts";
+import { agentsFrom, eventWindows, isLanding, mandateState, parseRoute, routeEntity, share, totalBy } from "../src/app/logic.ts";
 import { formatXlm, isContractId, parseXlm } from "../src/ui/format.ts";
 
 const mandate = (over: object = {}) => ({ id: 1, agent: "GA", status: 0, valid_from: 10n, valid_until: 100n, spent: 5n, nonce: 1n, ...over });
@@ -53,4 +53,11 @@ test("amounts round trip without floating point", () => {
   for (const bad of ["", "-1", "0", "1e3", "1.12345678"]) assert.throws(() => parseXlm(bad), bad);
   assert.equal(isContractId("C" + "A".repeat(55)), true);
   assert.equal(isContractId("G" + "A".repeat(55)), false);
+});
+
+test("an event scan starts inside the range RPC still keeps", () => {
+  // The oldest ledger moves on between the health check and the query.
+  const windows = eventWindows(1000, 26_000, 10_000);
+  assert.deepEqual(windows, [1030, 11_030, 21_030]);
+  assert.deepEqual(eventWindows(1000, 1010, 10_000), [1010]);
 });

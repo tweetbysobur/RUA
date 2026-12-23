@@ -6,6 +6,7 @@ import { Networks, contract, nativeToScVal, rpc, scValToNative, xdr } from "@ste
 import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
 import { toHex } from "@agent/constants";
 import type { PaidEvent, WalletEvent } from "./alerts";
+import { eventWindows } from "./app/logic";
 
 export const RPC_URL = import.meta.env.VITE_RPC_URL ?? "https://soroban-testnet.stellar.org";
 export const PASSPHRASE = Networks.TESTNET;
@@ -104,8 +105,7 @@ export async function scanEvents(walletId: string): Promise<EventScan> {
     contractIds: [walletId],
     topics: names.map((t) => [sym(t), "**"]),
   }));
-  const windows: number[] = [];
-  for (let from = health.oldestLedger; from <= health.latestLedger; from += EVENT_WINDOW) windows.push(from);
+  const windows = eventWindows(health.oldestLedger, health.latestLedger, EVENT_WINDOW);
   const pages = await Promise.all(
     windows.map((from) => server.getEvents({ startLedger: from, endLedger: Math.min(from + EVENT_WINDOW, health.latestLedger + 1), filters, limit: 1000 })),
   );
@@ -133,7 +133,7 @@ export async function scanEvents(walletId: string): Promise<EventScan> {
     const mandate = topics[1] !== undefined && /^mandate/.test(name) ? Number(topics[1]) : undefined;
     other.push({ kind: name as WalletEvent["kind"], at, tx: e.txHash, ...(mandate ? { mandate } : {}), detail: describe(name, mandate, data) });
   }
-  return { paid, other, fromLedger: health.oldestLedger, toLedger: health.latestLedger };
+  return { paid, other, fromLedger: windows[0]!, toLedger: health.latestLedger };
 }
 
 function describe(name: string, mandate: number | undefined, d: Record<string, unknown>): string {

@@ -94,5 +94,15 @@ export function totalBy(paid: PaidEvent[], key: (p: PaidEvent) => string): Bucke
   return [...by.values()].sort((a, b) => Number(b.total > a.total) - Number(a.total > b.total));
 }
 
+/**
+ * Ledger windows for an event scan. RPC drops its oldest ledger every few
+ * seconds, so the scan starts a little inside the range it reported.
+ */
+export function eventWindows(oldest: number, latest: number, size: number, margin = 30): number[] {
+  const windows: number[] = [];
+  for (let from = Math.min(oldest + margin, latest); from <= latest; from += size) windows.push(from);
+  return windows;
+}
+
 /** Bar length in percent of the largest value. */
 export const share = (value: bigint, max: bigint) => (max > 0n ? Number((value * 1000n) / max) / 10 : 0);

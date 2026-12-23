@@ -72,7 +72,7 @@ const page = `
     ${limitDrawing}
     <div>
       <h2>A refusal costs nothing</h2>
-      <p>A payment the mandate does not allow cannot be proven, so it never reaches the chain. The demo refuses a 6 XLM item above a 5 XLM limit and a merchant the mandate does not list.</p>
+      <p>A payment the mandate does not allow cannot be proven, so it never reaches the chain. The demo also refuses a merchant the mandate does not list.</p>
       <p>A transaction hash is public, so it cannot show who paid. The agent also keeps a secret per payment, and the demo shop refuses a copied hash.</p>
     </div>
   </section>
