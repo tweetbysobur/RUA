@@ -180,7 +180,7 @@ h1 {
   font-size: var(--text-xl);
 }
 h1.address,
-h3.address {
+h2.address {
   font-size: var(--text-md);
   font-weight: 600;
 }
@@ -252,6 +252,8 @@ h3.address {
   .drawer-open .sidebar {
     translate: 0 0;
     visibility: visible;
+    /* Visible at once, so focus can move into it. */
+    transition: translate var(--medium) var(--ease);
   }
   .drawer-open .scrim {
     display: block;

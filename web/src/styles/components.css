@@ -172,6 +172,9 @@ label {
 .card h3 {
   font-size: var(--text-lg);
 }
+.card h2.address {
+  font-size: var(--text-md);
+}
 .card-head {
   display: flex;
   justify-content: space-between;

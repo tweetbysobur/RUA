@@ -27,10 +27,10 @@ function permission(): string {
 
 // ----- Cards. A card and its detail header share data-entity so one can become the other. -----
 
-export function mandateCard(m: Mandate, linked = true): string {
+export function mandateCard(m: Mandate, linked = true, level: 2 | 3 = 3): string {
   const st = mandateState(m, nowSec());
   const name = `Mandate #${m.id}`;
-  const heading = linked ? `<h3 data-part="title"><a class="stretch" href="#/mandates/${m.id}">${name}</a></h3>` : `<h1 data-part="title" tabindex="-1">${name}</h1>`;
+  const heading = linked ? `<h${level} data-part="title"><a class="stretch" href="#/mandates/${m.id}">${name}</a></h${level}>` : `<h1 data-part="title" tabindex="-1">${name}</h1>`;
   return `<article class="card ${linked ? "link" : "head"}" data-entity="mandate:${m.id}">
     <div class="card-head">${heading}${badge(st.tone, st.label)}</div>
     <div><div class="amount small" data-part="amount">${formatXlm(m.spent)}</div><div class="note">spent in ${plural(m.nonce, "payment")}</div></div>
@@ -39,8 +39,9 @@ export function mandateCard(m: Mandate, linked = true): string {
 }
 
 function agentCard(a: AgentSummary, linked = true): string {
+  // Linked agent cards sit directly under the page heading.
   const heading = linked
-    ? `<h3 data-part="title" class="address"><a class="stretch mono" href="#/agents/${esc(a.address)}">${esc(a.address)}</a></h3>`
+    ? `<h2 data-part="title" class="address"><a class="stretch mono" href="#/agents/${esc(a.address)}">${esc(a.address)}</a></h2>`
     : `<h1 data-part="title" class="address" tabindex="-1"><span class="sr-only">Agent </span>${mono(a.address)}</h1>`;
   return `<article class="card ${linked ? "link" : "head"}" data-entity="agent:${esc(a.address)}">
     ${heading}
@@ -138,7 +139,7 @@ export function mandatesView(): string {
   return `${title("Mandates", action)}${permission()}
   ${
     state.mandates.length
-      ? `<div class="grid">${[...state.mandates].reverse().map((m) => mandateCard(m)).join("")}</div>`
+      ? `<div class="grid">${[...state.mandates].reverse().map((m) => mandateCard(m, true, 2)).join("")}</div>`
       : empty("No mandates yet", `Write a policy with <code>zkpay new-policy</code>, then create a mandate here with its commitment.`)
   }`;
 }

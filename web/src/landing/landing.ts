@@ -35,13 +35,13 @@ const limitDrawing = `<figure class="drawing">
 </figure>`;
 
 const page = `
-<a class="skip" href="#/">Skip to the dashboard</a>
+<a class="skip" href="#content">Skip to content</a>
 <header class="nav">
   <a class="brand" href="#home">${mark()}RUA</a>
   <nav aria-label="Page"><a href="#how">How it works</a><a href="#controls">Controls</a><a href="#developers">Developers</a><a href="#privacy">Privacy</a></nav>
   <a class="btn" href="#/">Open dashboard</a>
 </header>
-<main>
+<main id="content" tabindex="-1">
   <section class="hero">
     <div class="hero-text">
       <h1>Let an agent pay, inside limits it cannot change.</h1>
