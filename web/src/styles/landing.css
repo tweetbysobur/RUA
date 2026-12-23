@@ -1,0 +1,222 @@
+/* Marketing page: warm ivory, document-like sections, real screenshots. */
+#landing {
+  --wide: 1120px;
+}
+#landing p,
+#landing figcaption,
+#landing .doc dd {
+  font-family: var(--font-read);
+}
+#landing section,
+#landing .nav,
+#landing footer {
+  padding-inline: max(var(--gutter), (100% - var(--wide)) / 2);
+}
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  padding-block: var(--s3);
+  border-bottom: var(--border);
+}
+.nav .brand {
+  color: var(--forest);
+}
+.nav nav {
+  display: flex;
+  gap: var(--s5);
+}
+.nav nav a {
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: var(--text-md);
+  padding-block: var(--s2);
+}
+.nav nav a:hover {
+  color: var(--action);
+  text-decoration: underline;
+}
+#landing section {
+  padding-block: var(--s8);
+}
+#landing h1 {
+  font-size: var(--text-hero);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--forest);
+}
+#landing h2 {
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
+  margin-bottom: var(--s5);
+}
+#landing h3 {
+  font-size: var(--text-lg);
+  margin-bottom: var(--s2);
+}
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s7);
+  align-items: center;
+}
+.hero > div > * + * {
+  margin-top: var(--s5) !important;
+}
+.lead {
+  font-size: var(--text-lg);
+  max-width: 34em;
+}
+#landing .btn {
+  min-height: 48px;
+  padding-inline: var(--s5);
+}
+.nav .btn {
+  min-height: 40px !important;
+}
+
+/* Image cards: fixed ratio, cropped from the top left, text below, never over the picture. */
+.shot,
+.drawing {
+  margin: 0;
+}
+.shot img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: left top;
+  background: var(--tint);
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+  transition: border-color var(--fast) var(--ease);
+}
+.shot a {
+  display: block;
+  border-radius: var(--radius-lg);
+}
+.shot a:hover img {
+  border-color: var(--action);
+}
+.hero-shot img {
+  aspect-ratio: 16 / 10;
+}
+figcaption {
+  margin-top: var(--s3);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+#landing .band {
+  background: var(--surface);
+  border-block: var(--border);
+}
+.flow {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+/* One line runs through the steps: the order matters, so it is drawn. */
+.flow li {
+  border-top: 3px solid var(--emerald);
+  padding: var(--s4) var(--s5) 0 0;
+}
+.flow li:last-child {
+  border-top-color: var(--blush);
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s7);
+  align-items: center;
+}
+.split p + p {
+  margin-top: var(--s4);
+}
+.drawing {
+  background: var(--forest);
+  border-radius: var(--radius-lg);
+  padding: var(--s5);
+}
+.drawing svg {
+  display: block;
+  width: 100%;
+  font-family: var(--font-ui);
+}
+#landing .drawing figcaption {
+  color: var(--sage);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s5);
+  margin-bottom: var(--s7);
+}
+.code {
+  margin: 0;
+  padding: var(--s5);
+  background: var(--forest);
+  color: var(--ivory);
+  border-radius: var(--radius-lg);
+  font: var(--text-sm) / 1.8 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#landing .end {
+  background: var(--forest);
+  color: var(--ivory);
+}
+.end > * + * {
+  margin-top: var(--s4) !important;
+}
+.end .btn.blush {
+  background: var(--blush);
+  border-color: var(--blush);
+  color: var(--forest);
+}
+.end .btn.blush:hover {
+  background: var(--ivory);
+  border-color: var(--ivory);
+}
+.end .doc > div {
+  border-color: rgb(248 246 241 / 0.18);
+}
+.end .doc dt {
+  color: var(--sage);
+}
+.end a.mono {
+  color: var(--ivory);
+}
+#landing footer {
+  padding-block: var(--s5);
+}
+
+@media (max-width: 960px) {
+  .hero,
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .flow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--s5);
+  }
+  .nav nav {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  #landing section {
+    padding-block: var(--s7);
+  }
+  .flow,
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero-shot img {
+    aspect-ratio: 39 / 64;
+    max-height: 520px;
+  }
+}
