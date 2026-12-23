@@ -637,6 +637,14 @@ fn recovery_waits_for_the_delay_and_the_owner_can_cancel() {
     // The new owner is in charge.
     s.wallet.set_paused(&false);
     assert_eq!(s.env.auths()[0].0, new_owner);
+
+    // Removing the recovery address ends what it can do.
+    s.wallet.set_recovery(&None, &0);
+    assert_eq!(s.wallet.status().recovery, None);
+    assert_eq!(
+        s.wallet.try_start_recovery(&guardian),
+        Err(Ok(Error::NoRecovery))
+    );
 }
 
 #[test]

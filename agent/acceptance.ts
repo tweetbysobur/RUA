@@ -285,8 +285,10 @@ check("V-04", "Recovery finishes after the delay", rec.publicKey(), (await statu
 const handBack = await send("recovered owner proposes the original owner back", rec, "propose_owner", { new_owner: owner.publicKey() });
 const handBackAccepted = await send("original owner accepts", owner, "accept_owner");
 const unpaused = await send("owner resumes payments", owner, "set_paused", { paused: false });
+// The recovery key above exists only in this run, so it must not stay on the wallet.
+const removed = await send("owner removes the test recovery address", owner, "set_recovery", { recovery: undefined, delay: 0n });
 const final = await status();
-check("V-05", "Wallet ends with the original owner, running", "original owner, not paused", `${final.owner === owner.publicKey() ? "original owner" : final.owner}, paused ${final.paused}`, final.owner === owner.publicKey() && !final.paused, `${handBack.hash}, ${handBackAccepted.hash}, ${unpaused.hash}`);
+check("V-05", "Wallet ends with the original owner, running, no recovery address", "original owner, not paused, none", `${final.owner === owner.publicKey() ? "original owner" : final.owner}, paused ${final.paused}, ${final.recovery ?? "none"}`, final.owner === owner.publicKey() && !final.paused && !final.recovery, `${handBack.hash}, ${handBackAccepted.hash}, ${unpaused.hash}, ${removed.hash}`);
 
 // ---------- 11. Fees ----------
 const agentFees = txs.filter((t) => t.label.startsWith("pay")).map((t) => BigInt(t.fee === "?" ? "0" : t.fee));
