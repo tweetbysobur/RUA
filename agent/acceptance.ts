@@ -32,7 +32,7 @@ const sleep = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
 
 type Row = { id: string; name: string; expected: string; actual: string; result: "PASS" | "FAIL"; tx: string };
 const rows: Row[] = [];
-const txs: { label: string; hash: string; fee: string }[] = [];
+const txs: { label: string; hash: string; fee: string; ledger: number }[] = [];
 function check(id: string, name: string, expected: string, actual: unknown, pass: boolean, tx = "") {
   rows.push({ id, name, expected, actual: String(actual), result: pass ? "PASS" : "FAIL", tx });
   console.log(`${pass ? "PASS" : "FAIL"} ${id} ${name}: expected ${expected}, got ${actual}${tx ? `, tx ${tx}` : ""}`);
@@ -49,9 +49,10 @@ async function client(kp: Keypair) {
 const simError = (tx: contract.AssembledTransaction<unknown>) => (tx.simulation && rpc.Api.isSimulationError(tx.simulation) ? tx.simulation.error : undefined);
 const codeOf = (msg: string) => msg.match(/Error\(Contract, #(\d+)\)/)?.[1] ?? (/Error\(Auth/.test(msg) ? "auth" : msg.slice(0, 100));
 
-async function feeOf(hash: string) {
+/** Fee charged and ledger of a confirmed transaction. */
+async function receiptOf(hash: string) {
   const t = await server.getTransaction(hash);
-  return t.status === rpc.Api.GetTransactionStatus.SUCCESS ? String(t.resultXdr.feeCharged) : "?";
+  return t.status === rpc.Api.GetTransactionStatus.SUCCESS ? { fee: String(t.resultXdr.feeCharged), ledger: t.ledger } : { fee: "?", ledger: 0 };
 }
 /** Sign and send an owner-side call. Returns the hash and the return value. */
 async function send(label: string, kp: Keypair, fn: string, args?: unknown) {
@@ -62,7 +63,7 @@ async function send(label: string, kp: Keypair, fn: string, args?: unknown) {
   const sent = await tx.signAndSend();
   const hash = sent.sendTransactionResponse?.hash ?? "";
   if (sent.getTransactionResponse?.status !== "SUCCESS") throw new Error(`${label}: not confirmed (${hash})`);
-  txs.push({ label, hash, fee: await feeOf(hash) });
+  txs.push({ label, hash, ...(await receiptOf(hash)) });
   console.log(`  tx ${label}: ${hash}`);
   return { hash, result: sent.result as unknown };
 }
@@ -113,7 +114,7 @@ const payArgs = (id: number, merchant: string, amount: bigint, p: SpendProof) =>
 const agentWallet = await RuaWallet.connect(WALLET, agent);
 async function pay(label: string, id: number, merchant: string, amount: bigint, p: SpendProof) {
   const hash = await agentWallet.pay(id, merchant, amount, randomBytes(32), p);
-  txs.push({ label, hash, fee: await feeOf(hash) });
+  txs.push({ label, hash, ...(await receiptOf(hash)) });
   console.log(`  tx ${label}: ${hash}`);
   return hash;
 }
@@ -221,7 +222,7 @@ try {
   const secret = randomBytes(32).toString("hex");
   const p = await prove(1, DEMO_POLICY, reqs.payTo, BigInt(reqs.amount));
   const hash = await agentWallet.pay(1, reqs.payTo, BigInt(reqs.amount), paymentReference(challenge, secret), p);
-  txs.push({ label: "pay the live merchant 0.1 XLM", hash, fee: await feeOf(hash) });
+  txs.push({ label: "pay the live merchant 0.1 XLM", hash, ...(await receiptOf(hash)) });
   console.log(`  tx pay the live merchant: ${hash}`);
   const present = (s: string, c = challenge) => fetch(url, { headers: { [HEADER_SIGNATURE]: encodeHeader({ x402Version: 2, resource: required.resource, accepted: reqs, payload: { transaction: hash, challenge: c, secret: s } }) } });
   const payer = await present(secret);
@@ -305,11 +306,14 @@ const md = [
   "",
   "## Transactions",
   "",
-  "| Step | Hash | Fee (stroops) |",
-  "| --- | --- | --- |",
-  ...txs.map((t) => `| ${t.label} | ${t.hash} | ${t.fee} |`),
+  "| Step | Hash | Ledger | Fee (stroops) |",
+  "| --- | --- | --- | --- |",
+  ...txs.map((t) => `| ${t.label} | ${t.hash} | ${t.ledger} | ${t.fee} |`),
 ].join("\n");
 writeFileSync(fromRoot("acceptance.md"), md);
+// The same results for tools. Public values only: no key, token or policy.
+const run = { network: PASS, commit: process.env.GITHUB_SHA ?? "", ciRun: process.env.GITHUB_RUN_ID ?? "", wallet: WALLET, token: TOKEN };
+writeFileSync(fromRoot("acceptance.json"), JSON.stringify({ ...run, passed, total: rows.length, checks: rows, transactions: txs }, null, 2) + "\n");
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + "\n");
 console.log(`\n${passed} of ${rows.length} checks passed`);
 process.exit(passed === rows.length ? 0 : 1);

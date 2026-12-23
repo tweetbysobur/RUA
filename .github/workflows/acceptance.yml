@@ -56,6 +56,18 @@ jobs:
       - name: Keep the wallet, verifier and mandates live for about 60 days
         if: always()
         run: scripts/extend-ttl.sh 1036800 | tee ttl.log
+      # Public values only. Keys, tokens and policies stay on the runner.
+      - name: Save the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: acceptance-results
+          path: |
+            acceptance.json
+            acceptance.md
+            deployments/testnet.local.json
+            ttl.log
+          if-no-files-found: warn
       - name: Summary
         if: always()
         run: |
