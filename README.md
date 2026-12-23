@@ -144,7 +144,11 @@ Deployed on Dec 22, 2026, from commit 4858488, by the `testnet acceptance` workf
 | Payment the merchant serves only to its payer | [`3f2516d1...e17f3440`](https://stellar.expert/explorer/testnet/tx/3f2516d1d53daad43d0507a10fffe88e1670bb46c8533bee22a1a26be17f3440) |
 | Recovery finishes only after its 10 minute delay | [`9e4e39f9...de694fb8`](https://stellar.expert/explorer/testnet/tx/9e4e39f990abf2a075fb304ace5e04813d0c6b4b108d1504fb24ded1de694fb8) |
 
-In the demo the shop refused the copied hash of payment #0, the owner's prover refused a 6 XLM item above the 5 XLM limit and a merchant the mandate does not approve, and the agent refused a site not on its own list. No transaction was sent for any refusal. Each agent payment cost about 0.003 XLM in fees. The wallet, verifier, their code and the mandates are kept live until about 20 February 2027.
+In the demo the shop refused the copied hash of payment #0, the owner's prover refused a 6 XLM item above the 5 XLM limit and a merchant the mandate does not approve, and the agent refused a site not on its own list. No transaction was sent for any refusal. Each agent payment cost about 0.003 XLM in fees. The wallet, verifier, their code and the mandates are kept live until about 20 February 2027. The wallet's XLM balance is a separate entry in the token contract. It was live until about 21 January 2027 when last read on 23 December, and `scripts/extend-ttl.sh` now covers it.
+
+The owner and agent keys of this deployment were not kept after the workflow run. It is a record to read and verify. Nobody can make new payments from it or manage it.
+
+The checks, their evidence and what is still open are in [`docs/acceptance/`](docs/acceptance/verification-matrix.md).
 
 The first v2 wallet (`CCGXKUP4...RG56Z`, Dec 21) is retired. Its review found that one payment charged the agent about 15 XLM of storage rent, which this deployment fixes.
 
@@ -187,14 +191,14 @@ CI runs all of these, plus formatting, lints and the key check, on every push.
 
 ## Limits and honest notes
 
-- **Not audited.** This is hackathon code on testnet. It needs an external audit before it holds real money.
+- **Not audited, not production-ready.** This is hackathon code on testnet. It has had no independent external audit and needs one before it holds real money.
 - **Testnet keys, contributors not independent.** Both phase 2 contributions came from the builder's own environments. Production keys need many contributors who do not know each other.
 - **The prover token is a key.** Whoever holds it can ask for proofs, though only for payments the mandate allows. Change it when you change the agent.
 - **The prover can be probed.** A token holder sees only "refused", never which rule failed, but by trying merchants and amounts it can still learn something about the policy over time. The refusal budget and lockout slow this down without stopping it.
 - **Spending is public, the budget is not.** Anyone can see each mandate's running total and payment pattern. The budget and merchant list stay private.
 - **One owner key.** Recovery helps if it is lost, but if both the owner key and the recovery key are lost, the funds are stuck.
 - **The demo merchant keeps every challenge it issues** (for two days, in `.rua/`). A real merchant would also rate-limit 402s.
-- **Storage needs upkeep.** Payments never pay to keep the wallet or verifier alive on chain. The owner runs `scripts/extend-ttl.sh` (start.sh does it once for 30 days). The agent refuses any payment whose network fee is above 1 XLM, or `AGENT_MAX_FEE` in stroops.
+- **Storage needs upkeep.** Payments never pay to keep the wallet or verifier code alive on chain. The owner runs `scripts/extend-ttl.sh` (start.sh does it once for 30 days), and again after creating a mandate. It covers the wallet, the verifier, their code, the mandates and the wallet's token balance. A payment pays a small rent for its own records and balance. The agent refuses any payment whose network fee is unknown, above 1 XLM, or above `AGENT_MAX_FEE` in stroops.
 - **Activity and alerts cover only the recent ledgers public RPC keeps.** Older history needs an indexer.
 - **x402, own scheme.** Messages follow x402 v2, but the scheme is `rua-zk`: the wallet pays by contract call after its proof check, so the merchant verifies the transaction itself instead of using an x402 facilitator.
 - Up to 8 merchants per policy. Amounts up to 2^64 - 1 in the token's smallest unit.
