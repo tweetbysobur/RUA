@@ -20,13 +20,12 @@ const figure = (src: string, alt: string, caption: string, width: number, height
 const limitDrawing = `<figure class="drawing">
   <svg viewBox="0 0 320 220" role="img" aria-labelledby="draw-title">
     <title id="draw-title">A 0.1 XLM payment passes the limit and reaches the chain. A 6 XLM request stops at the limit and is never sent.</title>
-    <path d="M8 110H312" stroke="#e6bdb5" stroke-width="6" stroke-linecap="round" />
-    <path d="M84 196V34" stroke="#f8f6f1" stroke-width="3" stroke-linecap="round" fill="none" />
-    <path d="M72 46l12-14 12 14" stroke="#f8f6f1" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-    <path d="M292 196v-62" stroke="#a9bdb1" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9" fill="none" />
-    <path d="M278 122h28" stroke="#a9bdb1" stroke-width="3" stroke-linecap="round" />
-    <g fill="#f8f6f1" font-size="14" font-weight="600"><text x="104" y="42">0.1 XLM, sent</text><text x="160" y="160">6 XLM, refused</text></g>
-    <g fill="#e6bdb5" font-size="12"><text x="200" y="99">5 XLM limit</text></g>
+    <rect x="8" y="106" width="304" height="8" rx="4" fill="#d4a537" stroke="#16140f" stroke-width="1.5" />
+    <path d="M84 196V34M72 46l12-14 12 14" stroke="#16140f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M292 196v-62" stroke="#a8261b" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9" fill="none" />
+    <path d="M278 122h28" stroke="#a8261b" stroke-width="4" stroke-linecap="round" />
+    <g fill="#16140f" font-size="14" font-weight="600"><text x="104" y="42">0.1 XLM, sent</text><text x="160" y="160" fill="#a8261b">6 XLM, refused</text></g>
+    <text x="200" y="99" fill="#16140f" font-size="12">5 XLM limit</text>
   </svg>
   <figcaption>From the testnet demo. The limit is private: the chain never sees the number.</figcaption>
 </figure>`;
@@ -66,7 +65,7 @@ const page = `
   </section>
 
   <section class="split">
-    ${limitDrawing.replace('class="drawing"', 'class="drawing on-dark"')}
+    ${limitDrawing}
     <div>
       <h2>A refusal costs nothing</h2>
       <p>A payment the mandate does not allow cannot be proven, so it never reaches the chain. The demo refuses a 6 XLM item above a 5 XLM limit and a merchant the mandate does not list.</p>
@@ -94,7 +93,7 @@ const page = `
       <p>Payments follow x402 v2 with the <code>rua-zk</code> scheme. The wallet pays by contract call, so the merchant checks the transaction itself. The repository has the agent, the owner's prover, a demo merchant and the receipt checker.</p>
       <p><a href="${REPOSITORY}" rel="noreferrer">Repository on GitHub</a></p>
     </div>
-    <pre class="code on-dark" tabindex="0" aria-label="Commands"><code># testnet demo, from the repository root
+    <pre class="code" tabindex="0" aria-label="Commands"><code># testnet demo, from the repository root
 scripts/start.sh
 
 cd agent
@@ -114,10 +113,10 @@ npm run agent -- fetch http://localhost:4021/fees</code></pre>
     </dl>
   </section>
 
-  <section class="end on-dark">
+  <section class="end">
     <h2>Look at a real wallet</h2>
     <p>Reading needs no account. Making changes needs the owner's key.</p>
-    <div class="row"><a class="btn blush" href="${demo}">Open the testnet demo wallet</a></div>
+    <div class="row"><a class="btn" href="${demo}">Open the testnet demo wallet</a></div>
     <dl class="doc">
       <div><dt>Wallet</dt><dd><a class="mono" href="${contract(DEMO_WALLET)}" rel="noreferrer">${DEMO_WALLET}</a></dd></div>
       <div><dt>Verifier</dt><dd><a class="mono" href="${contract(DEMO_VERIFIER)}" rel="noreferrer">${DEMO_VERIFIER}</a></dd></div>

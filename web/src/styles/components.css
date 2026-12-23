@@ -11,7 +11,7 @@
   font-weight: 700;
   font-size: var(--text-lg);
   letter-spacing: 0.06em;
-  color: var(--ivory);
+  color: var(--ink);
   text-decoration: none;
 }
 
@@ -25,10 +25,10 @@ button {
   min-height: 40px;
   padding: var(--s2) var(--s4);
   font: 600 var(--text-md) / 1.2 var(--font-ui);
-  border: 1px solid var(--action);
+  border: 1px solid var(--gold-dark);
   border-radius: var(--radius-md);
   background: var(--action);
-  color: var(--white);
+  color: var(--on-action);
   cursor: pointer;
   text-decoration: none;
   transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease);
@@ -36,7 +36,6 @@ button {
 .btn:hover,
 button:hover {
   background: var(--action-hover);
-  border-color: var(--action-hover);
 }
 button.ghost,
 .btn.ghost {
@@ -50,11 +49,11 @@ button.ghost:hover,
 }
 button.danger {
   background: var(--surface);
-  color: var(--danger-text);
+  color: var(--danger);
   border-color: var(--danger);
 }
 button.danger:hover {
-  background: #fbeeef;
+  background: var(--red-pale);
 }
 button.icon-btn {
   width: 40px;
@@ -115,7 +114,8 @@ label {
   max-width: 560px;
 }
 
-/* Status: a dot plus a word, so colour is never the only signal */
+/* Status: a word plus a shape, so it reads without colour.
+   Filled circle: fine. Triangle: needs a look. Square: refused or stopped. Ring: idle. */
 .badge {
   display: inline-flex;
   align-items: center;
@@ -127,23 +127,33 @@ label {
 }
 .badge::before {
   content: "";
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--slate);
+  flex: none;
+  width: 9px;
+  height: 9px;
+  background: var(--ink);
 }
 .badge.ok::before {
-  background: var(--success);
+  border-radius: 50%;
 }
 .badge.warn::before {
-  background: var(--warning);
+  width: 11px;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.badge.stop {
+  color: var(--danger);
 }
 .badge.stop::before {
   background: var(--danger);
 }
 .badge.plain::before {
+  border-radius: 50%;
   background: transparent;
-  border: 2px solid var(--slate);
+  border: 2px solid var(--line-strong);
+}
+@media (forced-colors: active) {
+  .badge:not(.plain)::before {
+    background: CanvasText;
+  }
 }
 
 /* Cards */
@@ -180,7 +190,7 @@ label {
   transition: border-color var(--fast) var(--ease);
 }
 .card.link:hover {
-  border-color: var(--action);
+  border-color: var(--gold-dark);
 }
 .card.link .stretch {
   color: inherit;
@@ -201,7 +211,7 @@ label {
 }
 /* Security and risk card */
 .card.risk {
-  border-color: var(--warning);
+  border-color: var(--ink);
 }
 .amount {
   font-size: var(--text-2xl);
@@ -244,7 +254,8 @@ label {
   color: var(--text-muted);
 }
 .attention {
-  color: var(--warning-text);
+  color: var(--danger);
+  font-weight: 600;
 }
 
 /* Spending rows: value bar measured against the largest value */
@@ -263,7 +274,7 @@ label {
 .bars .bar {
   height: 8px;
   margin-top: var(--s2);
-  background: var(--action);
+  background: var(--gold-dark);
   border-radius: 0 4px 4px 0;
   min-width: 2px;
 }
@@ -338,7 +349,7 @@ th {
 }
 .tabs button[aria-selected="true"] {
   color: var(--text);
-  border-bottom-color: var(--action);
+  border-bottom-color: var(--gold-dark);
 }
 
 /* Lists */
@@ -394,7 +405,7 @@ ul.checks .badge {
   font-size: var(--text-sm);
 }
 .banner.warn {
-  border-color: var(--warning);
+  border-color: var(--ink);
 }
 .banner.stop {
   border-color: var(--danger);
@@ -431,15 +442,15 @@ ul.checks .badge {
 }
 .toast {
   padding: var(--s3) var(--s4);
-  background: var(--forest);
-  color: var(--ivory);
+  background: var(--ink);
+  color: var(--white);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-2);
   font-size: var(--text-sm);
   animation: rise var(--medium) var(--ease);
 }
 .toast a {
-  color: var(--blush);
+  color: var(--white);
 }
 @keyframes rise {
   from {
@@ -460,7 +471,7 @@ dialog {
   background: var(--surface);
 }
 dialog::backdrop {
-  background: rgb(12 48 40 / 0.55);
+  background: var(--scrim);
 }
 dialog pre {
   font: var(--text-xs) / 1.6 var(--font-mono);
@@ -482,7 +493,7 @@ dialog pre {
   top: 50%;
   translate: 0 -50%;
   padding: var(--s1) var(--s2);
-  background: var(--charcoal);
+  background: var(--ink);
   color: var(--white);
   font-size: var(--text-xs);
   font-weight: 500;

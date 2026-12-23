@@ -3,36 +3,31 @@
 @import "@fontsource-variable/inter";
 
 :root {
-  /* Brand colours (fixed) */
-  --emerald: #145443;
-  --blush: #e6bdb5;
-  --forest: #0c3028;
-  --ivory: #f8f6f1;
+  /* Palette: white and gold */
   --white: #ffffff;
-  --sage: #a9bdb1;
-  --charcoal: #202923;
-  --slate: #727b75;
-  --success: #23845f;
-  --warning: #d69a36;
-  --danger: #c6535d;
+  --ink: #16140f;
+  --gold: #d4a537; /* fills only, always with ink on it */
+  --gold-hover: #c29529;
+  --gold-dark: #7a5a0a; /* gold as text, links and focus on light */
+  --gold-pale: #fbf3dc;
+  --red: #a8261b; /* refusals and errors */
+  --red-pale: #fbecea;
 
-  /* Text-safe shades. The base colours fall short of 4.5:1 as small text. */
-  --slate-text: #5a635d;
-  --success-text: #1b6a4c;
-  --warning-text: #855a10;
-  --danger-text: #a63b45;
-
-  /* Roles */
-  --canvas: var(--ivory);
+  /* Roles. Use these in components. */
+  --canvas: #fbfaf7;
   --surface: var(--white);
-  --text: var(--charcoal);
-  --text-muted: var(--slate-text);
-  --action: var(--emerald);
-  --action-hover: var(--forest);
-  --line: #e3e0d8;
-  --line-strong: #7d867f;
-  --tint: #eef3ef;
-  --focus: var(--emerald);
+  --text: var(--ink);
+  --text-muted: #5f5a4e;
+  --action: var(--gold);
+  --action-hover: var(--gold-hover);
+  --on-action: var(--ink);
+  --link: var(--gold-dark);
+  --focus: var(--gold-dark);
+  --tint: var(--gold-pale);
+  --danger: var(--red);
+  --line: #e9e4d6;
+  --line-strong: #857f70;
+  --scrim: rgb(22 20 15 / 0.55);
 
   /* Type */
   --font-ui: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
@@ -61,8 +56,8 @@
   --radius-md: 10px;
   --radius-lg: 16px;
   --border: 1px solid var(--line);
-  --shadow-1: 0 1px 2px rgb(12 48 40 / 0.06);
-  --shadow-2: 0 8px 24px rgb(12 48 40 / 0.12);
+  --shadow-1: 0 1px 2px rgb(22 20 15 / 0.06);
+  --shadow-2: 0 8px 24px rgb(22 20 15 / 0.12);
 
   /* Layout. Breakpoints: 640px (phone), 960px (tablet). */
   --sidebar: 248px;

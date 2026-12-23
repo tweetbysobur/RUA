@@ -5,8 +5,8 @@
 }
 html {
   -webkit-text-size-adjust: 100%;
-  caret-color: var(--action);
-  accent-color: var(--action);
+  caret-color: var(--link);
+  accent-color: var(--gold);
 }
 body {
   margin: 0;
@@ -19,8 +19,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 ::selection {
-  background: var(--blush);
-  color: var(--charcoal);
+  background: var(--gold);
+  color: var(--ink);
 }
 [hidden] {
   display: none !important;
@@ -38,7 +38,7 @@ p {
   text-wrap: pretty;
 }
 a {
-  color: var(--action);
+  color: var(--link);
   text-underline-offset: 3px;
 }
 img {
@@ -57,9 +57,6 @@ code,
 }
 [tabindex="-1"]:focus {
   outline: none;
-}
-.on-dark :focus-visible {
-  outline-color: var(--blush);
 }
 .sr-only {
   position: absolute;
