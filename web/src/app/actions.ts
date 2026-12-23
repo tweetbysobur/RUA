@@ -1,0 +1,198 @@
+/** Owner actions: review with the real fee, then the wallet prompt, then the ledger. */
+import { type contract, rpc } from "@stellar/stellar-sdk";
+import { type WalletClient, client, submit } from "../chain";
+import { esc, formatXlm, parseXlm, short, when } from "../ui/format";
+import { toast } from "../ui/toast";
+import { state } from "./state";
+import { txLink } from "./views";
+
+export interface Hooks {
+  say(text: string, error?: boolean): void;
+  render(): void;
+  load(): Promise<void>;
+}
+
+type Build = (c: WalletClient) => Promise<contract.AssembledTransaction<unknown>>;
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const value = (id: string) => $<HTMLInputElement>(id).value.trim();
+const unix = (id: string) => BigInt(Math.floor(new Date(value(id)).getTime() / 1000));
+function hex32(s: string): Buffer {
+  if (!/^[0-9a-f]{64}$/i.test(s)) throw new Error("A commitment is 64 hex characters, as zkpay prints it");
+  return Uint8Array.from(s.match(/../g)!.map((h) => parseInt(h, 16))) as Buffer;
+}
+const cancelled = (message: string) => /reject|declin|cancel/i.test(message);
+
+let sequence = 0;
+
+export function closeReview() {
+  sequence++;
+  $("review").hidden = true;
+}
+
+function act(hooks: Hooks, title: string, detail: string, build: Build) {
+  if (!state.ownerAddress) return hooks.say("Connect the owner wallet first.", true);
+  const run = ++sequence;
+  const wallet = state.walletId;
+  const signer = state.ownerAddress;
+  const box = $("review");
+  box.innerHTML = `<h2 tabindex="-1">${esc(title)}</h2><p>${esc(detail)}</p>
+    <dl class="doc">
+      <div><dt>Network</dt><dd>Stellar testnet</dd></div>
+      <div><dt>Wallet</dt><dd class="mono">${esc(wallet)}</dd></div>
+      <div><dt>Signing account</dt><dd class="mono">${esc(signer)}</dd></div>
+      <div><dt>Network fee, at most</dt><dd id="review-fee">Working it out...</dd></div>
+    </dl>
+    <p id="review-state" role="status"></p>
+    <div class="row"><button id="review-go" type="button" disabled>Confirm in wallet</button><button id="review-cancel" type="button" class="ghost">Cancel</button></div>`;
+  box.hidden = false;
+  box.scrollIntoView({ block: "nearest" });
+  box.querySelector("h2")!.focus({ preventScroll: true });
+  const status = $("review-state");
+  const go = $<HTMLButtonElement>("review-go");
+  const cancel = $<HTMLButtonElement>("review-cancel");
+  cancel.onclick = () => closeReview();
+  const fail = (message: string) => {
+    status.textContent = cancelled(message) ? "You cancelled in your wallet. Nothing was sent." : `Failed: ${message}`;
+    status.className = "attention";
+  };
+
+  // The transaction is built (simulated, read only) before the owner is asked to sign it.
+  const prepared = (async () => {
+    const tx = await build(await client(wallet, signer));
+    if (tx.simulation && rpc.Api.isSimulationError(tx.simulation)) throw new Error(tx.simulation.error.split("\n")[0]!);
+    return tx;
+  })();
+  prepared.then(
+    (tx) => {
+      if (run !== sequence) return;
+      $("review-fee").textContent = tx.built ? formatXlm(BigInt(tx.built.fee)) : "-";
+      go.disabled = false;
+    },
+    (err) => {
+      if (run !== sequence) return;
+      $("review-fee").textContent = "-";
+      fail((err as Error).message);
+    },
+  );
+
+  go.onclick = async () => {
+    go.disabled = cancel.disabled = true;
+    status.className = "";
+    status.textContent = "Waiting for your wallet. Confirm the transaction there.";
+    let sent = "";
+    try {
+      const hash = await submit(await prepared, (h) => {
+        sent = h;
+        status.innerHTML = `Sent, waiting for the ledger. ${txLink(h)}`;
+      });
+      box.innerHTML = `<h2>${esc(title)}</h2><p role="status">Done, confirmed by the ledger. ${txLink(hash)}</p>`;
+      toast(`${esc(title)}: confirmed. ${txLink(hash).replace(`>${hash}<`, `>${short(hash)}<`)}`);
+      await hooks.load();
+    } catch (err) {
+      fail((err as Error).message);
+      if (sent) status.innerHTML += ` ${txLink(sent)}`;
+      cancel.disabled = false;
+      // A sent transaction must not be sent again from here.
+      go.disabled = Boolean(sent);
+    }
+  };
+}
+
+function onSubmit(id: string, hooks: Hooks, fn: () => void | Promise<void>) {
+  document.getElementById(id)?.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    try {
+      await fn();
+    } catch (e) {
+      hooks.say((e as Error).message, true);
+    }
+  });
+}
+const onClick = (id: string, fn: () => void) => document.getElementById(id)?.addEventListener("click", fn);
+
+export function wire(hooks: Hooks, page: string, arg?: string) {
+  const s = state.status;
+  if (!s) return;
+  onClick("toggle-pause", () =>
+    act(hooks, s.paused ? "Resume agent payments" : "Pause all agent payments", s.paused ? "Mandates can be used again." : "No agent can pay under any mandate until you resume.", (c) =>
+      c.set_paused({ paused: !s.paused }),
+    ),
+  );
+  onClick("cancel-recovery", () => act(hooks, "Cancel recovery", "Ownership stays with you. Payments stay paused until you resume them.", (c) => c.cancel_recovery()));
+  onClick("accept-owner", () => act(hooks, "Accept ownership", `You become the owner of ${state.walletId}.`, (c) => c.accept_owner()));
+  onSubmit("withdraw", hooks, () => {
+    const amount = parseXlm(value("withdraw-amount"));
+    const to = state.ownerAddress!;
+    act(hooks, `Withdraw ${formatXlm(amount)}`, `Sent to ${to}. Not limited by any mandate.`, (c) => c.withdraw({ to, amount }));
+  });
+  onSubmit("propose", hooks, () => {
+    const next = value("propose-owner");
+    act(hooks, "Propose a new owner", `${next} becomes owner once they accept from their own wallet.`, (c) => c.propose_owner({ new_owner: next }));
+  });
+  onSubmit("recovery", hooks, () => {
+    const address = value("recovery-address");
+    const minutes = BigInt(value("recovery-minutes") || "0");
+    if (address && minutes < 10n) throw new Error("The delay must be at least 10 minutes on this testnet build");
+    act(
+      hooks,
+      address ? "Set recovery" : "Remove recovery",
+      address ? `${address} can start taking over after you lose your key. You can cancel within ${minutes} minutes.` : "Nobody can recover this wallet if you lose your key.",
+      (c) => c.set_recovery({ recovery: address || undefined, delay: minutes * 60n }),
+    );
+  });
+
+  if (page === "mandates" && arg && arg !== "new") {
+    const id = Number(arg);
+    onClick("m-pause", () => act(hooks, `Pause mandate #${id}`, "The agent cannot pay under it until you resume.", (c) => c.set_mandate_status({ id, status: 1 })));
+    onClick("m-resume", () => act(hooks, `Resume mandate #${id}`, "The agent can pay under it again.", (c) => c.set_mandate_status({ id, status: 0 })));
+    onClick("m-complete", () => act(hooks, `Mark mandate #${id} complete`, "This cannot be undone. Proofs made for it stop working.", (c) => c.complete_mandate({ id })));
+    onClick("m-revoke", () => act(hooks, `Revoke mandate #${id}`, "This cannot be undone. Proofs made for it stop working.", (c) => c.revoke_mandate({ id })));
+    onSubmit("m-window", hooks, () => {
+      const until = unix("m-until");
+      act(hooks, `Change the end of mandate #${id}`, `It will end ${when(until)}.`, (c) => c.set_mandate_window({ id, valid_until: until }));
+    });
+    onSubmit("m-policy", hooks, () => {
+      const commitment = hex32(value("m-commitment"));
+      act(hooks, `Replace the policy of mandate #${id}`, "Every proof made under the old policy stops working. Give the new policy file to your prover first.", (c) =>
+        c.replace_mandate_policy({ id, commitment }),
+      );
+    });
+    const file = document.getElementById("policy-file") as HTMLInputElement | null;
+    file?.addEventListener("change", async () => {
+      try {
+        const p = JSON.parse(await file.files![0]!.text()) as { budget: string; per_payment_limit: string; merchants: string[]; task: string };
+        if (!Array.isArray(p.merchants)) throw new Error("no merchants");
+        state.policies[id] = { budget: BigInt(p.budget), limit: BigInt(p.per_payment_limit), merchants: p.merchants, task: p.task };
+        hooks.render();
+      } catch {
+        hooks.say("That file is not a zkpay policy file.", true);
+      }
+    });
+  }
+  onSubmit("create", hooks, () => {
+    const agent = value("c-agent");
+    const commitment = hex32(value("c-commitment"));
+    const from = unix("c-from");
+    const until = unix("c-until");
+    if (until <= from) throw new Error("The end must be after the start");
+    act(hooks, "Create mandate", `Agent ${agent} may pay from ${when(from)} until ${when(until)}, within the policy behind this commitment.`, (c) =>
+      c.create_mandate({ agent, commitment, valid_from: from, valid_until: until }),
+    );
+  });
+  onSubmit("prover", hooks, async () => {
+    const res = await fetch(new URL("/admin/events", value("prover-url")), { headers: { authorization: `Bearer ${value("admin-token")}` } });
+    if (!res.ok) throw new Error(res.status === 401 ? "The prover did not accept that admin token." : `Prover answered ${res.status}`);
+    state.proverEvents = ((await res.json()) as { events: typeof state.proverEvents }).events;
+    hooks.render();
+    hooks.say(`Read ${state.proverEvents.length} prover events.`);
+  });
+  onSubmit("thresholds", hooks, () => {
+    const large = value("t-large");
+    const t = { burstCount: Number(value("t-count")), burstMinutes: Number(value("t-minutes")), largePayment: (large === "0" ? 0n : parseXlm(large)).toString() };
+    if (!(t.burstCount >= 2 && t.burstMinutes >= 1)) throw new Error("A burst needs at least 2 payments and 1 minute");
+    localStorage.setItem("rua.thresholds", JSON.stringify(t));
+    hooks.render();
+    hooks.say("Saved in this browser.");
+  });
+}

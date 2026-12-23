@@ -1,0 +1,298 @@
+/** Every dashboard screen, as HTML built from state. Reads only, no side effects. */
+import { toHex } from "@agent/constants";
+import type { Alert } from "../alerts";
+import { EXPLORER, type EventScan, type Mandate } from "../chain";
+import { badge, banner, empty, failure, skeleton } from "../ui/components";
+import { esc, formatXlm, when } from "../ui/format";
+import { type AgentSummary, agentsFrom, mandateState, share, totalBy } from "./logic";
+import { alerts, isOwner, nowSec, state, thresholds } from "./state";
+
+type Payment = EventScan["paid"][number];
+
+export const txLink = (hash: string) => `<a href="${EXPLORER}/tx/${esc(hash)}" target="_blank" rel="noreferrer" class="mono">${esc(hash)}</a>`;
+const contractLink = (id: string) => `<a href="${EXPLORER}/contract/${esc(id)}" target="_blank" rel="noreferrer" class="mono">${esc(id)}</a>`;
+const mono = (s: string) => `<span class="mono">${esc(s)}</span>`;
+const title = (text: string, action = "") => `<div class="page-head"><h1 tabindex="-1">${esc(text)}</h1>${action}</div>`;
+const section = (text: string, body: string, more = "") => `<section class="block"><div class="card-head"><h2>${esc(text)}</h2>${more}</div>${body}</section>`;
+const plural = (n: number | bigint, word: string) => `${n} ${word}${Number(n) === 1 ? "" : "s"}`;
+export const rangeNote = () => (state.events ? `Ledgers ${state.events.fromLedger} to ${state.events.toLedger}, the range public RPC still keeps.` : "");
+
+/** Why the owner controls on a screen are missing. */
+function permission(): string {
+  if (isOwner()) return "";
+  if (!state.ownerAddress) return `<p class="note">Connect the owner wallet to make changes.</p>`;
+  if (state.status?.pending_owner === state.ownerAddress) return "";
+  return banner("warn", "The connected account is not the owner. You can read this wallet but not change it.");
+}
+
+// ----- Cards. A card and its detail header share data-entity so one can become the other. -----
+
+export function mandateCard(m: Mandate, linked = true): string {
+  const st = mandateState(m, nowSec());
+  const name = `Mandate #${m.id}`;
+  const heading = linked ? `<h3 data-part="title"><a class="stretch" href="#/mandates/${m.id}">${name}</a></h3>` : `<h1 data-part="title" tabindex="-1">${name}</h1>`;
+  return `<article class="card ${linked ? "link" : "head"}" data-entity="mandate:${m.id}">
+    <div class="card-head">${heading}${badge(st.tone, st.label)}</div>
+    <div><div class="amount small" data-part="amount">${formatXlm(m.spent)}</div><div class="note">spent in ${plural(m.nonce, "payment")}</div></div>
+    <dl class="doc"><div><dt>Agent</dt><dd>${mono(m.agent)}</dd></div><div><dt>Ends</dt><dd>${when(m.valid_until)}</dd></div></dl>
+  </article>`;
+}
+
+function agentCard(a: AgentSummary, linked = true): string {
+  const heading = linked
+    ? `<h3 data-part="title" class="address"><a class="stretch mono" href="#/agents/${esc(a.address)}">${esc(a.address)}</a></h3>`
+    : `<h1 data-part="title" class="address" tabindex="-1"><span class="sr-only">Agent </span>${mono(a.address)}</h1>`;
+  return `<article class="card ${linked ? "link" : "head"}" data-entity="agent:${esc(a.address)}">
+    ${heading}
+    <div><div class="amount small" data-part="amount">${formatXlm(a.spent)}</div><div class="note">spent in ${plural(a.payments, "payment")}</div></div>
+    <div>${badge(a.live ? "ok" : "plain", `${a.live} of ${plural(a.mandates.length, "mandate")} active`)}</div>
+  </article>`;
+}
+
+export function paymentCard(tx: string, pay: Payment | undefined): string {
+  return `<div class="card head" data-entity="payment:${esc(tx)}">
+    <h1 tabindex="-1" data-part="title">Receipt</h1>
+    ${
+      pay
+        ? `<div class="amount" data-part="amount">${formatXlm(pay.amount)}</div>
+    <dl class="doc"><div><dt>Paid to</dt><dd>${mono(pay.merchant)}</dd></div><div><dt>When</dt><dd>${when(pay.at)}</dd></div></dl>`
+        : ""
+    }
+  </div>`;
+}
+
+export function paymentsTable(pays: Payment[]): string {
+  if (state.eventsError) return failure("Payments could not be read", state.eventsError, "retry");
+  if (!pays.length) {
+    return empty("No payments in the range RPC still keeps", "Run <code>scripts/start.sh</code> to have the agent buy from the demo merchant.");
+  }
+  return `<div class="card table-card"><table class="payments" role="table"><thead role="rowgroup"><tr role="row">
+    <th role="columnheader" class="num">Amount</th><th role="columnheader">Time</th><th role="columnheader">Merchant</th><th role="columnheader">Mandate</th><th role="columnheader">Status</th></tr></thead><tbody role="rowgroup">
+  ${pays
+    .map(
+      (p) => `<tr role="row" data-entity="payment:${esc(p.tx)}">
+      <td role="cell" class="num" data-label="Amount"><strong data-part="amount">${formatXlm(p.amount)}</strong></td>
+      <td role="cell" data-label="Time">${when(p.at)}</td>
+      <td role="cell" class="wide" data-label="Merchant">${mono(p.merchant)}</td>
+      <td role="cell" data-label="Mandate"><a href="#/mandates/${p.mandate}">#${p.mandate}</a></td>
+      <td role="cell" data-label="Status">${badge("ok", "Confirmed")}<br /><a href="#/receipt/${esc(p.tx)}" data-part="title">Check receipt<span class="sr-only"> for ${formatXlm(p.amount)}, ${when(p.at)}</span></a></td></tr>`,
+    )
+    .join("")}</tbody></table></div>`;
+}
+
+export function alertList(list: Alert[]): string {
+  return `<ul class="alerts">${list
+    .map(
+      (a) => `<li>${badge(a.level === "action" ? "warn" : "plain", a.level === "action" ? "Needs action" : "Info")}
+      <div><strong>${esc(a.title)}</strong>${a.detail ? `<div>${esc(a.detail)}</div>` : ""}
+      <span class="note">${when(a.at)}${a.mandate ? ` · <a href="#/mandates/${a.mandate}">Open mandate #${a.mandate}</a>` : ""}</span></div></li>`,
+    )
+    .join("")}</ul>`;
+}
+
+// ----- Screens -----
+
+export function overviewView(): string {
+  const s = state.status!;
+  const top = alerts().filter((a) => a.level === "action").slice(0, 3);
+  const live = state.mandates.filter((m) => !["Revoked", "Completed", "Expired"].includes(mandateState(m, nowSec()).label));
+  const recent = [...(state.events?.paid ?? [])].reverse().slice(0, 5);
+  return `${title("Overview")}
+  ${s.recovery_eta > 0n ? banner("stop", `A recovery to ${mono(s.recovery_new_owner ?? "")} can finish after ${when(s.recovery_eta)}. <a href="#/security">Review it</a>`) : ""}
+  <div class="card balance">
+    <div><div class="note">Wallet balance</div><div class="amount">${formatXlm(s.balance)}</div></div>
+    <div class="card-head">${s.paused ? badge("stop", "Agent payments paused by owner") : badge("ok", "Agent payments allowed")}
+    ${isOwner() ? `<button id="toggle-pause" type="button" class="${s.paused ? "" : "ghost"}">${s.paused ? "Resume agent payments" : "Pause all agent payments"}</button>` : ""}</div>
+    ${s.pending_owner && s.pending_owner === state.ownerAddress ? `<button id="accept-owner" type="button">Accept ownership</button>` : ""}
+    ${permission()}
+  </div>
+  ${top.length ? section("Needs a look", `<div class="card risk">${alertList(top)}</div>`, `<a href="#/alerts">All alerts</a>`) : ""}
+  ${section(
+    "Open mandates",
+    live.length
+      ? `<div class="grid">${live.slice(-3).reverse().map((m) => mandateCard(m)).join("")}</div>`
+      : empty("No open mandates", `Every mandate has ended, or none was created. <a href="#/mandates">See mandates</a>`),
+    `<a href="#/mandates">All mandates</a>`,
+  )}
+  ${section("Recent payments", paymentsTable(recent), `<a href="#/activity">All payments</a>`)}`;
+}
+
+export function agentsView(): string {
+  const list = agentsFrom(state.mandates, nowSec());
+  return `${title("Agents")}
+  <p class="note">An agent here is an address that holds at least one mandate from this wallet.</p>
+  ${list.length ? `<div class="grid">${list.map((a) => agentCard(a)).join("")}</div>` : empty("No agents yet", `Create a mandate for an agent address. <a href="#/mandates/new">New mandate</a>`)}`;
+}
+
+export function agentView(address: string): string {
+  const agent = agentsFrom(state.mandates, nowSec()).find((a) => a.address === address);
+  if (!agent) return `${title("Agent")}${empty("No mandate for this agent", `<a href="#/agents">Back to agents</a>`)}`;
+  const own = state.mandates.filter((m) => m.agent === address).reverse();
+  return `<a href="#/agents">Agents</a>${agentCard(agent, false)}
+  ${section("Mandates", `<div class="grid">${own.map((m) => mandateCard(m)).join("")}</div>`)}
+  ${section("Payments by this agent", paymentsTable([...(state.events?.paid ?? [])].filter((p) => agent.mandates.includes(p.mandate)).reverse()))}`;
+}
+
+export function mandatesView(): string {
+  const action = isOwner() ? `<a class="btn" href="#/mandates/new">New mandate</a>` : "";
+  return `${title("Mandates", action)}${permission()}
+  ${
+    state.mandates.length
+      ? `<div class="grid">${[...state.mandates].reverse().map((m) => mandateCard(m)).join("")}</div>`
+      : empty("No mandates yet", `Write a policy with <code>zkpay new-policy</code>, then create a mandate here with its commitment.`)
+  }`;
+}
+
+export function mandateView(id: number): string {
+  const m = state.mandates.find((x) => x.id === id);
+  if (!m) return `${title("Mandate")}${empty(`No mandate #${id} in this wallet`, `<a href="#/mandates">Back to mandates</a>`)}`;
+  const local = state.policies[id];
+  const pays = (state.events?.paid ?? []).filter((p) => p.mandate === id).reverse();
+  return `<a href="#/mandates">Mandates</a>${mandateCard(m, false)}
+  <div class="card"><h2>Authority</h2><dl class="doc">
+    <div><dt>Wallet owner</dt><dd>${mono(state.status!.owner)}</dd></div>
+    <div><dt>Window</dt><dd>${when(m.valid_from)} to ${when(m.valid_until)}</dd></div>
+    <div><dt>Asset contract</dt><dd>${contractLink(state.status!.token)}</dd></div>
+    <div><dt>Policy commitment</dt><dd>${mono(toHex(m.commitment))}<small>The merchants, limits and task behind it stay with the owner.</small></dd></div>
+    ${
+      local
+        ? `<div><dt>Budget</dt><dd>${formatXlm(local.budget)}<small>${formatXlm(local.budget - m.spent)} remaining</small></dd></div>
+    <div><dt>Per payment</dt><dd>Up to ${formatXlm(local.limit)}</dd></div>
+    <div><dt>Task</dt><dd>${esc(local.task)}</dd></div>
+    <div><dt>Approved merchants</dt><dd>${local.merchants.map(mono).join("<br />")}<small>From your policy file, loaded in this browser only. Not checked against the commitment.</small></dd></div>`
+        : `<div><dt>Budget and merchants</dt><dd>Private<label>Load your policy file<input id="policy-file" type="file" accept="application/json" /></label><small>Read in this browser only, never uploaded.</small></dd></div>`
+    }
+  </dl></div>
+  ${
+    isOwner() && m.status < 2
+      ? `<div class="card"><h2>Owner controls</h2><div class="row">
+      ${m.status === 0 ? `<button id="m-pause" type="button" class="ghost">Pause mandate</button>` : `<button id="m-resume" type="button">Resume mandate</button>`}
+      <button id="m-complete" type="button" class="ghost">Mark task complete</button>
+      <button id="m-revoke" type="button" class="danger">Revoke</button></div>
+      <form id="m-window" class="row"><label>New end time<input id="m-until" type="datetime-local" required /></label><button type="submit" class="ghost">Change end time</button></form>
+      <form id="m-policy" class="row"><label>New policy commitment<input id="m-commitment" placeholder="64 hex characters" required /></label><button type="submit" class="ghost">Replace policy</button></form>
+    </div>`
+      : permission()
+  }
+  ${section("Payments under this mandate", paymentsTable(pays))}`;
+}
+
+export function newMandateView(): string {
+  if (!isOwner()) return `${title("New mandate")}${empty("Owner wallet needed", "Connect the owner wallet to create a mandate.")}`;
+  return `<a href="#/mandates">Mandates</a>${title("New mandate")}
+  <div class="card"><p>First write the private policy on your machine. It prints the commitment to paste below.</p>
+  <p><code>zkpay new-policy --merchant G... --per-payment-limit 50000000 --budget 200000000 --task "label" --out mandates/name.json</code></p>
+  <p class="note">The policy file stays with you and your prover.</p>
+  <form id="create" class="stack">
+    <label>Agent address<input id="c-agent" placeholder="G..." required /></label>
+    <label>Policy commitment<input id="c-commitment" placeholder="64 hex characters" required /></label>
+    <label>Starts<input id="c-from" type="datetime-local" required /></label>
+    <label>Ends<input id="c-until" type="datetime-local" required /></label>
+    <div class="row"><button type="submit">Review</button></div>
+  </form></div>`;
+}
+
+export function activityView(): string {
+  const all = [...(state.events?.paid ?? [])].reverse();
+  const pays = state.paymentFilter ? all.filter((p) => String(p.mandate) === state.paymentFilter) : all;
+  const tab = (id: "payments" | "changes", label: string) =>
+    `<button type="button" role="tab" id="tab-${id}" aria-controls="panel-${id}" aria-selected="${state.tab === id}" tabindex="${state.tab === id ? 0 : -1}">${label}</button>`;
+  const changes = state.events?.other.length
+    ? `<div class="card"><ul class="changes">${[...state.events.other]
+        .reverse()
+        .map((e) => `<li>${esc(e.detail)}<span class="note">${when(e.at)}</span><span class="note">${txLink(e.tx)}</span></li>`)
+        .join("")}</ul></div>`
+    : empty("No changes in that range", "Owner actions on this wallet appear here once the ledger has them.");
+  return `${title("Payments")}
+  <p class="note">${rangeNote()}</p>
+  <div class="tabs" role="tablist" aria-label="Activity">${tab("payments", "Payments")}${tab("changes", "Changes")}</div>
+  <div role="tabpanel" id="panel-payments" aria-labelledby="tab-payments" ${state.tab === "payments" ? "" : "hidden"}>
+    ${
+      state.mandates.length > 1
+        ? `<label class="filter">Mandate<select id="filter"><option value="">All mandates</option>${state.mandates
+            .map((m) => `<option value="${m.id}" ${state.paymentFilter === String(m.id) ? "selected" : ""}>Mandate #${m.id}</option>`)
+            .join("")}</select></label>`
+        : ""
+    }
+    ${paymentsTable(pays)}
+  </div>
+  <div role="tabpanel" id="panel-changes" aria-labelledby="tab-changes" ${state.tab === "changes" ? "" : "hidden"}>${changes}</div>`;
+}
+
+export function analyticsView(): string {
+  const paid = state.events?.paid ?? [];
+  if (state.eventsError) return `${title("Spending")}${failure("Payments could not be read", state.eventsError, "retry")}`;
+  if (!paid.length) return `${title("Spending")}${empty("No payments to total", `${rangeNote()} Totals appear after the agent pays.`)}`;
+  const bars = (rows: { label: string; total: bigint; count: number }[]) =>
+    `<ul class="bars">${rows
+      .map(
+        (r) => `<li><div class="card-head"><span>${r.label}</span><strong>${formatXlm(r.total)}</strong></div><span class="note">${plural(r.count, "payment")}</span><div class="bar" aria-hidden="true" style="width:${share(r.total, rows[0]!.total)}%"></div></li>`,
+      )
+      .join("")}</ul>`;
+  return `${title("Spending")}
+  <p class="note">${rangeNote()} These are not lifetime totals.</p>
+  <div class="card"><div class="note">Paid in this range</div><div class="amount">${formatXlm(paid.reduce((t, p) => t + p.amount, 0n))}</div></div>
+  <div class="grid wide">
+    <div class="card"><h2>By merchant</h2>${bars(totalBy(paid, (p) => p.merchant).map((b) => ({ ...b, label: mono(b.key) })))}</div>
+    <div class="card"><h2>By mandate</h2>${bars(totalBy(paid, (p) => String(p.mandate)).map((b) => ({ ...b, label: `<a href="#/mandates/${esc(b.key)}">Mandate #${esc(b.key)}</a>` })))}</div>
+  </div>`;
+}
+
+export function alertsView(): string {
+  const t = thresholds();
+  const list = alerts();
+  return `${title("Alerts")}
+  <p class="note">Alerts only inform you. They never change a mandate or stop a payment. The contract does that.</p>
+  ${
+    state.eventsError
+      ? failure("Events could not be read", state.eventsError, "retry")
+      : list.length
+        ? `<div class="card risk">${alertList(list)}</div>`
+        : empty("Nothing to report", "No alerts in the range RPC still keeps.")
+  }
+  <div class="card"><h2>Refusals from your prover</h2>
+  <form id="prover" class="row"><label>Prover address<input id="prover-url" value="http://127.0.0.1:4030" /></label><label>Admin token<input id="admin-token" type="password" autocomplete="off" /></label><button type="submit" class="ghost">Read refusals</button></form>
+  <p class="note">The token is in <code>agent/owner.env</code>. It stays in this tab's memory.</p></div>
+  <div class="card"><h2>Thresholds</h2>
+  <form id="thresholds" class="row">
+    <label>Payments in a burst<input id="t-count" inputmode="numeric" value="${t.burstCount}" /></label>
+    <label>Within minutes<input id="t-minutes" inputmode="numeric" value="${t.burstMinutes}" /></label>
+    <label>Alert above XLM (0 is off)<input id="t-large" inputmode="decimal" value="${t.largePayment ? formatXlm(t.largePayment).replace(" XLM", "") : "0"}" /></label>
+    <button type="submit" class="ghost">Save in this browser</button>
+  </form></div>`;
+}
+
+export function securityView(): string {
+  const s = state.status!;
+  const recovering = s.recovery_eta > 0n;
+  return `${title("Security")}${permission()}
+  <div class="card"><dl class="doc">
+    <div><dt>Owner</dt><dd>${mono(s.owner)}${s.pending_owner ? `<small>Proposed new owner: ${mono(s.pending_owner)}</small>` : ""}</dd></div>
+    <div><dt>Recovery address</dt><dd>${s.recovery ? `${mono(s.recovery)}<small>Delay ${Number(s.recovery_delay) / 60} minutes</small>` : "Not set"}
+      ${recovering ? `<small class="attention">Recovery to ${mono(s.recovery_new_owner ?? "")} can finish after ${when(s.recovery_eta)}</small>` : ""}</dd></div>
+    <div><dt>Verifier</dt><dd>${contractLink(s.verifier)}</dd></div>
+    <div><dt>Asset contract</dt><dd>${contractLink(s.token)}</dd></div>
+    <div><dt>Network</dt><dd>Stellar testnet</dd></div>
+  </dl></div>
+  ${s.pending_owner && s.pending_owner === state.ownerAddress ? `<div class="card risk"><h2>You were proposed as owner</h2><button id="accept-owner" type="button">Accept ownership</button></div>` : ""}
+  ${
+    isOwner()
+      ? `<div class="card"><h2>Withdraw</h2><form id="withdraw" class="row"><label>Amount in XLM<input id="withdraw-amount" inputmode="decimal" required /></label><button type="submit">Withdraw to my wallet</button></form></div>
+  <div class="card risk"><h2>Ownership and recovery</h2>
+    ${recovering ? `<button id="cancel-recovery" type="button">Cancel recovery</button>` : ""}
+    <form id="propose" class="row"><label>New owner address<input id="propose-owner" placeholder="G..." required /></label><button type="submit" class="ghost">Propose new owner</button></form>
+    <form id="recovery" class="row"><label>Recovery address (empty to remove)<input id="recovery-address" placeholder="G..." /></label><label>Delay in minutes, 10 or more<input id="recovery-minutes" inputmode="numeric" /></label><button type="submit" class="ghost">Set recovery</button></form>
+  </div>`
+      : ""
+  }`;
+}
+
+/** What to show before there is data: no wallet, loading, or a failed read. */
+export function pendingView(demoWallet: string): string {
+  if (state.loading) return `${title("Reading the wallet")}${skeleton("Reading the wallet from testnet")}`;
+  if (state.loadError) return `${title("Wallet not read")}${failure("Could not read this wallet", state.loadError, "retry")}`;
+  return `${title("Open a wallet")}${empty(
+    "No wallet open",
+    `Enter a RUA wallet contract ID above, or <a href="?wallet=${esc(demoWallet)}#/">read the testnet demo wallet</a>. Reading needs no account.`,
+  )}`;
+}

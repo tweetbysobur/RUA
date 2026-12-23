@@ -159,9 +159,24 @@ function describe(name: string, mandate: number | undefined, d: Record<string, u
   }
 }
 
-/** Sign and send, then wait for the ledger. Returns the transaction hash. */
-export async function submit(tx: contract.AssembledTransaction<unknown>): Promise<string> {
-  const sent = await tx.signAndSend();
+/** Network fee charged for a confirmed transaction, or null if RPC no longer keeps it. */
+export async function feeCharged(hash: string): Promise<bigint | null> {
+  const tx = await server.getTransaction(hash);
+  if (tx.status === rpc.Api.GetTransactionStatus.NOT_FOUND) return null;
+  return BigInt(tx.resultXdr.feeCharged.toString());
+}
+
+/**
+ * Sign and send, then wait for the ledger. `onSent` runs once the network has
+ * the transaction. Returns the hash only after the ledger reports success.
+ */
+export async function submit(tx: contract.AssembledTransaction<unknown>, onSent?: (hash: string) => void): Promise<string> {
+  const sent = await tx.signAndSend({
+    watcher: {
+      onSubmitted: (r) => r?.hash && onSent?.(r.hash),
+      onProgress: () => {},
+    },
+  });
   const hash = sent.sendTransactionResponse?.hash;
   if (!hash || sent.getTransactionResponse?.status !== "SUCCESS") throw new Error(`Not confirmed${hash ? ` (tx ${hash})` : ""}`);
   return hash;
