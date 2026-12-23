@@ -39,6 +39,18 @@ test("a recovery start is always actionable", () => {
   assert.equal(alerts[0]?.level, "action");
 });
 
+test("a recovery that was cancelled or finished no longer asks for action", () => {
+  const started = { kind: "recovery_started" as const, at: 5, tx: "s", detail: "New owner G..." };
+  for (const kind of ["recovery_cancelled", "owner_changed"] as const) {
+    const alerts = computeAlerts([], [started, { kind, at: 9, tx: "e", detail: "ended" }], []);
+    assert.ok(alerts.every((a) => a.level === "info"), kind);
+    assert.ok(alerts.every((a) => !a.detail.includes("cancel it")));
+  }
+  // An earlier cancel does not end a later recovery.
+  const later = computeAlerts([], [{ kind: "recovery_cancelled", at: 1, tx: "e", detail: "" }, started], []);
+  assert.ok(later.some((a) => a.level === "action"));
+});
+
 test("fast budget use needs the owner's local budget and stays informational about its source", () => {
   const list = [paid(0, 100, "A", 6n, 6n)];
   assert.equal(computeAlerts(list, [], [], DEFAULT_THRESHOLDS).filter((a) => a.id.startsWith("burn")).length, 0);
