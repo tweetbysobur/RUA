@@ -5,9 +5,13 @@
 import "../styles/landing.css";
 import { DEMO_VERIFIER, DEMO_WALLET, REPOSITORY } from "../config";
 import { mark } from "../ui/brand";
+import phoneAvif from "./img/hero-phone.avif";
+import phoneJpg from "./img/hero-phone.jpg";
+import phoneWebp from "./img/hero-phone.webp";
+import wideAvif from "./img/hero-wide.avif";
+import wideJpg from "./img/hero-wide.jpg";
+import wideWebp from "./img/hero-wide.webp";
 import mandateShot from "./img/mandate.jpg";
-import overviewPhone from "./img/overview-phone.jpg";
-import overviewShot from "./img/overview.jpg";
 import receiptShot from "./img/receipt.jpg";
 
 const demo = `?wallet=${DEMO_WALLET}#/`;
@@ -39,19 +43,19 @@ const page = `
 </header>
 <main>
   <section class="hero">
-    <div>
+    <div class="hero-text">
       <h1>Let an agent pay, inside limits it cannot change.</h1>
-      <p class="lead">RUA is a wallet on Stellar testnet. You set which merchants an agent may pay, how much and until when. The contract checks a zero-knowledge proof of those limits before any money moves.</p>
-      <div class="row"><a class="btn" href="${demo}">See a live testnet wallet</a><a class="btn ghost" href="${REPOSITORY}" rel="noreferrer">Read the code</a></div>
-      <p class="note">Testnet only. Not audited.</p>
+      <p>A wallet on Stellar testnet. You set who an agent may pay, how much and until when, and the contract checks a zero-knowledge proof before money moves.</p>
+      <a class="btn dark" href="${demo}">See a live testnet wallet</a>
     </div>
-    <figure class="shot hero-shot">
-      <picture>
-        <source media="(max-width: 640px)" srcset="${overviewPhone}" width="780" height="1280" />
-        <img src="${overviewShot}" alt="RUA dashboard overview of the demo wallet: balance, open mandates and recent payments on testnet" width="1680" height="1050" fetchpriority="high" />
-      </picture>
-      <figcaption>The owner dashboard reading the demo wallet on testnet.</figcaption>
-    </figure>
+    <picture>
+      <source media="(max-width: 640px)" type="image/avif" srcset="${phoneAvif}" width="780" height="1456" />
+      <source media="(max-width: 640px)" type="image/webp" srcset="${phoneWebp}" width="780" height="1456" />
+      <source media="(max-width: 640px)" srcset="${phoneJpg}" width="780" height="1456" />
+      <source type="image/avif" srcset="${wideAvif}" />
+      <source type="image/webp" srcset="${wideWebp}" />
+      <img class="hero-art" src="${wideJpg}" width="1920" height="1200" fetchpriority="high" alt="Gold sand dunes. A walled path leads to a closed gate in a long wall, and one traveller has stopped in front of it." />
+    </picture>
   </section>
 
   <section id="how" class="band">

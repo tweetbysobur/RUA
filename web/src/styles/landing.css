@@ -9,24 +9,29 @@
   font-family: var(--font-read);
 }
 #landing section,
-#landing .nav,
 #landing footer {
   padding-inline: max(var(--gutter), (100% - var(--wide)) / 2);
 }
+/* A compact menu bar floating over the page. */
 .nav {
+  position: sticky;
+  top: var(--s3);
+  z-index: 20;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--s4);
-  padding-block: var(--s3);
-  border-bottom: var(--border);
-}
-.nav .brand {
-  color: var(--ink);
+  gap: var(--s5);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--s3));
+  margin: var(--s3) auto 0;
+  padding: var(--s2) var(--s2) var(--s2) var(--s4);
+  background: var(--surface);
+  border: var(--border);
+  border-radius: 999px;
+  box-shadow: var(--shadow-2);
 }
 .nav nav {
   display: flex;
-  gap: var(--s5);
+  gap: var(--s4);
 }
 .nav nav a {
   color: var(--text);
@@ -38,6 +43,57 @@
 .nav nav a:hover {
   color: var(--link);
   text-decoration: underline;
+}
+.nav .btn {
+  border-radius: 999px;
+}
+#landing section {
+  scroll-margin-top: 72px;
+}
+
+/* Hero: headline in the open sky, artwork full width beneath it. */
+#landing .hero {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: clamp(720px, 62.5vw, 980px);
+  margin-top: -68px;
+  padding-top: 132px;
+  overflow: hidden;
+  background: #fdfbf4;
+}
+.hero picture {
+  display: contents;
+}
+.hero-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 100%;
+}
+.hero-text {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: var(--s5);
+  text-align: center;
+  max-width: 800px;
+}
+.hero-text p {
+  font-size: var(--text-lg);
+  max-width: 34em;
+}
+.btn.dark {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--white);
+}
+.btn.dark:hover {
+  background: #34302a;
 }
 #landing section {
   padding-block: var(--s8);
@@ -55,25 +111,13 @@
   font-size: var(--text-lg);
   margin-bottom: var(--s2);
 }
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--s7);
-  align-items: center;
-}
-.hero > div > * + * {
-  margin-top: var(--s5) !important;
-}
-.lead {
-  font-size: var(--text-lg);
-  max-width: 34em;
-}
 #landing .btn {
   min-height: 48px;
   padding-inline: var(--s5);
 }
-.nav .btn {
-  min-height: 40px !important;
+#landing .nav .btn {
+  min-height: 40px;
+  padding-inline: var(--s4);
 }
 
 /* Image cards: fixed ratio, cropped from the top left, text below, never over the picture. */
@@ -99,9 +143,6 @@
 }
 .shot a:hover img {
   border-color: var(--gold-dark);
-}
-.hero-shot img {
-  aspect-ratio: 16 / 10;
 }
 figcaption {
   margin-top: var(--s3);
@@ -144,6 +185,8 @@ figcaption {
 .drawing svg {
   display: block;
   width: 100%;
+  max-width: 460px;
+  margin-inline: auto;
   font-family: var(--font-ui);
 }
 
@@ -177,7 +220,6 @@ figcaption {
 }
 
 @media (max-width: 960px) {
-  .hero,
   .split {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -188,6 +230,9 @@ figcaption {
   .nav nav {
     display: none;
   }
+  #landing .hero {
+    min-height: 840px;
+  }
 }
 @media (max-width: 640px) {
   #landing section {
@@ -197,8 +242,19 @@ figcaption {
   .cards {
     grid-template-columns: minmax(0, 1fr);
   }
-  .hero-shot img {
-    aspect-ratio: 39 / 64;
-    max-height: 520px;
+  .nav {
+    width: auto;
+    margin-inline: var(--s3);
+    justify-content: space-between;
+  }
+  #landing .hero {
+    min-height: 760px;
+    padding-top: 112px;
+  }
+  .hero-text {
+    gap: var(--s4);
+  }
+  .hero-text p {
+    font-size: var(--text-md);
   }
 }

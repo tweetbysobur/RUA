@@ -38,13 +38,14 @@ const receipt = await latestReceipt();
 const shots =
   what === "previews"
     ? [
-        ["../src/landing/img/overview.jpg", 1120, 700, "", 1.5],
-        ["../src/landing/img/overview-phone.jpg", 390, 640, "", 2],
         // Real crops of the content column, without the app chrome.
         ["../src/landing/img/mandate.jpg", 620, 900, "mandates/1", 2, "#view .card"],
         ["../src/landing/img/receipt.jpg", 620, 900, receipt, 2, "#receipt-body .card:nth-child(2)"],
       ]
     : [
+        ["../../docs/brand/screenshots/hero-1440.jpg", 1440, 900, null, 1],
+        ["../../docs/brand/screenshots/hero-375.jpg", 375, 812, null, 1],
+        ...[
         ["landing", null],
         ["overview", ""],
         ["agents", "agents"],
@@ -63,7 +64,8 @@ const shots =
         ]
           .filter(([size]) => size !== "tablet" || ["landing", "overview", "mandate-1"].includes(name))
           .map(([size, w, h]) => [`../../docs/brand/screenshots/${name}-${size}.jpg`, w, h, hash, 1]),
-      );
+      ),
+      ];
 
 for (const [file, width, height, hash, scale, from] of shots) {
   const page = await open(width, height, hash, scale);
@@ -72,7 +74,7 @@ for (const [file, width, height, hash, scale, from] of shots) {
     const box = await page.locator(from).first().boundingBox();
     clip = { x: box.x - 8, y: box.y - 8, width: box.width + 16, height: ((box.width + 16) * 3) / 4 };
   }
-  await page.screenshot({ path: dir(file), type: "jpeg", quality: what === "previews" ? 82 : 70, fullPage: what !== "previews" || Boolean(from), clip });
+  await page.screenshot({ path: dir(file), type: "jpeg", quality: what === "previews" ? 82 : 70, fullPage: (what !== "previews" && !file.includes("/hero-")) || Boolean(from), clip });
   console.log(file);
   await page.close();
 }
