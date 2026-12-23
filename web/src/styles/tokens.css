@@ -44,7 +44,7 @@
   --text-lg: 1.125rem;
   --text-xl: 1.5rem;
   --text-2xl: 2rem;
-  --text-hero: clamp(2.25rem, 1.4rem + 3.6vw, 3.75rem);
+  --text-hero: clamp(2.25rem, 1.6rem + 2.4vw, 3.25rem);
 
   /* Space, 4px base */
   --s1: 4px;

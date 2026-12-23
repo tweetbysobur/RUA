@@ -34,7 +34,7 @@ export function mandateCard(m: Mandate, linked = true): string {
   return `<article class="card ${linked ? "link" : "head"}" data-entity="mandate:${m.id}">
     <div class="card-head">${heading}${badge(st.tone, st.label)}</div>
     <div><div class="amount small" data-part="amount">${formatXlm(m.spent)}</div><div class="note">spent in ${plural(m.nonce, "payment")}</div></div>
-    <dl class="doc"><div><dt>Agent</dt><dd>${mono(m.agent)}</dd></div><div><dt>Ends</dt><dd>${when(m.valid_until)}</dd></div></dl>
+    <dl class="doc"><div><dt>Agent</dt><dd>${mono(m.agent)}</dd></div>${linked ? `<div><dt>Ends</dt><dd>${when(m.valid_until)}</dd></div>` : ""}</dl>
   </article>`;
 }
 
@@ -61,20 +61,20 @@ export function paymentCard(tx: string, pay: Payment | undefined): string {
   </div>`;
 }
 
-export function paymentsTable(pays: Payment[]): string {
+export function paymentsTable(pays: Payment[], mandateColumn = true): string {
   if (state.eventsError) return failure("Payments could not be read", state.eventsError, "retry");
   if (!pays.length) {
     return empty("No payments in the range RPC still keeps", "Run <code>scripts/start.sh</code> to have the agent buy from the demo merchant.");
   }
-  return `<div class="card table-card"><table class="payments" role="table"><thead role="rowgroup"><tr role="row">
-    <th role="columnheader" class="num">Amount</th><th role="columnheader">Time</th><th role="columnheader">Merchant</th><th role="columnheader">Mandate</th><th role="columnheader">Status</th></tr></thead><tbody role="rowgroup">
+  return `<div class="card table-card"><table class="payments ${mandateColumn ? "" : "one-mandate"}" role="table"><thead role="rowgroup"><tr role="row">
+    <th role="columnheader" class="num">Amount</th><th role="columnheader">Time</th><th role="columnheader">Merchant</th>${mandateColumn ? `<th role="columnheader">Mandate</th>` : ""}<th role="columnheader">Status</th></tr></thead><tbody role="rowgroup">
   ${pays
     .map(
       (p) => `<tr role="row" data-entity="payment:${esc(p.tx)}">
       <td role="cell" class="num" data-label="Amount"><strong data-part="amount">${formatXlm(p.amount)}</strong></td>
       <td role="cell" data-label="Time">${when(p.at)}</td>
       <td role="cell" class="wide" data-label="Merchant">${mono(p.merchant)}</td>
-      <td role="cell" data-label="Mandate"><a href="#/mandates/${p.mandate}">#${p.mandate}</a></td>
+      ${mandateColumn ? `<td role="cell" data-label="Mandate"><a href="#/mandates/${p.mandate}">#${p.mandate}</a></td>` : ""}
       <td role="cell" data-label="Status">${badge("ok", "Confirmed")}<br /><a href="#/receipt/${esc(p.tx)}" data-part="title">Check receipt<span class="sr-only"> for ${formatXlm(p.amount)}, ${when(p.at)}</span></a></td></tr>`,
     )
     .join("")}</tbody></table></div>`;
@@ -174,7 +174,7 @@ export function mandateView(id: number): string {
     </div>`
       : permission()
   }
-  ${section("Payments under this mandate", paymentsTable(pays))}`;
+  ${section("Payments under this mandate", paymentsTable(pays, false))}`;
 }
 
 export function newMandateView(): string {
@@ -272,7 +272,6 @@ export function securityView(): string {
       ${recovering ? `<small class="attention">Recovery to ${mono(s.recovery_new_owner ?? "")} can finish after ${when(s.recovery_eta)}</small>` : ""}</dd></div>
     <div><dt>Verifier</dt><dd>${contractLink(s.verifier)}</dd></div>
     <div><dt>Asset contract</dt><dd>${contractLink(s.token)}</dd></div>
-    <div><dt>Network</dt><dd>Stellar testnet</dd></div>
   </dl></div>
   ${s.pending_owner && s.pending_owner === state.ownerAddress ? `<div class="card risk"><h2>You were proposed as owner</h2><button id="accept-owner" type="button">Accept ownership</button></div>` : ""}
   ${

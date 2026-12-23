@@ -4,6 +4,17 @@
   vertical-align: -0.2em;
 }
 
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-weight: 700;
+  font-size: var(--text-lg);
+  letter-spacing: 0.06em;
+  color: var(--ivory);
+  text-decoration: none;
+}
+
 /* Buttons. Hover changes colour, never position. */
 .btn,
 button {
@@ -302,6 +313,10 @@ th {
 }
 .payments {
   --cols: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 2fr) minmax(0, 0.6fr) minmax(0, 1fr);
+}
+
+.payments.one-mandate {
+  --cols: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 2.6fr) minmax(0, 1fr);
 }
 
 /* Tabs */
