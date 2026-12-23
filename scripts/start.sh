@@ -25,6 +25,10 @@ preflight
 echo "== checking the network is Stellar testnet"
 guard_network
 
+# Deploying needs them: extend-ttl.sh derives storage keys with the SDK.
+echo "== installing the agent's packages"
+[ -d agent/node_modules ] || (cd agent && npm ci --silent)
+
 DEPLOYMENT=deployments/testnet.local.json
 deployed_wallet() { [ -f "$DEPLOYMENT" ] && sed -n 's/.*"wallet": "\(C[A-Z0-9]*\)".*/\1/p' "$DEPLOYMENT"; }
 
@@ -45,9 +49,6 @@ else
   scripts/deploy.sh
 fi
 [ "${RUA_START_STOP_AFTER:-}" = deploy ] && exit 0
-
-echo "== installing the agent's packages"
-[ -d agent/node_modules ] || (cd agent && npm ci --silent)
 
 status=0
 DEMO_STEPS=$DEMO scripts/demo.sh || status=$?
