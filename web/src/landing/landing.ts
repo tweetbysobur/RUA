@@ -60,6 +60,7 @@ const headline =
 const faq: [string, string][] = [
   ["What is a mandate?", "Permission for one agent to spend from your wallet. It sets which merchants the agent may pay, the most it may pay at once, a total budget and an end time."],
   ["Why not keep the limits in the contract?", "Anyone can read contract storage, so your vendor list and budget would be public. RUA stores only a commitment on chain, and a proof shows that each payment fits it."],
+  ["Where is the AI?", "It does the shopping. In the demo an AI model gets a task, reads a price list and decides what to buy. It never sees your limits. When it picks something over them, your prover refuses and no money moves."],
   ["What does the agent see?", "Its own mandate number and a proof or the word \"refused\". It is never told which rule failed, though it can learn a little by trying different payments."],
   ["What if someone steals the agent's key?", "The key alone cannot spend. Each payment also needs a proof from your prover, which has its own token. If both leak, payments still have to fit the mandate until you pause or revoke it."],
   ["What if the prover is offline?", "The agent cannot pay until it is back. Your funds stay in the wallet, and you can still withdraw with the owner key."],

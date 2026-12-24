@@ -29,7 +29,8 @@ STRANGER=$(identity rua-stranger)
 
 echo "2/8 building zkpay prover and contracts"
 cargo build --quiet --release --locked --manifest-path zk/Cargo.toml
-(cd contracts && stellar contract build --quiet >/dev/null)
+# Without the CLI's optimizer, which some builds of the CLI lack, the code hashes match the README.
+(cd contracts && stellar contract build --quiet --optimize=false >/dev/null)
 WASM=contracts/target/wasm32v1-none/release
 
 echo "3/8 deploying verifier with keys/vk.json"
@@ -47,10 +48,12 @@ COMMITMENT=$(zk/target/release/zkpay new-policy \
   --merchant "$SHOP" --merchant "$CAFE" \
   --per-payment-limit $((5 * XLM)) --budget $((12 * XLM)) --task "demo: buy testnet data" --out mandates/demo.json)
 
-echo "6/8 issuing mandate 1 to the agent for 7 days"
+DAYS=${MANDATE_DAYS:-7}
+[[ "$DAYS" =~ ^[1-9][0-9]*$ ]] || die "MANDATE_DAYS must be a whole number of days"
+echo "6/8 issuing mandate 1 to the agent for $DAYS days"
 NOW=$(date +%s)
 MANDATE=$(stellar contract invoke --quiet --id "$WALLET" --source-account rua-owner --network "$NETWORK" --send=yes \
-  -- create_mandate --agent "$AGENT" --commitment "$COMMITMENT" --valid_from $((NOW - 300)) --valid_until $((NOW + 7 * 86400)))
+  -- create_mandate --agent "$AGENT" --commitment "$COMMITMENT" --valid_from $((NOW - 300)) --valid_until $((NOW + DAYS * 86400)))
 
 echo "7/8 funding wallet with 50 XLM from the owner"
 stellar contract invoke --quiet --id "$TOKEN" --source-account rua-owner --network "$NETWORK" \

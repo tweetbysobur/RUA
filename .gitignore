@@ -17,3 +17,5 @@ mandates/
 agent/agent-policy.json
 # PID files and logs from scripts/start.sh
 .run/
+# Deployment IDs of your own wallet, written by scripts/deploy.sh
+deployments/testnet.local.json

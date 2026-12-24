@@ -10,7 +10,7 @@ Run it on your own machine, so you keep the keys.
 
 ```bash
 (cd agent && npm ci)
-TTL_LEDGERS=1036800 scripts/start.sh --fresh
+MANDATE_DAYS=60 TTL_LEDGERS=1036800 scripts/start.sh --fresh
 ```
 
 | Item | Value |
@@ -21,7 +21,7 @@ TTL_LEDGERS=1036800 scripts/start.sh --fresh
 | Wallet funds | 50 XLM. `withdraw` returns them |
 | Agent payment | about 0.0033 XLM each |
 
-`TTL_LEDGERS` sets how long the contracts stay live: 17,280 ledgers is about a day, and 1,036,800 is about 60 days.
+`MANDATE_DAYS` sets how long the demo mandate lasts, 7 by default. `TTL_LEDGERS` sets how long the contracts stay live: 17,280 ledgers is about a day, and 1,036,800 is about 60 days.
 
 Expected code hashes with Stellar CLI 30.1.0 and rustc 1.100.1:
 

@@ -18,7 +18,7 @@ Needs Rust 1.85+ with the `wasm32v1-none` target, Node 22.12+, the Stellar CLI 3
 scripts/start.sh
 ```
 
-On the first run it creates testnet identities (funded by friendbot), deploys the verifier and a wallet, writes a private demo mandate (shop and cafe approved, 5 XLM per payment, 12 XLM budget, 7 days), funds the wallet with 50 XLM, then runs the demo below. Later runs reuse that wallet while it still answers on testnet. `--fresh` deploys a new one. `--no-demo` starts the prover and merchants and leaves them running.
+On the first run it creates testnet identities (funded by friendbot), deploys the verifier and a wallet, writes a private demo mandate (shop and cafe approved, 5 XLM per payment, 12 XLM budget, 7 days unless `MANDATE_DAYS` says otherwise), funds the wallet with 50 XLM, then runs the demo below. Later runs reuse that wallet while it still answers on testnet. `--fresh` deploys a new one. `--no-demo` starts the prover and merchants and leaves them running.
 
 It stops unless every setting points at Stellar testnet: the network name, the passphrase, the passphrase in the env files, and the RPC's own answer to `getNetwork`. Ctrl+C stops only what that run started.
 
@@ -138,15 +138,37 @@ After a new contribution, redeploy the verifier, since its verification key chan
 
 ## On testnet
 
-Deployed on Dec 22, 2026, from commit 4858488, by the `testnet acceptance` workflow. It ran `scripts/start.sh --fresh`, then walked the whole mandate lifecycle with real transactions: 32 of 32 checks passed over 30 transactions. A separate read-only check rebuilt both contracts from source and matched them byte for byte to what is on chain (56 of 56 checks).
+Deployed on Dec 24, 2026 with `scripts/start.sh --fresh`. This is the wallet the site opens. Mandate 1 runs until 22 February 2027.
+
+| | |
+| --- | --- |
+| Verifier | [`CCJW2HF23A6KYIJAGFIFYOY643POHHD4KFFNDTBOPSUWWWACVFEFQRXO`](https://stellar.expert/explorer/testnet/contract/CCJW2HF23A6KYIJAGFIFYOY643POHHD4KFFNDTBOPSUWWWACVFEFQRXO) |
+| Wallet | [`CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS`](https://stellar.expert/explorer/testnet/contract/CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS) |
+| Wallet code (wasm hash) | `0de35e2fac438cece7671bea4b45a3764a02a3c79b62529adc3bd7ee4ab2c1fb` |
+| Verifier code (wasm hash) | `8ba5c89c9602f5aac8eeb1b247d68723cabd2c295ec9f24afab17766a8c20e5f` |
+| Mandate 1 policy commitment | `260efb63475f24f34f773e30e7f081d39968e266dd08360a4ef541612c6d52d6` |
+| Payment #0, 0.1 XLM, proof checked on chain | [`ab9b309c...3ee84c3b`](https://stellar.expert/explorer/testnet/tx/ab9b309ceebe514104e9fdb5110c88277465006bdabef94c50c04af83ee84c3b) |
+| Payment #1, 0.2 XLM, proof checked on chain | [`d2b6dce6...2c605810`](https://stellar.expert/explorer/testnet/tx/d2b6dce6cb50efb34accfcaa3b0d0f31522de745eb34c5b7525e60c72c605810) |
+| Payment #2, 0.1 XLM, chosen by an AI model | [`81d58827...d36f6c8b`](https://stellar.expert/explorer/testnet/tx/81d58827d36c36e0116be05c00b5780c6f88b972bedb086724b6cd08d36f6c8b) |
+| Payment #3, 0.2 XLM, chosen by an AI model | [`51564d5f...8a75bdd3`](https://stellar.expert/explorer/testnet/tx/51564d5f7127c1dd0b6beab803d76c74888d25726e56232326c2ab498a75bdd3) |
+| Owner pauses all payments from the dashboard | [`2bc4365d...ebc6e44a`](https://stellar.expert/explorer/testnet/tx/2bc4365dae334f59f5acdb8c8ce6540a7779250aee1556bd7774b0b7ebc6e44a) |
+| Owner resumes them | [`07252423...1d477691`](https://stellar.expert/explorer/testnet/tx/072524232d7f9cc6664e4afca05d5cc638d2db92f28f7a64e3d940e61d477691) |
+| Owner creates mandate 2 from the dashboard | [`c29459c7...5114ce86`](https://stellar.expert/explorer/testnet/tx/c29459c73d29728e4c51e0613ad61861e2430c42bba81739aad88d805114ce86) |
+| Owner revokes it | [`83b41e8d...b704a50c`](https://stellar.expert/explorer/testnet/tx/83b41e8d204ab7f2bdebb7ffaad7cba6c97497b7835c3006919fd2fcb704a50c) |
+| Owner withdraws 1 XLM | [`412b91d3...e7ab30eb`](https://stellar.expert/explorer/testnet/tx/412b91d3cfe4f49cc2a98f17610f24e04ca22c39b679c34a885d9735e7ab30eb) |
+
+In payments #2 and #3 an AI model (GLM-5.3) got a task and the shop's price list. It asked for the 6 XLM report first and the owner's prover refused, because the private limit is 5 XLM. It then bought the two items it could and said in its answer what it could not get.
+
+In the scripted demo the shop refused the copied hash of payment #0, the owner's prover refused the 6 XLM item and a merchant the mandate does not approve, and the agent refused a site not on its own list. No transaction was sent for any refusal. The dashboard actions were signed by a script holding the owner's testnet key in place of a wallet extension.
+
+### Full lifecycle run
+
+On Dec 22, 2026 the `testnet acceptance` workflow deployed the same contract code from commit 4858488 and walked the whole mandate lifecycle with real transactions: 32 of 32 checks passed over 30 transactions.
 
 | | |
 | --- | --- |
 | Verifier | [`CBIRMCHGCHVZBZPMRYGU7XD6BON2UB7M2IAXRJDBYQXEUV5JQEAXAAKA`](https://stellar.expert/explorer/testnet/contract/CBIRMCHGCHVZBZPMRYGU7XD6BON2UB7M2IAXRJDBYQXEUV5JQEAXAAKA) |
 | Wallet | [`CBXABL5PVK6TZO7PLEVBRGQSUUAWFTOIGU2OCK35G2OBCAGRGDZCKGMW`](https://stellar.expert/explorer/testnet/contract/CBXABL5PVK6TZO7PLEVBRGQSUUAWFTOIGU2OCK35G2OBCAGRGDZCKGMW) |
-| Wallet code (wasm hash) | `0de35e2fac438cece7671bea4b45a3764a02a3c79b62529adc3bd7ee4ab2c1fb` |
-| Verifier code (wasm hash) | `8ba5c89c9602f5aac8eeb1b247d68723cabd2c295ec9f24afab17766a8c20e5f` |
-| Mandate 1 policy commitment | `1bf0e6d89f42b2b98d602496a4c213d408a4defba96a2f0b19e68421410a369d` |
 | Demo payment #0, 0.1 XLM, proof checked on chain | [`f9a8d3f2...ece47645`](https://stellar.expert/explorer/testnet/tx/f9a8d3f2d996e86cdf052ec36523e27de6d4defa6a9bde729663686cece47645) |
 | Demo payment #1, 0.2 XLM, proof checked on chain | [`f39e4fa0...db61a084`](https://stellar.expert/explorer/testnet/tx/f39e4fa0894a17f0a3ba86e77e99b735ace817c5c271efb6843da1a0db61a084) |
 | A mandate reaches its 0.3 XLM budget, the next payment cannot be proven | [`8be8618f...797841bb`](https://stellar.expert/explorer/testnet/tx/8be8618fa2ce9a720ad667f33fced3c3ab00a8f9a20ae104107da1f9797841bb) |
@@ -157,9 +179,7 @@ Deployed on Dec 22, 2026, from commit 4858488, by the `testnet acceptance` workf
 | Payment the merchant serves only to its payer | [`3f2516d1...e17f3440`](https://stellar.expert/explorer/testnet/tx/3f2516d1d53daad43d0507a10fffe88e1670bb46c8533bee22a1a26be17f3440) |
 | Recovery finishes only after its 10 minute delay | [`9e4e39f9...de694fb8`](https://stellar.expert/explorer/testnet/tx/9e4e39f990abf2a075fb304ace5e04813d0c6b4b108d1504fb24ded1de694fb8) |
 
-In the demo the shop refused the copied hash of payment #0, the owner's prover refused a 6 XLM item above the 5 XLM limit and a merchant the mandate does not approve, and the agent refused a site not on its own list. No transaction was sent for any refusal. Each agent payment cost about 0.003 XLM in fees. The wallet, verifier, their code and the mandates are kept live until about 20 February 2027. The wallet's XLM balance is a separate entry in the token contract. It was live until about 21 January 2027 when last read on 23 December, and `scripts/extend-ttl.sh` now covers it.
-
-The owner and agent keys of this deployment were not kept after the workflow run. It is a record to read and verify. Nobody can make new payments from it or manage it.
+The keys of that wallet were not kept, so it is a record to read and verify.
 
 What each check covers is in [`docs/testing.md`](docs/testing.md). To run your own wallet, see [`docs/operations.md`](docs/operations.md).
 
