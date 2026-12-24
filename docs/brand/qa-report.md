@@ -7,7 +7,7 @@ Run against the production build and the testnet wallet in the main README. RUA 
 ```bash
 cd web
 npm ci
-npm test                       # 14 passed, 0 failed
+npm test                       # 16 passed, 0 failed
 npm run build                  # type check and production build pass
 npm install --no-save playwright@1.66.1 axe-core@4.14.1
 npx vite preview --port 4173 --strictPort &

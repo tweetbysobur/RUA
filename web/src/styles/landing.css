@@ -153,20 +153,82 @@ figcaption {
   background: var(--canvas);
   border-block: var(--border);
 }
-.flow {
+/* Steps are one road cut into four panels. */
+.flow,
+.controls {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-/* One line runs through the steps: the order matters, so it is drawn. */
-.flow li {
-  border-top: 3px solid var(--gold-dark);
-  padding: var(--s4) var(--s5) 0 0;
+.flow {
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
 }
-.flow li:last-child {
-  border-top-color: var(--gold);
+.flow li + li {
+  border-left: 1px solid var(--ink);
+}
+.flow .scene {
+  aspect-ratio: 300 / 190;
+  margin-bottom: var(--s4);
+  border-bottom: 1px solid var(--ink);
+}
+.flow h3,
+.flow p {
+  padding-inline: var(--s4);
+}
+.flow p {
+  padding-bottom: var(--s5);
+}
+.controls {
+  gap: var(--s5) var(--s4);
+}
+.controls .scene {
+  aspect-ratio: 2;
+  margin-bottom: var(--s4);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-md);
+}
+/* Private and public, split by the wall. */
+.sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  margin-bottom: var(--s6);
+}
+.sides > div {
+  padding: var(--s6);
+}
+.sides ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.7;
+}
+.sides p {
+  margin-top: var(--s4);
+}
+#landing .sides h3 {
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+.behind {
+  background: var(--ink);
+  color: var(--white);
+}
+.behind h3 {
+  color: var(--gold);
+}
+.front {
+  background: var(--gold);
+  color: var(--ink);
 }
 .split {
   display: grid;
@@ -212,6 +274,14 @@ figcaption {
 .end > * + * {
   margin-top: var(--s4) !important;
 }
+#landing .end {
+  padding-bottom: 0;
+}
+.end > .scene {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  height: 200px;
+}
 .end .doc > div {
   border-color: var(--gold);
 }
@@ -223,9 +293,15 @@ figcaption {
   .split {
     grid-template-columns: minmax(0, 1fr);
   }
-  .flow {
+  .flow,
+  .controls {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: var(--s5);
+  }
+  .flow li:nth-child(3) {
+    border-left: 0;
+  }
+  .flow li:nth-child(n + 3) {
+    border-top: 1px solid var(--ink);
   }
   .nav nav {
     display: none;
@@ -239,8 +315,17 @@ figcaption {
     padding-block: var(--s7);
   }
   .flow,
-  .cards {
+  .cards,
+  .controls,
+  .sides {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .flow li + li {
+    border-left: 0;
+    border-top: 1px solid var(--ink);
+  }
+  .sides > div {
+    padding: var(--s5) var(--s4);
   }
   .nav {
     width: auto;

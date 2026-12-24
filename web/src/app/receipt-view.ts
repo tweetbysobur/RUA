@@ -3,13 +3,21 @@ import { TESTNET_PASSPHRASE } from "@agent/constants";
 import { RpcLedger } from "@agent/ledger";
 import { type Receipt, buildReceipt, verified, verifyReceipt } from "@agent/receipt";
 import { feeCharged, server } from "../chain";
+import { DEMO_VERIFIER, DEMO_WALLET, DEMO_WALLET_WASM } from "../config";
 import { badge, banner, empty, failure, skeleton } from "../ui/components";
 import { esc, formatXlm } from "../ui/format";
 import { state } from "./state";
 import { txLink } from "./views";
 
-const trustedWasm = (import.meta.env.VITE_TRUSTED_WALLET_WASM_HASHES ?? "").split(",").filter(Boolean);
-const trustedVerifiers = (import.meta.env.VITE_TRUSTED_VERIFIERS ?? "").split(",").filter(Boolean);
+const listed = (value: string | undefined) => (value ?? "").split(",").filter(Boolean);
+const ownWasm = listed(import.meta.env.VITE_TRUSTED_WALLET_WASM_HASHES);
+const ownVerifiers = listed(import.meta.env.VITE_TRUSTED_VERIFIERS);
+
+/** The deployment's own list if it has one. Otherwise only the published testnet wallet can be compared. */
+function trusted() {
+  if (ownWasm.length && ownVerifiers.length) return { wasm: ownWasm, verifiers: ownVerifiers };
+  return state.walletId === DEMO_WALLET ? { wasm: [DEMO_WALLET_WASM], verifiers: [DEMO_VERIFIER] } : null;
+}
 
 export interface ReceiptResult {
   html: string;
@@ -23,11 +31,12 @@ export async function receiptResult(tx: string): Promise<ReceiptResult> {
   if (!pay.reference) return { html: empty("No receipt", "This payment has no reference, so an older wallet made it.") };
   const view = new RpcLedger(server);
   const receipt = await buildReceipt(view, { tx, merchant: pay.merchant, asset: state.status!.token, reference: pay.reference });
-  const compare = trustedWasm.length > 0 && trustedVerifiers.length > 0;
+  const list = trusted();
+  const compare = list !== null;
   const [checks, fee] = await Promise.all([
     verifyReceipt(receipt, view, {
-      walletWasmHashes: compare ? trustedWasm : [receipt.walletWasmHash],
-      verifiers: compare ? trustedVerifiers : [receipt.verifier],
+      walletWasmHashes: list ? list.wasm : [receipt.walletWasmHash],
+      verifiers: list ? list.verifiers : [receipt.verifier],
       passphrase: TESTNET_PASSPHRASE,
     }),
     feeCharged(tx),
@@ -47,7 +56,7 @@ export async function receiptResult(tx: string): Promise<ReceiptResult> {
     receipt,
     html: `<div class="card">
   <p>${ok ? badge("ok", compare ? "Every check passed against the ledger" : "Ledger checks passed") : badge("stop", "Some checks failed")}</p>
-  ${compare ? "" : banner("warn", "Wallet code and verifier were not compared with a trusted list. Set VITE_TRUSTED_WALLET_WASM_HASHES and VITE_TRUSTED_VERIFIERS to compare them.")}
+  ${compare ? "" : banner("warn", "This site has no trusted copy of this wallet's code or verifier, so those two were not checked. The other checks below were.")}
   <ul class="checks">${checks
     // Without a trusted list these two compare a value with itself, so they are not shown as passed.
     .filter((c) => compare || !/wallet code is RUA|verifier is trusted/.test(c.name))

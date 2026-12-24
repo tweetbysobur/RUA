@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PaidEvent } from "../src/alerts.ts";
-import { agentsFrom, eventWindows, isLanding, mandateState, parseRoute, routeEntity, share, totalBy } from "../src/app/logic.ts";
+import { agentsFrom, eventWindows, isLanding, mandateState, parseRoute, routeEntity, share, totalBy, windowPassed } from "../src/app/logic.ts";
 import { formatXlm, isContractId, parseXlm } from "../src/ui/format.ts";
+import { scene } from "../src/ui/scene.ts";
 
 const mandate = (over: object = {}) => ({ id: 1, agent: "GA", status: 0, valid_from: 10n, valid_until: 100n, spent: 5n, nonce: 1n, ...over });
 
@@ -60,4 +61,19 @@ test("an event scan starts inside the range RPC still keeps", () => {
   const windows = eventWindows(1000, 26_000, 10_000);
   assert.deepEqual(windows, [1030, 11_030, 21_030]);
   assert.deepEqual(eventWindows(1000, 1010, 10_000), [1010]);
+});
+
+test("the window share follows the clock and stays between 0 and 1", () => {
+  assert.equal(windowPassed(mandate(), 0), 0);
+  assert.equal(windowPassed(mandate(), 55), 0.5);
+  assert.equal(windowPassed(mandate(), 500), 1);
+  assert.equal(windowPassed(mandate({ valid_until: 10n }), 10), 1);
+});
+
+test("a scene depends only on its seed and state", () => {
+  const draw = (seed: string, gate: "open" | "shut") => scene({ seed, width: 360, height: 116, gate, walker: 0.5 });
+  assert.equal(draw("1bf0", "open"), draw("1bf0", "open"));
+  assert.notEqual(draw("1bf0", "open"), draw("1bf1", "open"));
+  assert.notEqual(draw("1bf0", "open"), draw("1bf0", "shut"));
+  assert.doesNotMatch(draw("1bf0", "open"), /NaN|undefined|Infinity/);
 });

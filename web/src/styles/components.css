@@ -212,6 +212,49 @@ label {
 .card.link .stretch:focus-visible {
   outline: none;
 }
+/* Scene across the top of a card. It shows state that the card also says in words. */
+.scene {
+  display: block;
+  width: 100%;
+}
+.card.art {
+  --pad: var(--s5);
+  overflow: hidden;
+}
+.card.art > .scene {
+  width: calc(100% + 2 * var(--pad));
+  max-width: none;
+  height: 116px;
+  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) var(--s4);
+  border-bottom: 1px solid var(--ink);
+}
+.card.art.head > .scene {
+  height: 180px;
+}
+/* A receipt torn from the roll: the top edge is notched. */
+.card.ticket {
+  --notch: 8px;
+  border-top: 0;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  padding-top: calc(var(--s5) + var(--notch));
+  background: linear-gradient(var(--gold) 0 0) 0 0 / 100% 14px no-repeat, var(--surface);
+  mask: radial-gradient(circle at 50% 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) 0 0 / 24px 100% repeat-x;
+}
+.card.total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s5);
+}
+.card.total > * {
+  margin: 0;
+}
+.coins svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
 /* Security and risk card */
 .card.risk {
   border-color: var(--ink);
@@ -318,19 +361,16 @@ th {
   font-weight: 600;
   color: var(--text-muted);
 }
-.num {
-  text-align: right;
-}
 .table-card {
   padding: 0;
   overflow: hidden;
 }
 .payments {
-  --cols: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 2fr) minmax(0, 0.6fr) minmax(0, 1fr);
+  --cols: minmax(0, 0.6fr) minmax(0, 1.2fr) minmax(0, 2.4fr) minmax(0, 0.6fr) minmax(0, 0.9fr);
 }
 
 .payments.one-mandate {
-  --cols: minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, 2.6fr) minmax(0, 1fr);
+  --cols: minmax(0, 0.6fr) minmax(0, 1.2fr) minmax(0, 3fr) minmax(0, 0.9fr);
 }
 
 /* Tabs */
@@ -517,6 +557,12 @@ dialog pre {
   .card {
     padding: var(--s4);
   }
+  .card.art {
+    --pad: var(--s4);
+  }
+  .card.art.head > .scene {
+    height: 128px;
+  }
   .table-card {
     padding: 0;
   }
@@ -535,9 +581,6 @@ dialog pre {
     display: block;
     font-size: var(--text-xs);
     color: var(--text-muted);
-  }
-  .num {
-    text-align: left;
   }
   td.wide {
     grid-column: 1 / -1;

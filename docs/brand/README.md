@@ -115,7 +115,21 @@ All styles are in `web/src/styles/components.css`. Builders are in `web/src/ui/c
 - Payment and receipt: amount first, merchant, time, then checks, then ledger details.
 - Analytics: one total and two ranked lists, labelled with the ledger range.
 - Security and risk: ink or gold border, words first.
-- Protocol features: rows of label and text on the landing page, not icon cards.
+- Protocol features: illustrated panels on the landing page.
+
+### Scenes
+
+`web/src/ui/scene.ts` draws the dunes, the wall and the gate as halftone SVG. The owner asked for more expressive cards on 24 December 2026, so the print style now goes beyond the hero.
+
+| Where | What it shows | Source |
+| --- | --- | --- |
+| Mandate card and detail | Dunes unique to the policy commitment. Gate open only while the mandate is active and the wallet is not paused. The traveller nears the gate as the window runs. | chain state and the clock |
+| Agent card and detail | Dunes from the address. One traveller per active mandate, up to six. | chain state |
+| Wallet balance | Gate open while agent payments are allowed, shut while paused. | chain state |
+| Spending total | One coin per payment, its area is the amount, last 24. | paid events |
+| Landing steps | One road cut into four panels: tablet, traveller, key at a shut gate, open gate. | illustration |
+
+A scene never carries information alone. The card says the same thing in words, so scenes are hidden from screen readers. Receipts have a notched top edge instead of a scene.
 
 ### Image cards (landing only)
 
@@ -132,7 +146,7 @@ Gold dunes, a walled path, a closed gate and one traveller stopped at it. It was
 python3 web/scripts/hero.py   # needs numpy and Pillow, takes about 4 minutes
 ```
 
-Outputs in `web/src/landing/img/`: `hero-wide` (1920x1200) and `hero-phone` (780x1456), each as AVIF, WebP and JPEG. AVIF sizes are about 195KB and 80KB. Halftone and grain belong to this picture only.
+Outputs in `web/src/landing/img/`: `hero-wide` (1920x1200) and `hero-phone` (780x1456), each as AVIF, WebP and JPEG. AVIF sizes are about 195KB and 80KB.
 
 ## Screen inventory
 
@@ -157,7 +171,7 @@ With a wallet in the address (`?wallet=` or `VITE_WALLET_ID`) an empty hash open
 | Path | What it holds |
 | --- | --- |
 | `web/src/styles/` | tokens, base, components, app, landing |
-| `web/src/ui/` | formatting, icons, mark, HTML builders, toast |
+| `web/src/ui/` | formatting, icons, mark, scenes, HTML builders, toast |
 | `web/src/app/` | state, pure rules, screens, receipt, owner actions, motion, shell |
 | `web/src/landing/` | landing page and its images |
 | `web/src/config.ts` | demo wallet, verifier and repository address |

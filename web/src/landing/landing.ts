@@ -5,6 +5,7 @@
 import "../styles/landing.css";
 import { DEMO_VERIFIER, DEMO_WALLET, REPOSITORY } from "../config";
 import { mark } from "../ui/brand";
+import { type Scene, bowl, coin, key, scene, tablet, traveller, watchtower } from "../ui/scene";
 import phoneAvif from "./img/hero-phone.avif";
 import phoneJpg from "./img/hero-phone.jpg";
 import phoneWebp from "./img/hero-phone.webp";
@@ -20,19 +21,37 @@ const contract = (id: string) => `https://stellar.expert/explorer/testnet/contra
 const figure = (src: string, alt: string, caption: string, width: number, height: number) =>
   `<figure class="shot"><a href="${demo}" aria-label="Open the testnet demo wallet"><img src="${src}" alt="${alt}" width="${width}" height="${height}" loading="lazy" /></a><figcaption>${caption}</figcaption></figure>`;
 
-/** A payment within the mandate reaches the chain. One over the limit stops at the owner's prover. */
+/** Three real demo amounts drawn to scale against the private limit. */
+const X0 = 20;
+const PER_XLM = 50;
+const WALL = X0 + 5 * PER_XLM;
+const bricks = Array.from({ length: 17 }, (_, r) => `M${WALL} ${20 + r * 12}h18M${WALL + (r % 2 ? 6 : 12)} ${20 + r * 12}v12`).join("");
+const sent = (y: number, xlm: number) =>
+  `<text x="${X0}" y="${y - 10}" font-weight="600">${xlm} XLM, sent</text><rect x="${X0}" y="${y}" width="${xlm * PER_XLM}" height="20" fill="#d4a537" stroke="#16140f" stroke-width="1.5"/>`;
 const limitDrawing = `<figure class="drawing">
-  <svg viewBox="0 0 320 220" role="img" aria-labelledby="draw-title">
-    <title id="draw-title">A 0.1 XLM payment passes the limit and reaches the chain. A 6 XLM request stops at the limit and is never sent.</title>
-    <rect x="8" y="106" width="304" height="8" rx="4" fill="#d4a537" stroke="#16140f" stroke-width="1.5" />
-    <path d="M84 196V34M72 46l12-14 12 14" stroke="#16140f" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-    <path d="M292 196v-62" stroke="#a8261b" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 9" fill="none" />
-    <path d="M278 122h28" stroke="#a8261b" stroke-width="4" stroke-linecap="round" />
-    <g fill="#16140f" font-size="14" font-weight="600"><text x="104" y="42">0.1 XLM, sent</text><text x="160" y="160" fill="#a8261b">6 XLM, refused</text></g>
-    <text x="200" y="99" fill="#16140f" font-size="12">5 XLM limit</text>
+  <svg viewBox="0 0 350 262" role="img" aria-labelledby="draw-title">
+    <title id="draw-title">Three amounts to scale against a 5 XLM limit. 0.1 and 0.2 XLM fit far inside it and were sent. 6 XLM would pass the limit and was refused.</title>
+    <path d="M${X0} 232h${6.4 * PER_XLM}" stroke="#16140f" stroke-width="1.5"/>
+    <g fill="#16140f" font-size="14">${sent(56, 0.1)}${sent(116, 0.2)}
+    <text x="${X0}" y="166" font-weight="600" fill="#a8261b">6 XLM, refused</text>
+    <rect x="${X0}" y="176" width="${6 * PER_XLM}" height="20" fill="none" stroke="#a8261b" stroke-width="2" stroke-dasharray="5 4"/>
+    <rect x="${WALL}" y="20" width="18" height="212" fill="#e2c471" stroke="#16140f" stroke-width="1.5"/><path d="${bricks}" stroke="#16140f" stroke-width=".8"/>
+    <text x="${WALL + 9}" y="252" text-anchor="middle">5 XLM limit</text><text x="${X0}" y="252">0</text></g>
   </svg>
-  <figcaption>From the testnet demo. The limit is private: the chain never sees the number.</figcaption>
+  <figcaption>Amounts from the testnet demo, to scale. The limit is private: the chain never sees the number.</figcaption>
 </figure>`;
+
+/** The four steps share one landscape, so the panels join into one road. */
+const PANEL = 300;
+const panel = (i: number, rest: Partial<Scene>) => scene({ seed: "rua-road", width: PANEL, height: 190, offset: i * PANEL, ...rest });
+const steps = [
+  panel(0, { prop: (g) => tablet(PANEL * 0.5, g(PANEL * 0.5) + 8, 1.15) }),
+  panel(1, { prop: (g) => traveller(PANEL * 0.42, g(PANEL * 0.42) + 12, 74) + coin(PANEL * 0.7, g(PANEL * 0.7) - 34, 15) }),
+  panel(2, { gate: "shut", gateAt: 0.5, prop: () => key(PANEL * 0.16, 62, 1.1) }),
+  panel(3, { gate: "open", gateAt: 0.5, walker: 0.8 }),
+];
+const control = (art: string, title: string, text: string) => `<li>${art}<h3>${title}</h3><p>${text}</p></li>`;
+const dunes = (seed: string, rest: Partial<Scene>) => scene({ seed, width: PANEL, height: 150, ...rest });
 
 const page = `
 <a class="skip" href="#content">Skip to content</a>
@@ -61,10 +80,10 @@ const page = `
   <section id="how" class="band">
     <h2>How a payment is decided</h2>
     <ol class="flow">
-      <li><h3>The owner writes a mandate</h3><p>Merchants, a limit per payment, a total budget and a time window. Only a commitment to them goes on chain.</p></li>
-      <li><h3>The agent asks to pay</h3><p>A merchant answers with an x402 price. The agent checks the site against its own list, then asks the owner's prover.</p></li>
-      <li><h3>The prover proves or refuses</h3><p>If the payment fits the private policy it returns a proof. If not, it answers "refused" and nothing is sent.</p></li>
-      <li><h3>The wallet verifies, then pays</h3><p>The contract checks the proof against its own record of spending. Each proof works for one payment.</p></li>
+      <li>${steps[0]}<h3>The owner writes a mandate</h3><p>Merchants, a limit per payment, a total budget and a time window. Only a commitment to them goes on chain.</p></li>
+      <li>${steps[1]}<h3>The agent asks to pay</h3><p>A merchant answers with an x402 price. The agent checks the site against its own list, then asks the owner's prover.</p></li>
+      <li>${steps[2]}<h3>The prover proves or refuses</h3><p>If the payment fits the private policy it returns a proof. If not, it answers "refused" and nothing is sent.</p></li>
+      <li>${steps[3]}<h3>The wallet verifies, then pays</h3><p>The contract checks the proof against its own record of spending. Each proof works for one payment.</p></li>
     </ol>
   </section>
 
@@ -83,12 +102,12 @@ const page = `
       ${figure(mandateShot, "Mandate detail: status, spent amount, agent address, owner, window and policy commitment", "Each mandate shows its agent, window, spending and status. The budget appears only after you load your own policy file.", 1140, 855)}
       ${figure(receiptShot, "Receipt details for one testnet payment: network, fee, transaction, ledger, mandate and reference", "Every payment has a receipt that is checked again against the ledger.", 1140, 855)}
     </div>
-    <dl class="doc">
-      <div><dt>Stop spending</dt><dd>Pause one mandate or the whole wallet. Revoke a mandate for good.</dd></div>
-      <div><dt>Change terms</dt><dd>Move the end time or replace the private policy. Old proofs stop working.</dd></div>
-      <div><dt>Keep custody</dt><dd>Withdraw at any time, hand ownership to a new address, or set a delayed recovery address.</dd></div>
-      <div><dt>Watch</dt><dd>Alerts for bursts, large payments, new merchants and prover refusals. They inform and never block.</dd></div>
-    </dl>
+    <ul class="controls">
+      ${control(dunes("stop", { gate: "shut", gateAt: 0.62, walker: 1 }), "Stop spending", "Pause one mandate or the whole wallet. Revoke a mandate for good.")}
+      ${control(dunes("terms", { prop: (g) => tablet(PANEL * 0.5, g(PANEL * 0.5) + 6) }), "Change terms", "Move the end time or replace the private policy. Old proofs stop working.")}
+      ${control(dunes("custody", { prop: (g) => bowl(PANEL * 0.48, g(PANEL * 0.48) + 6, 1.2) }), "Keep custody", "Withdraw at any time, hand ownership to a new address, or set a delayed recovery address.")}
+      ${control(dunes("watch", { prop: (g) => watchtower(PANEL * 0.48, g(PANEL * 0.48) + 6) }), "Watch", "Alerts for bursts, large payments, new merchants and prover refusals. They inform and never block.")}
+    </ul>
   </section>
 
   <section id="developers" class="split">
@@ -108,9 +127,11 @@ npm run agent -- fetch http://localhost:4021/fees</code></pre>
 
   <section id="privacy" class="band">
     <h2>What is private, and what is not</h2>
+    <div class="sides">
+      <div class="behind"><h3>Stays private</h3><ul><li>Approved merchants</li><li>Limit per payment</li><li>Budget</li><li>Task</li></ul><p>The agent never sees these either.</p></div>
+      <div class="front"><h3>Visible on chain</h3><ul><li>Merchant and amount of each payment</li><li>The mandate it used</li><li>That mandate's running total</li></ul></div>
+    </div>
     <dl class="doc">
-      <div><dt>Stays private</dt><dd>Approved merchants, the limit per payment, the budget and the task. The agent never sees them either.</dd></div>
-      <div><dt>Visible on chain</dt><dd>Each payment's merchant and amount, the mandate it used and that mandate's running total.</dd></div>
       <div><dt>Can be probed</dt><dd>An agent holding a prover token can learn a little by trying merchants and amounts. Rate limits and lockout slow this down.</dd></div>
       <div><dt>Trusted setup</dt><dd>Both circuit contributions came from the builder's own environments, so they are not independent.</dd></div>
       <div><dt>Review status</dt><dd>No external audit. This is hackathon code on testnet and must not hold real money.</dd></div>
@@ -125,6 +146,7 @@ npm run agent -- fetch http://localhost:4021/fees</code></pre>
       <div><dt>Wallet</dt><dd><a class="mono" href="${contract(DEMO_WALLET)}" rel="noreferrer">${DEMO_WALLET}</a></dd></div>
       <div><dt>Verifier</dt><dd><a class="mono" href="${contract(DEMO_VERIFIER)}" rel="noreferrer">${DEMO_VERIFIER}</a></dd></div>
     </dl>
+    ${scene({ seed: "end", width: 1200, height: 200, gate: "open", gateAt: 0.8, walker: 0.9, sky: false })}
   </section>
 </main>
 <footer>RUA on Stellar testnet. Apache License 2.0.</footer>`;

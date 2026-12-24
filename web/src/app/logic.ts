@@ -104,5 +104,11 @@ export function eventWindows(oldest: number, latest: number, size: number, margi
   return windows;
 }
 
+/** How much of a mandate's window has passed, 0 to 1. */
+export function windowPassed(m: MandateLike, now: number): number {
+  const length = Number(m.valid_until - m.valid_from);
+  return length > 0 ? Math.min(1, Math.max(0, (now - Number(m.valid_from)) / length)) : 1;
+}
+
 /** Bar length in percent of the largest value. */
 export const share = (value: bigint, max: bigint) => (max > 0n ? Number((value * 1000n) / max) / 10 : 0);

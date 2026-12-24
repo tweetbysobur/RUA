@@ -4,7 +4,8 @@ import type { Alert } from "../alerts";
 import { EXPLORER, type EventScan, type Mandate } from "../chain";
 import { badge, banner, empty, failure, skeleton } from "../ui/components";
 import { esc, formatXlm, when } from "../ui/format";
-import { type AgentSummary, agentsFrom, mandateState, share, totalBy } from "./logic";
+import { coin, scene, traveller } from "../ui/scene";
+import { type AgentSummary, agentsFrom, mandateState, share, totalBy, windowPassed } from "./logic";
 import { alerts, isOwner, nowSec, state, thresholds } from "./state";
 
 type Payment = EventScan["paid"][number];
@@ -31,7 +32,9 @@ export function mandateCard(m: Mandate, linked = true, level: 2 | 3 = 3): string
   const st = mandateState(m, nowSec());
   const name = `Mandate #${m.id}`;
   const heading = linked ? `<h${level} data-part="title"><a class="stretch" href="#/mandates/${m.id}">${name}</a></h${level}>` : `<h1 data-part="title" tabindex="-1">${name}</h1>`;
-  return `<article class="card ${linked ? "link" : "head"}" data-entity="mandate:${m.id}">
+  const art = scene({ seed: toHex(m.commitment), width: linked ? 360 : 640, height: linked ? 116 : 150, gate: st.live && !state.status?.paused ? "open" : "shut", walker: windowPassed(m, nowSec()) });
+  return `<article class="card art ${linked ? "link" : "head"}" data-entity="mandate:${m.id}">
+    ${art}
     <div class="card-head">${heading}${badge(st.tone, st.label)}</div>
     <div><div class="amount small" data-part="amount">${formatXlm(m.spent)}</div><div class="note">spent in ${plural(m.nonce, "payment")}</div></div>
     <dl class="doc"><div><dt>Agent</dt><dd>${mono(m.agent)}</dd></div>${linked ? `<div><dt>Ends</dt><dd>${when(m.valid_until)}</dd></div>` : ""}</dl>
@@ -43,7 +46,12 @@ function agentCard(a: AgentSummary, linked = true): string {
   const heading = linked
     ? `<h2 data-part="title" class="address"><a class="stretch mono" href="#/agents/${esc(a.address)}">${esc(a.address)}</a></h2>`
     : `<h1 data-part="title" class="address" tabindex="-1"><span class="sr-only">Agent </span>${mono(a.address)}</h1>`;
-  return `<article class="card ${linked ? "link" : "head"}" data-entity="agent:${esc(a.address)}">
+  // One traveller for each mandate the agent can use now.
+  const width = linked ? 360 : 640;
+  const people = (ground: (x: number) => number) =>
+    Array.from({ length: Math.min(a.live, 6) }, (_, i) => width * 0.3 + i * 34).map((x) => traveller(x, ground(x) + 10, 38)).join("");
+  return `<article class="card art ${linked ? "link" : "head"}" data-entity="agent:${esc(a.address)}">
+    ${scene({ seed: a.address, width, height: linked ? 116 : 150, prop: people })}
     ${heading}
     <div><div class="amount small" data-part="amount">${formatXlm(a.spent)}</div><div class="note">spent in ${plural(a.payments, "payment")}</div></div>
     <div>${badge(a.live ? "ok" : "plain", `${a.live} of ${plural(a.mandates.length, "mandate")} active`)}</div>
@@ -51,7 +59,7 @@ function agentCard(a: AgentSummary, linked = true): string {
 }
 
 export function paymentCard(tx: string, pay: Payment | undefined): string {
-  return `<div class="card head" data-entity="payment:${esc(tx)}">
+  return `<div class="card head ticket" data-entity="payment:${esc(tx)}">
     <h1 tabindex="-1" data-part="title">Receipt</h1>
     ${
       pay
@@ -68,11 +76,11 @@ export function paymentsTable(pays: Payment[], mandateColumn = true): string {
     return empty("No payments in the range RPC still keeps", "Run <code>scripts/start.sh</code> to have the agent buy from the demo merchant.");
   }
   return `<div class="card table-card"><table class="payments ${mandateColumn ? "" : "one-mandate"}" role="table"><thead role="rowgroup"><tr role="row">
-    <th role="columnheader" class="num">Amount</th><th role="columnheader">Time</th><th role="columnheader">Merchant</th>${mandateColumn ? `<th role="columnheader">Mandate</th>` : ""}<th role="columnheader">Status</th></tr></thead><tbody role="rowgroup">
+    <th role="columnheader">Amount</th><th role="columnheader">Time</th><th role="columnheader">Merchant</th>${mandateColumn ? `<th role="columnheader">Mandate</th>` : ""}<th role="columnheader">Status</th></tr></thead><tbody role="rowgroup">
   ${pays
     .map(
       (p) => `<tr role="row" data-entity="payment:${esc(p.tx)}">
-      <td role="cell" class="num" data-label="Amount"><strong data-part="amount">${formatXlm(p.amount)}</strong></td>
+      <td role="cell" data-label="Amount"><strong data-part="amount">${formatXlm(p.amount)}</strong></td>
       <td role="cell" data-label="Time">${when(p.at)}</td>
       <td role="cell" class="wide" data-label="Merchant">${mono(p.merchant)}</td>
       ${mandateColumn ? `<td role="cell" data-label="Mandate"><a href="#/mandates/${p.mandate}">#${p.mandate}</a></td>` : ""}
@@ -101,6 +109,7 @@ export function overviewView(): string {
   return `${title("Overview")}
   ${s.recovery_eta > 0n ? banner("stop", `A recovery to ${mono(s.recovery_new_owner ?? "")} can finish after ${when(s.recovery_eta)}. <a href="#/security">Review it</a>`) : ""}
   <div class="card balance">
+    ${scene({ seed: state.walletId, width: 480, height: 200, gate: s.paused ? "shut" : "open", gateAt: 0.62 })}
     <div><div class="note">Wallet balance</div><div class="amount">${formatXlm(s.balance)}</div></div>
     <div class="card-head">${s.paused ? badge("stop", "Agent payments paused by owner") : badge("ok", "Agent payments allowed")}
     ${isOwner() ? `<button id="toggle-pause" type="button" class="${s.paused ? "" : "ghost"}">${s.paused ? "Resume agent payments" : "Pause all agent payments"}</button>` : ""}</div>
@@ -137,6 +146,7 @@ export function agentView(address: string): string {
 export function mandatesView(): string {
   const action = isOwner() ? `<a class="btn" href="#/mandates/new">New mandate</a>` : "";
   return `${title("Mandates", action)}${permission()}
+  ${state.mandates.length ? `<p class="note">Each landscape is drawn from the mandate's policy commitment. The traveller nears the gate as time runs out. The gate is open only while the mandate is active and the wallet is not paused.</p>` : ""}
   ${
     state.mandates.length
       ? `<div class="grid">${[...state.mandates].reverse().map((m) => mandateCard(m, true, 2)).join("")}</div>`
@@ -220,6 +230,21 @@ export function activityView(): string {
   <div role="tabpanel" id="panel-changes" aria-labelledby="tab-changes" ${state.tab === "changes" ? "" : "hidden"}>${changes}</div>`;
 }
 
+/** One coin for each payment, oldest first. Its area is the amount. */
+function coins(paid: Payment[]): string {
+  const recent = paid.slice(-24);
+  const most = Number(recent.reduce((t, p) => (p.amount > t ? p.amount : t), 1n));
+  let x = 0;
+  const row = recent
+    .map((p) => {
+      const r = Math.max(5, 26 * Math.sqrt(Number(p.amount) / most));
+      x += r * 2 + 6;
+      return coin(x - r - 3, 56 - r, r);
+    })
+    .join("");
+  return `<figure class="coins"><svg viewBox="0 0 ${Math.ceil(x)} 58" width="${Math.ceil(x)}" height="58" aria-hidden="true">${row}</svg><figcaption class="note">One coin per payment, oldest first, sized by amount${paid.length > recent.length ? `. Last ${recent.length} of ${paid.length}` : ""}.</figcaption></figure>`;
+}
+
 export function analyticsView(): string {
   const paid = state.events?.paid ?? [];
   if (state.eventsError) return `${title("Spending")}${failure("Payments could not be read", state.eventsError, "retry")}`;
@@ -232,7 +257,7 @@ export function analyticsView(): string {
       .join("")}</ul>`;
   return `${title("Spending")}
   <p class="note">${rangeNote()} These are not lifetime totals.</p>
-  <div class="card"><div class="note">Paid in this range</div><div class="amount">${formatXlm(paid.reduce((t, p) => t + p.amount, 0n))}</div></div>
+  <div class="card total"><div><div class="note">Paid in this range</div><div class="amount">${formatXlm(paid.reduce((t, p) => t + p.amount, 0n))}</div></div>${coins(paid)}</div>
   <div class="grid wide">
     <div class="card"><h2>By merchant</h2>${bars(totalBy(paid, (p) => p.merchant).map((b) => ({ ...b, label: mono(b.key) })))}</div>
     <div class="card"><h2>By mandate</h2>${bars(totalBy(paid, (p) => String(p.mandate)).map((b) => ({ ...b, label: `<a href="#/mandates/${esc(b.key)}">Mandate #${esc(b.key)}</a>` })))}</div>

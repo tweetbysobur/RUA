@@ -102,6 +102,8 @@ The prover holds the policies and the proving key. Agents reach it with a token,
 
 ## The dashboard
 
+Live at [rua.abdulsobur.xyz](https://rua.abdulsobur.xyz), reading Stellar testnet.
+
 `web/` reads everything from the chain. Open a wallet by its contract ID to see its balance, mandates, payments and changes, check any payment's receipt against the ledger, and see alerts: bursts of payments, payments above an amount you set, a first payment to a new merchant, a mandate spending its budget faster than its time runs (once you load its policy file), recovery started, and prover refusals and lockouts. Alerts only inform. They never stop a payment, which is the contract's job.
 
 Connect the owner account in a Stellar wallet (Freighter, xBull, Lobstr and others through Stellar Wallets Kit) to create and manage mandates, pause, withdraw, and change ownership or recovery. Every action shows a review step, then the wallet prompt, and says done only after the ledger confirms it. The budget behind a mandate stays private: the owner can load their own policy file to see it, and the file never leaves the browser.
