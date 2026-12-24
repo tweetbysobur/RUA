@@ -146,6 +146,8 @@ for (const [width, height] of [[1440, 900], [1280, 720], [820, 1180], [375, 812]
     }),
   );
   await page.addStyleTag({ content: ".hero-text h1, .hero-text p { color: transparent !important }" });
+  // Wait for the repaint, or the first picture can still hold the letters.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   let darkest = 1;
   for (const clip of boxes) {
     const png = (await page.screenshot({ clip })).toString("base64");

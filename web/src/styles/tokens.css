@@ -8,7 +8,7 @@
   --ink: #16140f;
   --gold: #d4a537; /* fills only, always with ink on it */
   --gold-hover: #c29529;
-  --gold-wall: #b5841a; /* the hero wall only: deep enough for large white text */
+  --gold-wall: #b5841a; /* the hero wall and the logo tile: deep enough for large white shapes */
   --gold-dark: #7a5a0a; /* gold as text, links and focus on light */
   --gold-pale: #fbf3dc;
   --red: #a8261b; /* refusals and errors */

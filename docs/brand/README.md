@@ -47,7 +47,7 @@ Rules:
 | red on canvas | 6.80 | 4.5 | Errors |
 | red on red-pale | 6.18 | 4.5 | Danger hover |
 | white on ink | 18.40 | 4.5 | Toast, tooltip, dark button |
-| white on gold-wall | 3.34 | 3 | Large words on the hero wall, nowhere else |
+| white on gold-wall | 3.34 | 3 | Large words on the hero wall, and the logo |
 | line-strong on white | 3.99 | 3 | Control borders |
 | line-strong on canvas | 3.82 | 3 | Control borders |
 
@@ -63,7 +63,7 @@ Gold on white is about 2.3 to 1. The gold button therefore has a dark gold edge.
 - Figures are tabular everywhere.
 - Lucide icons at 1.75 stroke, 16, 20 or 24px. Icons are never placed in decorative tiles.
 
-The mark is a bowl under a straight bar: funds under a limit. It was drawn for this project (`web/src/ui/brand.ts`, `web/public/favicon.svg`). If there is an official logo file, it should replace it.
+The mark is a white bowl under a straight white bar on the wall gold: funds under a limit. It was drawn for this project (`web/src/ui/brand.ts`, `web/public/favicon.svg`). If there is an official logo file, it should replace it.
 
 ## Layout
 
