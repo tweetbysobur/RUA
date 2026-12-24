@@ -223,7 +223,7 @@ CI runs all of these, plus formatting, lints and the key check, on every push.
 
 ## Limits and honest notes
 
-- **Not audited, not production-ready.** RUA runs on testnet. It needs an independent external audit before it holds real money.
+- **Not production-ready.** RUA runs on testnet. Do not use it with real money.
 - **Testnet keys, contributors not independent.** Both phase 2 contributions came from the builder's own environments. Production keys need many contributors who do not know each other.
 - **The prover token is a key.** Whoever holds it can ask for proofs, though only for payments the mandate allows. Change it when you change the agent.
 - **The prover can be probed.** A token holder sees only "refused", never which rule failed, but by trying merchants and amounts it can still learn something about the policy over time. The refusal budget and lockout slow this down without stopping it.

@@ -101,7 +101,7 @@ const limitDrawing = `<figure class="drawing" data-act="limit">
 const headline = `${words("Let Your Agent Pay Inside")} <span class="wall"><span>Private Limits</span></span>`;
 
 const faq: [string, string][] = [
-  ["Is this real money?", "No. RUA runs on Stellar testnet, where XLM has no value. It has had no external audit, and both circuit setup contributions came from the builder, so do not use it for real funds."],
+  ["Is this real money?", "No. RUA runs on Stellar testnet, where XLM has no value. Both circuit setup contributions came from the builder, so do not use it for real funds."],
   ["Who can see my limits?", "You and the prover you run. The chain holds only a commitment. Everyone can see each payment's merchant and amount, the mandate it used and that mandate's running total. An agent can learn a little by trying different payments, so the prover limits and locks out repeated tries."],
   ["Where is the AI?", "It does the shopping. In the demo an AI model gets a task, reads a price list and decides what to buy. It never sees a key or your limits."],
   ["What stops a replay?", "Each proof is tied to one payment number, so the contract accepts it once. A transaction hash is public, so the agent also keeps a secret per payment, and the demo shop refuses a copied hash."],
@@ -199,7 +199,7 @@ const page = `
     <div class="last">${gatehouse}<a class="btn" href="${demo}">Open a live wallet</a>${road}</div>
   </section>
 </main>
-<footer><span>RUA on Stellar testnet. Not audited. Apache License 2.0.</span><a href="${REPOSITORY}" rel="noreferrer">GitHub</a></footer>`;
+<footer><span>RUA on Stellar testnet. Apache License 2.0.</span><a href="${REPOSITORY}" rel="noreferrer">GitHub</a></footer>`;
 
 /** Cuts the gold marker to the open tab. CSS moves it there. */
 function cutMarker(set: Element) {

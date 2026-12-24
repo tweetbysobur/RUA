@@ -102,4 +102,4 @@ False positives are expected for bursts during demos. The owner can dismiss an a
 | T16 | Owner key theft | Hardware or browser wallet, alerts | Total loss of wallet funds. Testnet only |
 | T17 | The AI model is tricked or misbehaves | It can only name an item to buy. The agent's list, the prover and the contract decide, and one item is paid for once per task | It can waste money inside the mandate |
 
-RUA runs on testnet. Before it holds real money it needs an independent audit, an independent key ceremony and shared custody of the owner key.
+RUA runs on testnet and is not for real money. The key ceremony was not independent, and a single key controls the wallet.
