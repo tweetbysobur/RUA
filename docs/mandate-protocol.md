@@ -1,10 +1,8 @@
 # Mandate protocol
 
-> Design for RUA v2, written in Phase 1 (21 December 2026) and since built on the v2 branch, except delegation, which was deferred. Where this page and the code differ, the code and the main README are right. Decisions taken while building: the daily cap was dropped for per-mandate budgets, the testnet recovery delay is at least 10 minutes, and mandates are created with the CLI or the dashboard.
+## Mandate protocol specification
 
-## 5. Mandate protocol specification
-
-### 5.1 Data model and privacy classes
+### Data model and privacy classes
 
 Classes: PUB = public contract state, PRIV = owner and prover only, COM = inside the Poseidon commitment, DER = derived from chain state, RCPT = appears in receipts.
 
@@ -14,7 +12,7 @@ Classes: PUB = public contract state, PRIV = owner and prover only, COM = inside
 | owner | Address | PUB | wallet instance | Wallet-level, not per mandate |
 | agent | Address | PUB | mandate record | Fixed for the mandate's life. To change agent, revoke and create a new mandate |
 | task_id_hash | 31 bytes | COM, PRIV | policy file | sha256 of "RUA2/task" + task label, first 31 bytes. Never on chain in clear |
-| approved_merchants | up to 8 ids | COM, PRIV | policy file | sha256(strkey) first 31 bytes, same as today |
+| approved_merchants | up to 8 ids | COM, PRIV | policy file | sha256(strkey) first 31 bytes |
 | per_payment_limit | u64 stroops | COM, PRIV | policy file | |
 | budget | u64 stroops | COM, PRIV | policy file | Cumulative ceiling, not escrow |
 | salt | 248 bits | COM, PRIV | policy file | Fresh per mandate |
@@ -31,7 +29,7 @@ Trade-offs
 - spent is public because the contract must hold it. Anyone can already sum the transfers. Budget stays private, so "how close the agent is to its limit" stays private.
 - The agent address is public because the contract must check its signature.
 
-### 5.2 Lifecycle
+### Lifecycle
 
 ```mermaid
 stateDiagram-v2
@@ -53,7 +51,7 @@ stateDiagram-v2
 
 Stored statuses are Active, Paused, Revoked and Completed. Scheduled and Expired are derived from ledger time. Revoked and Completed are terminal and have the same effect, the label only records why. Expired is terminal unless the owner extends valid_until while the mandate is not Revoked or Completed (set_mandate_window). The global wallet pause blocks every mandate without changing their statuses.
 
-### 5.3 Contract interface (wallet v2)
+### Contract interface (wallet v2)
 
 Owner calls (owner.require_auth)
 - create_mandate(agent, commitment, valid_from, valid_until) -> u32
@@ -92,11 +90,14 @@ Events
 | mandate_status | "mandate_status", id | status |
 | mandate_window | "mandate_window", id | valid_until |
 | mandate_policy | "mandate_policy", id | commitment |
-| paused, withdraw | as today | as today |
-| owner_proposed, owner_changed | "owner", new owner | |
-| recovery_set, recovery_started, recovery_cancelled | "recovery" | new owner, eta |
+| paused | "paused" | paused |
+| withdraw | "withdraw", to | amount |
+| owner_proposed, owner_changed | "owner_proposed", "owner_changed" | new owner |
+| recovery_set | "recovery_set" | recovery address, delay |
+| recovery_started | "recovery_started" | new owner, eta |
+| recovery_cancelled | "recovery_cancelled" | new owner |
 
-### 5.4 Invariants
+### Invariants
 
 - INV-1 No transfer in pay unless verify returned true for inputs built from the mandate's current state.
 - INV-2 For every mandate, spent never exceeds the committed budget (circuit C8 uses contract spent).
@@ -107,7 +108,7 @@ Events
 - INV-7 Ownership moves only by accept_owner or by finish_recovery after the delay.
 - INV-8 pay is one atomic invocation.
 
-### 5.5 Budget, races and funds
+### Budget, races and funds
 
 - Budget is a ceiling, not escrow. All mandates draw from the same wallet balance. If the balance runs out, transfer fails and the whole pay reverts.
 - Two payments racing on one mandate use the same nonce, so only one lands. The other fails with ProofRejected and moves nothing.

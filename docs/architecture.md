@@ -1,10 +1,6 @@
 # System architecture
 
-> Design for RUA v2, written in Phase 1 (21 December 2026) and since built on the v2 branch, except delegation, which was deferred. Where this page and the code differ, the code and the main README are right. Decisions taken while building: the daily cap was dropped for per-mandate budgets, the testnet recovery delay is at least 10 minutes, and mandates are created with the CLI or the dashboard.
-
-## 4. System architecture
-
-### 4.1 Context and components
+### Context and components
 
 ```mermaid
 flowchart LR
@@ -44,7 +40,7 @@ flowchart LR
   A --> AS
 ```
 
-### 4.2 Payment sequence
+### Payment sequence
 
 ```mermaid
 sequenceDiagram
@@ -70,7 +66,7 @@ sequenceDiagram
   M-->>A: 200 + PAYMENT-RESPONSE (receipt)
 ```
 
-### 4.3 Trust boundaries
+### Trust boundaries
 
 ```mermaid
 flowchart TB
@@ -101,6 +97,6 @@ Rules that hold across zones
 - The agent never receives policy contents, the proving key, the owner key or the admin token.
 - The merchant receives the secret k only for its own challenge, and only after payment.
 
-### 4.4 Deployment topology
+### Deployment topology
 
 Testnet only. The owner's machine runs the prover and dashboard (Vite dev server). The demo runs agent and merchants on the same machine, so the separation between owner and agent is by process and file, not by host. That is stated in the README. Contracts are deployed once per fresh start and reused on later runs.

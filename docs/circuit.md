@@ -1,10 +1,8 @@
 # ZK circuit v2
 
-> Design for RUA v2, written in Phase 1 (21 December 2026) and since built on the v2 branch, except delegation, which was deferred. Where this page and the code differ, the code and the main README are right. Decisions taken while building: the daily cap was dropped for per-mandate budgets, the testnet recovery delay is at least 10 minutes, and mandates are created with the CLI or the dashboard.
+## ZK circuit specification (v2)
 
-## 6. ZK circuit specification (v2)
-
-### 6.1 Inputs
+### Inputs
 
 In this document, a + b between byte strings means a followed by b.
 
@@ -23,14 +21,14 @@ network_id is the ledger's network id, sha256 of the network passphrase. The pro
 
 Private inputs: merchants[8], per_payment_limit, budget, task_hash, salt.
 
-### 6.2 Commitment
+### Commitment
 
-Poseidon sponge on BN254, same parameters as today (width 3, rate 2, alpha 5, 8 full and 57 partial rounds, arkworks Grain LFSR constants). Absorb, in order:
+Poseidon sponge on BN254, parameters (width 3, rate 2, alpha 5, 8 full and 57 partial rounds, arkworks Grain LFSR constants). Absorb, in order:
 [TAG2 = 0x52554132 ("RUA2"), m0 .. m7, per_payment_limit, budget, task_hash, salt], then squeeze one element.
 
 The new tag keeps v1 and v2 commitments apart. Empty merchant slots are zero. Policy files store all values as decimal or hex strings and are parsed into field elements in one function shared by the CLI and the prover.
 
-### 6.3 Public and private data boundary
+### Public and private data boundary
 
 ```mermaid
 flowchart LR
@@ -56,7 +54,7 @@ flowchart LR
   Public --> V
 ```
 
-### 6.4 Constraints
+### Constraints
 
 - C1 Poseidon(private fields) == commitment.
 - C2 merchant_id != 0.
@@ -71,7 +69,7 @@ Why the range checks are sound: every term is below 2^64, so a negative differen
 
 Expiry, status and agent identity are not in the circuit. The contract checks them directly before verifying (decision D-6). The agent is bound through the mandate record, which cannot change its agent.
 
-### 6.5 Binding and invalidation
+### Binding and invalidation
 
 | Change | Why old proofs fail |
 | --- | --- |
@@ -81,20 +79,19 @@ Expiry, status and agent identity are not in the circuit. The contract checks th
 | Revoked, completed, paused, expired | contract stops before verify |
 | Same policy file reused on another wallet | context differs, and a fresh salt per mandate keeps commitments unlinkable |
 
-### 6.6 Host and circuit consistency
+### Host and circuit consistency
 
 - merchant_id, context and task_hash are computed by one Rust module used by zkpay and the prover, and by the contract in Soroban. Tests compare the contract's context() and merchant_id() views with zkpay output for fixed vectors.
-- Point and scalar encodings stay as today (G1 64 bytes, G2 128 bytes, big-endian scalars).
+- Point and scalar encodings (G1 64 bytes, G2 128 bytes, big-endian scalars).
 
-### 6.7 Size and trusted setup
+### Size and trusted setup
 
-- The current circuit has 7,860 constraints, mostly from the generic comparisons. v2 replaces them with 64-bit decompositions and adds one Poseidon round of absorption. Estimate: well under 8,192, possibly under 4,096. This is an estimate and must be measured in task T3.
-- If it fits, keys come from the same Hermez powersOfTau28_hez_final_13.ptau. If not, use powersOfTau28_hez_final_14.ptau from the same Hermez ceremony, checking its BLAKE2b against the snarkjs README before use. ceremony.rs already accepts a larger file.
-- The current keys cannot be reused. A new circuit means a new proving and verifying key, so phase 2 restarts with zkpay ceremony init.
-- Contributor set stays the same: one GitHub Actions run and the build workspace. Both are on the builder's side. Anyone who learned both secrets could forge proofs for this circuit. The README, dashboard footer and demo output will say: "Testnet keys. Phase 2 contributions came from the builder's own environments and are not independent."
-- No production keys are made in this delivery.
+- The circuit has 2,474 constraints. Comparisons use 64-bit decompositions.
+- Keys come from the public Hermez `powersOfTau28_hez_final_13.ptau`, with its BLAKE2b checked against the hash published by snarkjs.
+- Phase 2 has two contributions: one GitHub Actions run and the build workspace. Both are on the builder's side, so they are not independent. Anyone who learned both secrets could forge proofs for this circuit. These are testnet keys.
+- A changed circuit needs new keys, so phase 2 restarts with `zkpay ceremony init`.
 
-### 6.8 Negative test vectors
+### Negative test vectors
 
 | Vector | Expected |
 | --- | --- |

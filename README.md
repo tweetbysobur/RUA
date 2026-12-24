@@ -150,9 +150,7 @@ In the demo the shop refused the copied hash of payment #0, the owner's prover r
 
 The owner and agent keys of this deployment were not kept after the workflow run. It is a record to read and verify. Nobody can make new payments from it or manage it.
 
-The checks, their evidence and what is still open are in [`docs/acceptance/`](docs/acceptance/verification-matrix.md).
-
-The first v2 wallet (`CCGXKUP4...RG56Z`, Dec 21) is retired. Its review found that one payment charged the agent about 15 XLM of storage rent, which this deployment fixes.
+What each check covers is in [`docs/testing.md`](docs/testing.md). To run your own wallet, see [`docs/operations.md`](docs/operations.md).
 
 ## Layout
 
@@ -165,7 +163,7 @@ The first v2 wallet (`CCGXKUP4...RG56Z`, Dec 21) is retired. Its review found th
 | `agent/` | TypeScript agent that pays x402 402s through the wallet, the owner's policy prover, a demo merchant that sells live testnet data, and receipts |
 | `web/` | Owner dashboard |
 | `scripts/` | `start.sh` (the one command), `deploy.sh`, `demo.sh`, `extend-ttl.sh` (owner keeps the contracts live), and guard tests for `start.sh` |
-| `docs/` | Design docs: product, architecture, mandate protocol, circuit, receipts, security, dashboard |
+| `docs/` | [Docs](docs/README.md): product, architecture, mandate protocol, circuit, receipts, security, dashboard, testing, operations |
 
 `start.sh` writes `agent/.env` and `agent/agent-policy.json` for the agent, and `agent/owner.env`, `prover.json` and `mandates/` for the owner, all git-ignored and readable only by you. The agent's files hold no policy, only the prover's address, its token and the sites it is willing to pay.
 
@@ -185,7 +183,7 @@ npm run agent -- status                           # balance and mandates
 cargo test --release --locked --manifest-path zk/Cargo.toml         # circuit and key ceremony
 cargo test --release --locked --manifest-path contracts/Cargo.toml  # wallet and verifier with real proofs, no mocks in the proof path
 (cd agent && npm test)                                               # x402 messages, merchant, receipts, prover, agent list
-(cd web && npm test)                                                 # alerts
+(cd web && npm test)                                                 # routes, alerts, loading rules
 scripts/test-start.sh                                                # start.sh refuses anything but testnet, reuses, cleans up
 ```
 
@@ -193,7 +191,7 @@ CI runs all of these, plus formatting, lints and the key check, on every push.
 
 ## Limits and honest notes
 
-- **Not audited, not production-ready.** This is hackathon code on testnet. It has had no independent external audit and needs one before it holds real money.
+- **Not audited, not production-ready.** RUA runs on testnet. It needs an independent external audit before it holds real money.
 - **Testnet keys, contributors not independent.** Both phase 2 contributions came from the builder's own environments. Production keys need many contributors who do not know each other.
 - **The prover token is a key.** Whoever holds it can ask for proofs, though only for payments the mandate allows. Change it when you change the agent.
 - **The prover can be probed.** A token holder sees only "refused", never which rule failed, but by trying merchants and amounts it can still learn something about the policy over time. The refusal budget and lockout slow this down without stopping it.

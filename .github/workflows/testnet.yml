@@ -1,5 +1,5 @@
 # Deploys a fresh RUA wallet to Stellar testnet and runs the agent demo,
-# using the same scripts/start.sh a judge would run on a fresh clone.
+# using the same scripts/start.sh anyone would run on a fresh clone.
 # Contract IDs and transaction hashes land in the job summary.
 name: testnet demo
 on:

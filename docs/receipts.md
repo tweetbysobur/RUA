@@ -1,14 +1,12 @@
 # Payment challenge and receipts
 
-> Design for RUA v2, written in Phase 1 (21 December 2026) and since built on the v2 branch, except delegation, which was deferred. Where this page and the code differ, the code and the main README are right. Decisions taken while building: the daily cap was dropped for per-mandate budgets, the testnet recovery delay is at least 10 minutes, and mandates are created with the CLI or the dashboard.
+## Payment challenge and receipt specification
 
-## 7. Payment challenge and receipt specification
-
-### 7.1 Why a plain reference is not enough
+### Why a plain reference is not enough
 
 A reference written on chain is public. If the merchant only matched "reference in event equals challenge I issued", an observer could copy both the hash and the reference. So the reference is a hash lock: the agent picks a secret k and puts ref = sha256(c + k) on chain. Only the payer knows k. The merchant redeems only for a presenter who reveals k.
 
-### 7.2 Messages
+### Messages
 
 402 PAYMENT-REQUIRED, accepts[0] for scheme rua-zk (x402 v2 shape kept)
 
@@ -41,7 +39,7 @@ PAYMENT-SIGNATURE payload
 
 PAYMENT-RESPONSE: SettleResponse with success, transaction, network, payer (wallet), plus extra.receipt (see the receipt schema above).
 
-### 7.3 Merchant challenge store
+### Merchant challenge store
 
 One JSON file per merchant (data/merchant-PORT.json), written with write to temp file and rename, so a crash never leaves a half record.
 
@@ -64,7 +62,7 @@ Redemption algorithm, all steps must pass
 
 Retries: if the same (challenge, tx, k) comes back after redemption, the merchant serves again. Only the payer knows k, so this is idempotent for the payer and closed to everyone else. Any other combination gets 402 "payment already used".
 
-### 7.4 Receipt schema (RUA receipt v1)
+### Receipt schema (RUA receipt v1)
 
 | Field | Required | Authenticated by |
 | --- | --- | --- |
@@ -82,11 +80,10 @@ Retries: if the same (challenge, tx, k) comes back after redemption, the merchan
 
 Never included: merchant list, limits, budget, task label, prover data.
 
-Receipts can be checked through public RPC while it still keeps the transaction (about 7 days on testnet, to be confirmed). After that, checking needs an archive source such as Horizon history. The dashboard will say which source it used.
+Receipts can be checked through public RPC while it still keeps the transaction (about 7 days on testnet). After that, checking needs an archive source such as Horizon history.
 
 verifyReceipt(receipt, rpc, trust) re-reads the transaction and checks every required field against the ledger, the trusted wallet hashes and verifiers, and the network. It returns a list of checks with pass or fail, so the dashboard can show each one. A receipt is "verified" only if every required check passes.
 
-### 7.5 H-1 fix and regression test
+### How it is tested
 
-- Fix: hash-locked reference in pay and paid, merchant challenge store with exact-term matching, wasm hash and verifier trust list, persistent redemption.
-- Regression test M-01 (agent/test/merchant.test.ts): an observer presents a real paid transaction's hash and the public reference, without k. On the current code the equivalent request is served, so the test fails. After the fix it gets 402 and the payer with k is served. The ledger reads in this test come from a recorded fixture of a real testnet transaction plus a stub RPC, because the test is about the merchant's decision, not proof validity. The proof path is covered separately by contract tests with real proofs.
+Test M-01 (`agent/test/merchant.test.ts`): an observer presents a real paid transaction's hash and the public reference, without k, and gets 402. The payer, who knows k, is served. The proof path is covered separately by contract tests with real proofs.

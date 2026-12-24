@@ -24,8 +24,7 @@ test("the payer who knows the secret is served, with a receipt", async () => {
   assert.equal(store.get(p.record.challenge)?.status, "redeemed");
 });
 
-// H-1 regression. Before the fix the merchant served anyone who presented a
-// paid transaction hash. Now the hash alone buys nothing.
+// A transaction hash is public, so the hash alone must buy nothing.
 test("a copied transaction hash cannot redeem someone else's payment", async () => {
   const { store } = newStore();
   const ledger = new FakeLedger();

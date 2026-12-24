@@ -1,10 +1,8 @@
 # Security design, risk alerts and threat model
 
-> Design for RUA v2, written in Phase 1 (21 December 2026) and since built on the v2 branch, except delegation, which was deferred. Where this page and the code differ, the code and the main README are right. Decisions taken while building: the daily cap was dropped for per-mandate budgets, the testnet recovery delay is at least 10 minutes, and mandates are created with the CLI or the dashboard.
+## Security design
 
-## 8. Security designs for M-2, M-3 and M-4
-
-### 8.1 M-2: malicious 402 requests (agent side)
+### Malicious 402 requests (agent side)
 
 agent/agent-policy.json, not secret, example committed, real file git-ignored
 
@@ -26,7 +24,7 @@ Rules, all must pass before a proof is requested
 
 Residual: a compromised agent host can edit its own file. The mandate on chain still caps the damage.
 
-### 8.2 M-3: prover as an oracle
+### Prover as an oracle
 
 prover.json (owner only, mode 600, git-ignored)
 
@@ -50,13 +48,11 @@ prover.json (owner only, mode 600, git-ignored)
 - Owner diagnostics: a local log file (mode 600) with the failed rule, and GET /admin/events on 127.0.0.1 behind the admin token for the dashboard's owner-only alert panel. The admin token is entered by the owner and kept in memory only.
 - Residual: an agent within its refusal budget can still learn a little per hour (for example, whether one candidate merchant is approved). Stated in the README.
 
-### 8.3 M-4: owner rotation and recovery
-
-The current contract cannot be upgraded, so this ships in wallet v2.
+### Owner rotation and recovery
 
 - Rotation: propose_owner by the owner, then accept_owner by the new owner. Both signatures are needed, so a typo cannot lock the wallet.
 - Recovery: an optional recovery address and delay, set by the owner. start_recovery(new_owner) by the recovery address pauses the wallet and starts the delay. The owner can cancel at any time during the delay. After the delay, finish_recovery by the recovery address makes new_owner the owner.
-- Minimum delay: 10 minutes on this testnet build, so tests and the demo can show it. Production would use days. Stated in docs (decision D-10).
+- Minimum delay: 10 minutes on this testnet build, so tests and the demo can show it. Production would use days. See decision D-10.
 - The recovery address cannot pay, withdraw or change mandates.
 
 | Scenario | Outcome |
@@ -67,7 +63,7 @@ The current contract cannot be upgraded, so this ships in wallet v2.
 | Both lost | Funds stay locked. Agents can still spend inside active mandates until they expire |
 
 
-## 9. Risk monitoring specification
+## Risk monitoring specification
 
 Alerts inform the owner. They never change a mandate or block a payment by themselves. Wording states what happened, never calls a payment fraud.
 
@@ -84,18 +80,18 @@ Alerts inform the owner. They never change a mandate or block a payment by thems
 False positives are expected for bursts during demos. The owner can dismiss an alert, and dismissals are stored locally. Thresholds live in the browser, are not security settings, and never leave the device.
 
 
-## 12. Threat model and residual risks
+## Threat model and residual risks
 
-| ID | Threat | Mitigation in this plan | Residual |
+| ID | Threat | Mitigation | Residual |
 | --- | --- | --- | --- |
-| T1 | Copied tx hash steals a paid resource (H-1) | Hash-locked reference, persistent challenges | None known for this flow |
+| T1 | Copied tx hash steals a paid resource | Hash-locked reference, persistent challenges | None known for this flow |
 | T2 | Fake contract emits paid | Trusted wasm hash and verifier list | Merchant must keep the list current |
-| T3 | Any URL drains budget (M-2) | Origin and payTo allowlist, ceiling | Compromised agent host can edit its file, mandate still caps |
-| T4 | Prover probing (M-3) | Per-token scope, refusal budget, lockout, alerts | Slow leakage inside the budget |
-| T5 | Lost owner key (M-4) | Time-locked recovery | Both keys lost means locked funds |
+| T3 | Any URL drains budget | Origin and payTo allowlist, ceiling | Compromised agent host can edit its file, mandate still caps |
+| T4 | Prover probing | Per-token scope, refusal budget, lockout, alerts | Slow leakage inside the budget |
+| T5 | Lost owner key | Time-locked recovery | Both keys lost means locked funds |
 | T6 | Proof reuse across wallet, mandate or network | context public input | None known |
 | T7 | Race overspend | Per-mandate nonce | None known |
-| T8 | Proof forgery | Phase-2 secret destroyed by each contributor | Contributors not independent (M-1). Testnet only |
+| T8 | Proof forgery | Phase-2 secret destroyed by each contributor | Contributors not independent. Testnet only |
 | T9 | Double payment on uncertain submit | Reference uniqueness on chain, pending record, reference_used check before retry | None known while the record survives |
 | T10 | Lying RPC to prover | Contract rebuilds inputs | Denial only |
 | T11 | Lying RPC to merchant | Merchant chooses its RPC | Merchant trusts its RPC |
@@ -105,4 +101,4 @@ False positives are expected for bursts during demos. The owner can dismiss an a
 | T15 | Workflow input injection | Inputs passed through env | Only writers can dispatch |
 | T16 | Owner key theft | Hardware or browser wallet, alerts | Total loss of wallet funds. Testnet only |
 
-Not ready for real money: no independent audit, no independent ceremony, owner key is a single point of custody.
+RUA runs on testnet. Before it holds real money it needs an independent audit, an independent key ceremony and shared custody of the owner key.
