@@ -31,7 +31,18 @@ The demo, on localhost against testnet:
 5. A merchant the agent knows but the mandate does not approve. Refused, nothing sent.
 6. A website that is not on the agent's own list. The agent refuses before asking for a proof.
 
-At the end it prints the contract IDs, the mandate, the log folder and the dashboard command:
+### With an AI model doing the shopping
+
+```bash
+cp agent/ai.env.example agent/ai.env   # add your model's address, name and API key
+scripts/start.sh --ai
+```
+
+The model gets a task that needs three items from the shop. It reads the price list, decides what to buy and pays through the wallet. The demo mandate covers the first two. The 6 XLM report is over the private limit, so the owner's prover refuses, nothing is sent, and the model answers with what it has. Any service with OpenAI-style chat completions and tool calls works. To give it your own task while the prover and shop are running: `cd agent && npm run ai -- "your task"`.
+
+The model only chooses what to buy. It never sees a key, a proof or the policy, and nothing it says can raise a limit: the prover and the contract decide. It is the only part of RUA that uses an AI model.
+
+At the end, `start.sh` prints the contract IDs, the mandate, the log folder and the dashboard command:
 
 ```bash
 cd web && npm install && VITE_WALLET_ID=<wallet> npm run dev
@@ -160,7 +171,7 @@ What each check covers is in [`docs/testing.md`](docs/testing.md). To run your o
 | `keys/` | Proving key, verification key and the ceremony record |
 | `contracts/verifier` | Soroban Groth16 verifier. Verification key is fixed at deploy time |
 | `contracts/wallet` | Soroban RUA wallet: mandates, `pay`, pause, withdraw, ownership and recovery |
-| `agent/` | TypeScript agent that pays x402 402s through the wallet, the owner's policy prover, a demo merchant that sells live testnet data, and receipts |
+| `agent/` | TypeScript agent that pays x402 402s through the wallet, an AI model that shops with it, the owner's policy prover, a demo merchant that sells live testnet data, and receipts |
 | `web/` | Owner dashboard |
 | `scripts/` | `start.sh` (the one command), `deploy.sh`, `demo.sh`, `extend-ttl.sh` (owner keeps the contracts live), and guard tests for `start.sh` |
 | `docs/` | [Docs](docs/README.md): product, architecture, mandate protocol, circuit, receipts, security, dashboard, testing, operations |
@@ -175,6 +186,7 @@ npm run prover                                    # owner's policy prover on 127
 npm run merchant                                  # demo merchant on :4021
 npm run agent -- fetch http://localhost:4021/fees # pay and fetch
 npm run agent -- status                           # balance and mandates
+npm run ai -- "your task"                         # an AI model shops for a task
 ```
 
 ### Tests
@@ -182,7 +194,7 @@ npm run agent -- status                           # balance and mandates
 ```bash
 cargo test --release --locked --manifest-path zk/Cargo.toml         # circuit and key ceremony
 cargo test --release --locked --manifest-path contracts/Cargo.toml  # wallet and verifier with real proofs, no mocks in the proof path
-(cd agent && npm test)                                               # x402 messages, merchant, receipts, prover, agent list
+(cd agent && npm test)                                               # x402 messages, merchant, receipts, prover, agent list, AI agent
 (cd web && npm test)                                                 # routes, alerts, loading rules
 scripts/test-start.sh                                                # start.sh refuses anything but testnet, reuses, cleans up
 ```

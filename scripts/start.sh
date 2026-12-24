@@ -2,6 +2,7 @@
 # One command for the whole RUA testnet demo.
 #   scripts/start.sh            deploy once (or reuse), then run the demo
 #   scripts/start.sh --fresh    deploy a new wallet even if one exists
+#   scripts/start.sh --ai       let an AI model do the shopping (needs agent/ai.env)
 #   scripts/start.sh --no-demo  start the prover and merchants and keep them running
 # It never touches anything but Stellar testnet, never installs tools, and
 # Ctrl+C stops only what this run started.
@@ -15,10 +16,13 @@ for arg in "$@"; do
   case "$arg" in
     --fresh) FRESH=1 ;;
     --no-demo) DEMO=0 ;;
-    -h | --help) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) die "unknown option $arg (use --fresh or --no-demo)" ;;
+    --ai) DEMO=ai ;;
+    -h | --help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) die "unknown option $arg (use --fresh, --ai or --no-demo)" ;;
   esac
 done
+
+[ "$DEMO" != ai ] || [ -f agent/ai.env ] || die "--ai needs a model. Copy agent/ai.env.example to agent/ai.env and fill it in."
 
 echo "== checking tools"
 preflight

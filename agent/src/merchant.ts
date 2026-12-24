@@ -68,10 +68,18 @@ const products: Record<string, Product> = {
     },
   },
   "/report": {
-    price: 60_000_000n, // 6 XLM, above the demo policy's per-payment cap
-    description: "Premium report priced above the demo policy cap",
+    price: 60_000_000n, // 6 XLM, above the demo mandate's per-payment limit
+    description: "Full network report: ledger, protocol, fees and the ledger range RPC keeps",
     async serve() {
-      return { note: "This endpoint exists to show the policy refusing a payment." };
+      const [latest, fees, health] = await Promise.all([server.getLatestLedger(), server.getFeeStats(), server.getHealth()]);
+      return {
+        ledger: latest.sequence,
+        protocol: latest.protocolVersion,
+        sorobanInclusionFee: fees.sorobanInclusionFee,
+        inclusionFee: fees.inclusionFee,
+        oldestLedger: health.oldestLedger,
+        readAt: new Date().toISOString(),
+      };
     },
   },
 };
@@ -80,6 +88,11 @@ function send(res: ServerResponse, status: number, body: unknown, headers: Recor
   res.writeHead(status, { "content-type": "application/json", ...headers });
   res.end(JSON.stringify(body, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2));
 }
+
+const xlm = (stroops: bigint) => (Number(stroops) / 10_000_000).toString();
+
+/** The free price list: what is for sale, where and for how much. */
+const catalog = () => Object.entries(products).map(([path, p]) => ({ url: `http://localhost:${port}${path}`, description: p.description, priceXlm: xlm(p.price) }));
 
 /** A fresh challenge and the 402 that carries it. */
 function paymentRequired(res: ServerResponse, path: string, product: Product, error?: string) {
@@ -107,6 +120,7 @@ function paymentRequired(res: ServerResponse, path: string, product: Product, er
 async function handle(req: IncomingMessage, res: ServerResponse) {
   const path = new URL(req.url ?? "/", "http://localhost").pathname;
   if (path === "/health") return send(res, 200, { ok: true, payTo });
+  if (path === "/catalog") return send(res, 200, catalog());
   const product = products[path];
   if (!product) return send(res, 404, { error: "not found", products: Object.keys(products) });
 

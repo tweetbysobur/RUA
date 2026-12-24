@@ -4,6 +4,7 @@
 #   2. the owner's prover refuses an item above the mandate's per-payment limit
 #   3. the owner's prover refuses a merchant the mandate does not approve
 #   4. the agent itself refuses a website that is not on its own list
+# With DEMO_STEPS=ai an AI model decides what to buy instead of this script.
 # It also shows that copying a payment's public tx hash does not buy anything.
 # The owner's prover holds the policy; the agent only gets proofs or bare
 # refusals. Refusals happen before any transaction, so nothing is sent.
@@ -49,6 +50,13 @@ step() { echo; echo "== $1"; }
 
 step "wallet before"
 agent status
+if [ "${DEMO_STEPS:-1}" = ai ]; then
+  step "an AI model gets a task and shops for it under mandate 1"
+  (cd agent && timeout 600 node --import tsx src/ai-cli.ts)
+  step "wallet after"
+  agent status
+  exit 0
+fi
 step "buy live network snapshot from approved shop (0.1 XLM)"
 agent fetch http://localhost:4021/network | tee "$LOGS/first.log"
 PAID_TX=$(sed -n 's/^agent: paid on chain, tx //p' "$LOGS/first.log")

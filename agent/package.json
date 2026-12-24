@@ -12,6 +12,7 @@
     "merchant": "tsx src/merchant.ts",
     "prover": "RUA_ENV_FILE=owner.env tsx src/prover-server.ts",
     "agent": "tsx src/cli.ts",
+    "ai": "tsx src/ai-cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test test/*.test.ts"
   },

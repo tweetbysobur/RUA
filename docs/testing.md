@@ -8,7 +8,7 @@ Contract tests use real Groth16 proofs. Nothing in the payment authorization pat
 | --- | --- | --- |
 | Circuit and key ceremony | `cargo test --release --locked --manifest-path zk/Cargo.toml` | 16 |
 | Wallet and verifier contracts | `cargo test --release --locked --manifest-path contracts/Cargo.toml` | 21 |
-| Agent, prover, merchant, receipts | `(cd agent && npm ci && npm test)` | 43 |
+| Agent, prover, merchant, receipts | `(cd agent && npm ci && npm test)` | 49 |
 | Dashboard rules and alerts | `(cd web && npm ci && npm test)` | 19 |
 | `start.sh` network guards | `scripts/test-start.sh` | 11 |
 
@@ -87,5 +87,6 @@ The requirements in [prd.md](prd.md) point to these IDs. Z tests are in `zk/src/
 | A-01 to A-06 | Unlisted site or address, over the ceiling, other token, other resource | `agent/test/agent-policy.test.ts`, `agent/test/payment.test.ts` |
 | A-07 | An unconfirmed payment is never paid twice | `agent/test/receipt.test.ts` |
 | P-01 to P-06 | Token scope, rate limit, lockout, plain refusals, admin events | `agent/test/prover.test.ts` |
+| AI-01 to AI-06 | The AI agent buys, hears a refusal and still answers. It never pays twice for an item or retries a refusal, and an unknown payment ends the run | `agent/test/ai.test.ts` |
 | D-01 to D-04 | Bursts, refusals, first merchant and recovery raise alerts. Alerts never act | `web/test/alerts.test.ts` |
 | S-01 to S-05 | `start.sh` refuses anything but testnet, reuses a deployment, cleans up | `scripts/test-start.sh` |

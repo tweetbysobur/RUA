@@ -4,6 +4,7 @@ dist/
 .env
 .env.*
 owner.env
+ai.env
 !.env.example
 # Private spending policies never leave the owner's machine.
 policy*.json
