@@ -81,7 +81,7 @@
   justify-items: center;
   gap: var(--s5);
   text-align: center;
-  max-width: 800px;
+  max-width: 1040px;
 }
 .hero-text p {
   font-size: var(--text-lg);
@@ -100,8 +100,94 @@
 }
 #landing h1 {
   font-size: var(--text-hero);
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.word {
+  display: inline-block;
+}
+/* The limit is a wall, cut like the one in the artwork. */
+.wall {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  margin-top: 0.24em;
+  padding: 0.1em 0.22em 0.14em;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--white);
+}
+.wall > span {
+  display: inline-block;
+}
+.wall::before,
+.wall::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--gold-wall);
+}
+.wall::before {
+  inset: auto 0 calc(100% - 1px);
+  height: 0.13em;
+  background: linear-gradient(90deg, transparent 22%, var(--gold-wall) 22% 78%, transparent 78%) 0 0 / 0.47em 100% round;
+}
+/* Entrance, once per load: words, wall, battlements, then the rest. Done in 1.1 seconds. */
+@media (prefers-reduced-motion: no-preference) {
+  .word {
+    animation: word-in 420ms var(--ease) calc(var(--i) * 60ms) backwards;
+  }
+  .wall::after {
+    animation: wall-up 300ms var(--ease) 360ms backwards;
+  }
+  .wall > span {
+    animation: word-in 380ms var(--ease) 460ms backwards;
+  }
+  .wall::before {
+    animation: wall-top 300ms steps(12, end) 600ms backwards;
+  }
+  .hero-text > p,
+  .hero-text > .btn {
+    animation: fade-up 360ms var(--ease) 640ms backwards;
+  }
+  .hero-text > .btn {
+    animation-delay: 740ms;
+  }
+}
+@keyframes word-in {
+  from {
+    transform: translateY(0.55em);
+    clip-path: inset(-0.1em -0.1em 100%);
+  }
+  to {
+    transform: none;
+    clip-path: inset(-0.1em -0.1em -0.25em);
+  }
+}
+@keyframes wall-up {
+  from {
+    clip-path: inset(100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes wall-top {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 #landing h2 {
   font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);

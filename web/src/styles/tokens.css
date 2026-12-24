@@ -8,6 +8,7 @@
   --ink: #16140f;
   --gold: #d4a537; /* fills only, always with ink on it */
   --gold-hover: #c29529;
+  --gold-wall: #b5841a; /* the hero wall only: deep enough for large white text */
   --gold-dark: #7a5a0a; /* gold as text, links and focus on light */
   --gold-pale: #fbf3dc;
   --red: #a8261b; /* refusals and errors */
@@ -39,7 +40,7 @@
   --text-lg: 1.125rem;
   --text-xl: 1.5rem;
   --text-2xl: 2rem;
-  --text-hero: clamp(2.25rem, 1.6rem + 2.4vw, 3.25rem);
+  --text-hero: clamp(2.5rem, 1rem + 5.6vw, 5.5rem);
 
   /* Space, 4px base */
   --s1: 4px;

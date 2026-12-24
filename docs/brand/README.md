@@ -47,10 +47,11 @@ Rules:
 | red on canvas | 6.80 | 4.5 | Errors |
 | red on red-pale | 6.18 | 4.5 | Danger hover |
 | white on ink | 18.40 | 4.5 | Toast, tooltip, dark button |
+| white on gold-wall | 3.34 | 3 | Large words on the hero wall, nowhere else |
 | line-strong on white | 3.99 | 3 | Control borders |
 | line-strong on canvas | 3.82 | 3 | Control borders |
 
-Gold on white is about 2.3 to 1. The gold button therefore has a dark gold edge. Text over the hero artwork measured at least 9.66 to 1 at four screen sizes.
+Gold on white is about 2.3 to 1. The gold button therefore has a dark gold edge. Ink text over the hero artwork measured at least 5.50 to 1 at four screen sizes.
 
 ## Type and icons
 
@@ -58,7 +59,7 @@ Gold on white is about 2.3 to 1. The gold button therefore has a dark gold edge.
 - Inter: longer explanations on the landing page.
 - Geist Mono: addresses, hashes, contract IDs and code.
 - All three are self hosted from `@fontsource-variable` packages.
-- Sizes: 12, 13, 15, 18, 24 and 32px. Hero headline 36 to 52px.
+- Sizes: 12, 13, 15, 18, 24 and 32px. Hero headline 40 to 88px, bold, Every Word Capitalised. Other headings stay in sentence case.
 - Figures are tabular everywhere.
 - Lucide icons at 1.75 stroke, 16, 20 or 24px. Icons are never placed in decorative tiles.
 
@@ -84,6 +85,8 @@ Match cuts use the View Transitions API, so no animation library was added.
 - A direct load has no transition.
 - With reduced motion, or without the API, screens change at once.
 - Going forward, focus moves to the page heading. Going back, focus and scroll return to where you were.
+
+The landing headline plays once per load: words land one by one, the wall rises behind "Private Limits", its battlements go up in steps, then the text and button follow. It ends after 1.1 seconds.
 
 Other motion: the phone drawer slides, toasts rise in, skeletons pulse. All stop under reduced motion.
 

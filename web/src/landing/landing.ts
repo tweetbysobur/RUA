@@ -53,6 +53,11 @@ const steps = [
 const control = (art: string, title: string, text: string) => `<li>${art}<h3>${title}</h3><p>${text}</p></li>`;
 const dunes = (seed: string, rest: Partial<Scene>) => scene({ seed, width: PANEL, height: 150, ...rest });
 
+/** Words land one by one, then the wall goes up behind the last two. */
+const headline =
+  "Let Your Agent Pay Inside".split(" ").map((w, i) => `<span class="word" style="--i:${i}">${w}</span>`).join(" ") +
+  ` <span class="wall"><span>Private Limits</span></span>`;
+
 const faq: [string, string][] = [
   ["What is a mandate?", "Permission for one agent to spend from your wallet. It sets which merchants the agent may pay, the most it may pay at once, a total budget and an end time."],
   ["Why not keep the limits in the contract?", "Anyone can read contract storage, so your vendor list and budget would be public. RUA stores only a commitment on chain, and a proof shows that each payment fits it."],
@@ -74,8 +79,8 @@ const page = `
 <main id="content" tabindex="-1">
   <section class="hero">
     <div class="hero-text">
-      <h1>Let an agent pay, inside limits it cannot change.</h1>
-      <p>A wallet on Stellar testnet. You set who an agent may pay, how much and until when, and the contract checks a zero-knowledge proof before money moves.</p>
+      <h1>${headline}</h1>
+      <p>Choose who it may pay, how much and until when. On Stellar testnet, the contract checks a zero-knowledge proof before money moves.</p>
       <a class="btn dark" href="${demo}">See a live testnet wallet</a>
     </div>
     <picture>

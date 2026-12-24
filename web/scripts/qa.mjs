@@ -38,6 +38,7 @@ const pairs = [
   ["text-muted", "white", 4.5, "supporting text on cards"],
   ["text-muted", "canvas", 4.5, "supporting text on canvas"],
   ["text-muted", "gold-pale", 4.5, "supporting text on pale gold"],
+  ["white", "gold-wall", 3, "large headline words on the hero wall"],
   ["gold-dark", "white", 4.5, "links"],
   ["gold-dark", "canvas", 4.5, "links on canvas"],
   ["gold-dark", "gold-pale", 4.5, "links on pale gold"],
@@ -130,7 +131,7 @@ for (const [width, height] of [[1280, 800], [820, 1180], [375, 812]]) {
 // ----- Text over the hero artwork -----
 
 for (const [width, height] of [[1440, 900], [1280, 720], [820, 1180], [375, 812]]) {
-  const page = await newPage(width, height);
+  const page = await newPage(width, height, { reducedMotion: "reduce" });
   await page.goto(url);
   await page.waitForSelector("#landing h1");
   await page.evaluate(async () => {
@@ -138,7 +139,7 @@ for (const [width, height] of [[1440, 900], [1280, 720], [820, 1180], [375, 812]
     await document.querySelector(".hero-art").decode();
   });
   const boxes = await page.evaluate(() =>
-    [...document.querySelectorAll(".hero-text h1, .hero-text p")].flatMap((el) => {
+    [...document.querySelectorAll(".hero-text .word, .hero-text p")].flatMap((el) => {
       const range = document.createRange();
       range.selectNodeContents(el);
       return [...range.getClientRects()].map((r) => ({ x: r.x, y: r.y, width: r.width, height: r.height }));
