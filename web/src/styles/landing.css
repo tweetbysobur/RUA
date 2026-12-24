@@ -716,6 +716,15 @@
     min-height: 840px;
   }
 }
+@media print {
+  .walled,
+  .steps,
+  .tries li,
+  .drawing,
+  .last {
+    break-inside: avoid;
+  }
+}
 /* Three cards side by side: the names stay on one line. */
 @media (min-width: 801px) and (max-width: 960px) {
   #landing .stone h3 {

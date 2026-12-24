@@ -102,7 +102,7 @@ The gate is the picture of the product, so the way in goes through it (`web/src/
 
 ### On the landing page
 
-Each drawing acts out the sentence next to it, once, the first time it is on screen (`web/src/landing/motion.ts`).
+Each drawing acts out the sentence next to it, once, when most of it is on screen (`web/src/landing/motion.ts`).
 
 | Where | What happens |
 | --- | --- |
@@ -114,7 +114,7 @@ Each drawing acts out the sentence next to it, once, the first time it is on scr
 | Limit drawing | Two payments go through. The third hits the wall and shows how far over it was. |
 | Tabs | The gold marker glides, and the panel comes in from the side you moved towards. |
 
-The arrow keys change tabs at once. Coming back from the dashboard does not replay the opening.
+The arrow keys change tabs at once. Coming back from the dashboard does not replay the opening. A printed page is complete.
 
 ### In the dashboard: match cuts
 

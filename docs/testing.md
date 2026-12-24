@@ -52,16 +52,16 @@ npm install --no-save playwright@1.66.1 axe-core@4.14.1
 npx vite preview --port 4173 --strictPort &
 W=CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS
 node scripts/smoke.mjs http://localhost:4173/ $W dashboard
-node scripts/qa.mjs http://localhost:4173/ $W    # add pages, use, owner or failures to run one part
+node scripts/qa.mjs http://localhost:4173/ $W    # add pages, use, motion, owner or failures to run one part
 ```
 
-`qa.mjs` runs 222 checks in Chromium against the testnet wallet:
+`qa.mjs` runs 229 checks in Chromium against the testnet wallet:
 
 - Colour contrast of every token pair, and of the text over the hero artwork
 - White words on every gold surface, on 12 screens and under the pointer
 - axe accessibility rules and sideways scroll on 12 screens at 1280, 820 and 375px, and sideways scroll when a small phone turns
 - Skip link, sidebar, tooltips, tabs, dialog, phone drawer and focus
-- Landing page motion that plays once and comes to rest
+- Landing page motion that waits until you can see it, plays once and comes to rest
 - The way through the gate, Back to the same place, and Forward
 - Screen transitions, and none with reduced motion
 - Owner actions up to the signature. A stand-in wallet declines each one, so nothing is sent

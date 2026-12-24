@@ -3,15 +3,15 @@
 // reports the owner's public address and declines every signature, and any
 // sendTransaction call is blocked and counted.
 // Needs: npm install --no-save playwright@1.66.1 axe-core@4.14.1
-// Usage: node scripts/qa.mjs <preview-url> <wallet-id> [pages|use|owner|failures]
-// Name a part to run it alone, so the four can run side by side.
+// Usage: node scripts/qa.mjs <preview-url> <wallet-id> [pages|use|motion|owner|failures]
+// Name a part to run it alone, so the parts can run side by side.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const [url, wallet, only] = process.argv.slice(2);
-const PARTS = ["pages", "use", "owner", "failures"];
+const PARTS = ["pages", "use", "motion", "owner", "failures"];
 if (only && !PARTS.includes(only)) throw new Error(`Unknown part ${only}. Use one of: ${PARTS.join(", ")}`);
 const runs = (part) => !only || only === part;
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
@@ -232,10 +232,21 @@ const place = (page) =>
     shut: Boolean(document.querySelector(".gateway") || document.querySelector(".crossing")),
   }));
 
-if (runs("use")) for (const [width, height] of [[1280, 800], [375, 812]]) {
+if (runs("motion")) for (const [width, height] of [[1280, 800], [375, 812], [740, 360]]) {
   const page = await newPage(width, height);
   await page.goto(url);
   await page.waitForSelector("#landing h1");
+  if (width === 375) {
+    // The second card peeks in by a quarter, then comes up whole.
+    const card = (share) =>
+      page.evaluate(async (part) => {
+        const el = document.querySelectorAll(".trio > li")[1];
+        window.scrollTo(0, window.scrollY + el.getBoundingClientRect().top - window.innerHeight * 0.85 + el.offsetHeight * part);
+        await new Promise((r) => setTimeout(r, 200));
+        return el.classList.contains("seen");
+      }, share);
+    check(!(await card(0.25)) && (await card(1)), "a drawing waits until most of it is on screen");
+  }
   // Down the page the way a person goes, half a screen at a time.
   const length = await page.evaluate(() => document.documentElement.scrollHeight);
   for (let y = 0; y < length; y += height / 2) {
@@ -273,7 +284,7 @@ if (runs("use")) for (const [width, height] of [[1280, 800], [375, 812]]) {
   check(turned.screen === "landing" && !turned.shut && turned.y === before.y, `Back while the gate is shutting stays on the page at ${width}`, JSON.stringify(turned));
   await page.context().close();
 }
-if (runs("use")) {
+if (runs("motion")) {
   const page = await newPage(1280, 800, { reducedMotion: "reduce" });
   await page.goto(url);
   await page.waitForSelector("#landing h1");

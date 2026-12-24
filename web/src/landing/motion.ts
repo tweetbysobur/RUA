@@ -84,6 +84,9 @@ const acts: Record<string, (el: Element) => Step[]> = {
   type: () => [{ part: "code", frames: [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0)" }], at: 360, ms: 560, ease: "even" }],
 };
 
+/** Enough is on screen to follow it: most of the card, or half the window when the card is taller than that. */
+const arrived = ({ intersectionRatio, intersectionRect, rootBounds }: IntersectionObserverEntry) => intersectionRatio >= 0.6 || intersectionRect.height >= rootBounds!.height / 2;
+
 /** Sets every act to its first frame and plays it when it comes on screen. */
 export function stage(root: HTMLElement) {
   if (reduced()) return;
@@ -103,15 +106,21 @@ export function stage(root: HTMLElement) {
   });
   const watch = new IntersectionObserver(
     (entries) =>
-      entries.forEach(({ target, isIntersecting }) => {
-        if (!isIntersecting) return;
+      entries.forEach((entry) => {
+        if (!arrived(entry)) return;
+        const { target } = entry;
         watch.unobserve(target);
         target.classList.add("seen");
         waiting.get(target)?.forEach((a) => a.play());
       }),
-    { rootMargin: "0px 0px -15% 0px" },
+    { rootMargin: "0px 0px -15% 0px", threshold: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6] },
   );
   root.querySelectorAll("h2, [data-act], .rise").forEach((el) => watch.observe(el));
+  // Paper shows the finished page.
+  window.addEventListener("beforeprint", () => {
+    root.classList.remove("moving");
+    waiting.forEach((list) => list.forEach((a) => a.finish()));
+  });
 }
 
 /** A tab panel comes in from the side you moved towards. */
