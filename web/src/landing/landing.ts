@@ -2,7 +2,6 @@
  * The landing page. Every claim here is in the main README, and every picture
  * is a screenshot of this dashboard reading testnet or a drawing of the protocol.
  */
-import "../styles/landing.css";
 import { DEMO_VERIFIER, DEMO_WALLET, REPOSITORY } from "../config";
 import { mark } from "../ui/brand";
 import { type Scene, bowl, coin, key, scene, tablet, traveller, watchtower } from "../ui/scene";

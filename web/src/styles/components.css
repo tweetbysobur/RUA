@@ -427,6 +427,33 @@ ul.checks .badge {
   white-space: normal;
 }
 
+/* Shown while a part of the site downloads, or when it could not */
+.boot {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--s4);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--s6) var(--s5);
+  text-align: center;
+}
+.boot h1,
+.boot p {
+  margin: 0;
+}
+/* Quick loads finish before the words show, so nothing flashes */
+.boot.quiet h1 {
+  font-size: var(--text-md);
+  color: var(--text-muted);
+  animation: boot-in 1ms 400ms both;
+}
+@keyframes boot-in {
+  from {
+    visibility: hidden;
+  }
+}
+
 /* Empty, error and loading states */
 .state {
   display: grid;

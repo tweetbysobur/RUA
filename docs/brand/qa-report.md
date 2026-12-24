@@ -1,4 +1,4 @@
-# Interface QA report, 23 December 2026
+# Interface QA report, 24 December 2026
 
 Run against the production build and the testnet wallet in the main README. RUA is not production ready and has not had an external audit.
 
@@ -7,13 +7,13 @@ Run against the production build and the testnet wallet in the main README. RUA 
 ```bash
 cd web
 npm ci
-npm test                       # 16 passed, 0 failed
+npm test                       # 19 passed, 0 failed
 npm run build                  # type check and production build pass
 npm install --no-save playwright@1.66.1 axe-core@4.14.1
 npx vite preview --port 4173 --strictPort &
 W=CBXABL5PVK6TZO7PLEVBRGQSUUAWFTOIGU2OCK35G2OBCAGRGDZCKGMW
 node scripts/smoke.mjs http://localhost:4173/ $W dashboard   # passes
-node scripts/qa.mjs http://localhost:4173/ $W                # all checks pass
+node scripts/qa.mjs http://localhost:4173/ $W                # all checks pass; add pages, use, owner or failures to run one part
 node scripts/shots.mjs http://localhost:4173/ $W docs        # screenshots
 ```
 
@@ -23,7 +23,7 @@ The local run used Playwright 1.63.0 with its bundled Chromium. The smoke workfl
 
 | Area | Result |
 | --- | --- |
-| 19 token colour pairs | pass |
+| 25 token colour pairs | pass |
 | axe, 12 screens at 1280, 820 and 375px | no violations |
 | Sideways scroll, same 36 cases | none |
 | Text over the hero art, 4 sizes | worst 9.66 to 1 |
@@ -35,6 +35,9 @@ The local run used Playwright 1.63.0 with its bundled Chromium. The smoke workfl
 | Ten owner actions up to the signature | fee shown, decline sends nothing |
 | Policy file | budget and remaining shown, no network request |
 | Bad wallet ID, unreadable wallet, failed refresh | handled |
+| Dashboard download fails once | retried, opens |
+| Dashboard download fails twice | says so, Reload works |
+| Testnet never answers | two tries of 20 seconds, then a message and Try again |
 | Transactions sent | none |
 
 The owner actions used a stand-in wallet extension that reports the owner's public address and declines every signature.

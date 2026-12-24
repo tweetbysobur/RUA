@@ -3,13 +3,17 @@
 // reports the owner's public address and declines every signature, and any
 // sendTransaction call is blocked and counted.
 // Needs: npm install --no-save playwright@1.66.1 axe-core@4.14.1
-// Usage: node scripts/qa.mjs <preview-url> <wallet-id>
+// Usage: node scripts/qa.mjs <preview-url> <wallet-id> [pages|use|owner|failures]
+// Name a part to run it alone, so the four can run side by side.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
-const [url, wallet] = process.argv.slice(2);
+const [url, wallet, only] = process.argv.slice(2);
+const PARTS = ["pages", "use", "owner", "failures"];
+if (only && !PARTS.includes(only)) throw new Error(`Unknown part ${only}. Use one of: ${PARTS.join(", ")}`);
+const runs = (part) => !only || only === part;
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const browser = await chromium.launch();
 let failed = 0;
@@ -56,7 +60,7 @@ const pairs = [
   ["line-strong", "white", 3, "input and ghost button borders"],
   ["line-strong", "canvas", 3, "borders on canvas"],
 ];
-for (const [fg, bg, min, use] of pairs) {
+if (runs("pages")) for (const [fg, bg, min, use] of pairs) {
   const r = ratio(luminance(rgb(hex[fg])), luminance(rgb(hex[bg])));
   check(r >= min, `contrast ${fg} on ${bg}: ${r.toFixed(2)} (needs ${min})`, use);
 }
@@ -121,7 +125,7 @@ const agent = await (async () => {
 await probe.context().close();
 
 const routes = ["", "agents", agent, "mandates", "mandates/1", "mandates/new", "activity", receipt, "analytics", "alerts", "security"];
-for (const [width, height] of [[1280, 800], [820, 1180], [375, 812]]) {
+if (runs("pages")) for (const [width, height] of [[1280, 800], [820, 1180], [375, 812]]) {
   const page = await newPage(width, height, { reducedMotion: "reduce" });
   await page.goto(url);
   await page.waitForSelector("#landing h1");
@@ -135,7 +139,7 @@ for (const [width, height] of [[1280, 800], [820, 1180], [375, 812]]) {
 
 // ----- Text over the hero artwork -----
 
-for (const [width, height] of [[1440, 900], [1280, 720], [820, 1180], [375, 812]]) {
+if (runs("use")) for (const [width, height] of [[1440, 900], [1280, 720], [820, 1180], [375, 812]]) {
   const page = await newPage(width, height, { reducedMotion: "reduce" });
   await page.goto(url);
   await page.waitForSelector("#landing h1");
@@ -177,7 +181,7 @@ for (const [width, height] of [[1440, 900], [1280, 720], [820, 1180], [375, 812]
 
 // ----- Keyboard, drawer and tabs -----
 
-{
+if (runs("use")) {
   const page = await newPage();
   await go(page, "");
   await page.keyboard.press("Tab");
@@ -206,7 +210,7 @@ for (const [width, height] of [[1440, 900], [1280, 720], [820, 1180], [375, 812]
   check(await page.evaluate(() => document.activeElement.id === "show-json"), "Escape closes the dialog and returns focus");
   await page.context().close();
 }
-{
+if (runs("use")) {
   const page = await newPage(375, 812);
   await go(page, "");
   check(!(await page.locator("#sidebar").isVisible()), "phone: sidebar is closed at first");
@@ -237,7 +241,7 @@ async function cutTest(page, label) {
   await page.waitForTimeout(600);
   return page.evaluate(() => ({ cuts: window.__cuts, left: document.querySelectorAll("[style*='view-transition-name: entity']").length, focus: document.activeElement.tagName, y: window.scrollY }));
 }
-{
+if (runs("use")) {
   const page = await newPage(1280, 800);
   const r = await cutTest(page, "motion");
   const same = (cut, key) => cut && !cut.skipped && cut.from.length && [...cut.from, ...cut.to].every((e) => e === key) && cut.to.length;
@@ -266,7 +270,7 @@ async function cutTest(page, label) {
   check(same(a, `agent:${agent.split("/")[1]}`), "agent card becomes the same agent's header");
   await page.context().close();
 }
-{
+if (runs("use")) {
   const page = await newPage(1280, 800, { reducedMotion: "reduce" });
   const r = await cutTest(page, "reduced motion");
   check(r.cuts.length === 0 && r.focus === "H1", "reduced motion: screens change at once, focus still moves");
@@ -275,7 +279,7 @@ async function cutTest(page, label) {
 
 // ----- Owner actions, up to the signature -----
 
-{
+if (runs("owner")) {
   const page = await newPage(1280, 900, { reducedMotion: "reduce" });
   await go(page, "security");
   const owner = (await page.locator("#view dl.doc dd .mono").first().textContent()).trim();
@@ -365,7 +369,7 @@ async function cutTest(page, label) {
 
 // ----- Error and empty states -----
 
-{
+if (runs("failures")) {
   const page = await newPage();
   await page.goto(`${url}#/`);
   await page.waitForSelector("#view .state");
@@ -383,6 +387,50 @@ async function cutTest(page, label) {
   await page.waitForSelector("#stale .banner", { timeout: 60_000 });
   check((await page.locator("#stale").textContent()).includes("Could not refresh") && (await page.locator("#view .amount").count()) > 0, "a failed refresh keeps the old figures and says so");
   await page.context().close();
+}
+
+// ----- Slow and broken connections -----
+
+if (runs("failures")) {
+  // Vite names the dashboard file app-<hash>.js.
+  const CHUNK = /\/assets\/app-[^/]+\.js/;
+  const RPC = "**/soroban-testnet.stellar.org/**";
+
+  const flaky = await newPage(375, 812);
+  let tries = 0;
+  await flaky.context().route(CHUNK, (r) => (++tries === 1 ? r.abort() : r.continue()));
+  await go(flaky, "");
+  check(tries === 2 && (await flaky.locator("#boot").isHidden()), "dashboard download fails once: it is retried and opens");
+  await flaky.context().close();
+
+  const down = await newPage(375, 812);
+  await down.context().route(CHUNK, (r) => r.abort());
+  await down.goto(`${url}?wallet=${wallet}#/`);
+  await down.waitForSelector("#boot-reload:not([hidden])", { timeout: 30_000 });
+  check((await down.locator("#boot-title").textContent()) === "The dashboard did not load", "dashboard download fails twice: the page says so");
+  await scan(down, "failed dashboard download");
+  await down.context().unroute(CHUNK);
+  await down.locator("#boot-reload").click();
+  await down.waitForSelector("#wallet-line:not([hidden])", { timeout: 90_000 });
+  check(true, "Reload opens the dashboard once the connection is back");
+  await down.context().close();
+
+  // Testnet accepts the request and never answers. The clock is moved by hand.
+  const hung = await newPage();
+  await hung.clock.install();
+  await hung.context().route(RPC, () => {});
+  await hung.goto(`${url}?wallet=${wallet}#/`);
+  await hung.waitForSelector("#view .skeleton");
+  await hung.clock.runFor(20_500);
+  await hung.waitForFunction(() => document.querySelector("#message").textContent.includes("Trying again"));
+  await hung.clock.runFor(20_500);
+  await hung.waitForSelector("#view .state.error");
+  check((await hung.locator("#view").textContent()).includes("did not answer") && (await hung.locator("#retry").count()) === 1, "testnet never answers: the wait ends with a message and a retry");
+  await hung.context().unroute(RPC);
+  await hung.locator("#retry").click();
+  await hung.waitForSelector("#wallet-line:not([hidden])", { timeout: 90_000 });
+  check(true, "Try again reads the wallet once testnet is back");
+  await hung.context().close();
 }
 
 await browser.close();

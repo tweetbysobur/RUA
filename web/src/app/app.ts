@@ -1,17 +1,17 @@
 /** Dashboard shell: loading, routing, the sidebar and drawing screens. */
-import "../styles/app.css";
 import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
 import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils";
 import { Networks as KitNetworks } from "@creit.tech/stellar-wallets-kit/types";
 import { client, readMandates, scanEvents } from "../chain";
 import { DEMO_WALLET } from "../config";
-import { banner } from "../ui/components";
+import { banner, failure } from "../ui/components";
 import { esc, isContractId, short } from "../ui/format";
 import { hydrateIcons, icon } from "../ui/icons";
 import { mark } from "../ui/brand";
 import { closeReview, wire } from "./actions";
 import { parseRoute, routeEntity } from "./logic";
 import { matchCut } from "./motion";
+import { readChain } from "./reach";
 import { receiptLoading, receiptResult } from "./receipt-view";
 import { resetWallet, state } from "./state";
 import * as views from "./views";
@@ -40,12 +40,15 @@ async function load(): Promise<void> {
   say("Reading wallet...");
   if (!state.status) render();
   try {
-    const c = await client(id);
-    const status = (await c.status()).result;
+    const again = () => run === loads && say("The first read failed. Trying again...");
     let eventsError = "";
-    const [mandates, events] = await Promise.all([
-      readMandates(c, status.mandates),
-      scanEvents(id).catch((e) => ((eventsError = (e as Error).message), null)),
+    const [{ status, mandates }, events] = await Promise.all([
+      readChain(async () => {
+        const c = await client(id);
+        const status = (await c.status()).result;
+        return { status, mandates: await readMandates(c, status.mandates) };
+      }, again),
+      readChain(() => scanEvents(id)).catch((e) => ((eventsError = (e as Error).message), null)),
     ]);
     if (run !== loads) return;
     Object.assign(state, { status, mandates, events, eventsError, loadedAt: Date.now() });
@@ -112,7 +115,7 @@ function render() {
   chrome();
   if (page === "receipt" && arg && state.status) {
     view.innerHTML = `<a href="#/activity">Payments</a>${views.paymentCard(arg, state.events?.paid.find((p) => p.tx === arg))}<div id="receipt-body">${receiptLoading()}</div>`;
-    receiptResult(arg).then(
+    readChain(() => receiptResult(arg)).then(
       ({ html, receipt }) => {
         if (run !== draws) return;
         $("receipt-body").innerHTML = html;
@@ -123,7 +126,11 @@ function render() {
         });
         document.getElementById("retry")?.addEventListener("click", () => void load());
       },
-      (e) => run === draws && ($("receipt-body").innerHTML = `<div class="state error" role="alert"><strong>Could not check this payment</strong><div>${esc((e as Error).message)}</div></div>`),
+      (e) => {
+        if (run !== draws) return;
+        $("receipt-body").innerHTML = failure("Could not check this payment", (e as Error).message, "retry");
+        $("retry").addEventListener("click", render);
+      },
     );
   } else view.innerHTML = screen();
   wire({ say, render, load }, page, arg);
