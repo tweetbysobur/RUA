@@ -53,11 +53,22 @@ const steps = [
 const control = (art: string, title: string, text: string) => `<li>${art}<h3>${title}</h3><p>${text}</p></li>`;
 const dunes = (seed: string, rest: Partial<Scene>) => scene({ seed, width: PANEL, height: 150, ...rest });
 
+const faq: [string, string][] = [
+  ["What is a mandate?", "Permission for one agent to spend from your wallet. It sets which merchants the agent may pay, the most it may pay at once, a total budget and an end time."],
+  ["Why not keep the limits in the contract?", "Anyone can read contract storage, so your vendor list and budget would be public. RUA stores only a commitment on chain, and a proof shows that each payment fits it."],
+  ["What does the agent see?", "Its own mandate number and a proof or the word \"refused\". It is never told which rule failed, though it can learn a little by trying different payments."],
+  ["What if someone steals the agent's key?", "The key alone cannot spend. Each payment also needs a proof from your prover, which has its own token. If both leak, payments still have to fit the mandate until you pause or revoke it."],
+  ["What if the prover is offline?", "The agent cannot pay until it is back. Your funds stay in the wallet, and you can still withdraw with the owner key."],
+  ["What if I lose the owner key?", "A recovery address you set earlier can take over after a delay. If both keys are lost, the funds are stuck."],
+  ["Can I use it with real money?", "No. It runs on Stellar testnet and has had no external audit."],
+  ["Can I try it without a wallet?", `Yes. <a href="${demo}">Open the demo wallet</a> to read its mandates and payments and check any receipt against the ledger. You need the owner's key only to make changes.`],
+];
+
 const page = `
 <a class="skip" href="#content">Skip to content</a>
 <header class="nav">
   <a class="brand" href="#home">${mark()}RUA</a>
-  <nav aria-label="Page"><a href="#how">How it works</a><a href="#controls">Controls</a><a href="#developers">Developers</a><a href="#privacy">Privacy</a></nav>
+  <nav aria-label="Page"><a href="#how">How it works</a><a href="#controls">Controls</a><a href="#developers">Developers</a><a href="#privacy">Privacy</a><a href="#faq">FAQ</a></nav>
   <a class="btn" href="#/">Open dashboard</a>
 </header>
 <main id="content" tabindex="-1">
@@ -136,6 +147,14 @@ npm run agent -- fetch http://localhost:4021/fees</code></pre>
       <div><dt>Trusted setup</dt><dd>Both circuit contributions came from the builder's own environments, so they are not independent.</dd></div>
       <div><dt>Review status</dt><dd>No external audit. This is hackathon code on testnet and must not hold real money.</dd></div>
     </dl>
+  </section>
+
+  <section id="faq" class="split">
+    <div>
+      <h2>Questions</h2>
+      <div class="faq-art">${dunes("faq", { height: 200, prop: (g) => watchtower(PANEL * 0.3, g(PANEL * 0.3) + 6, 1.15) + traveller(PANEL * 0.62, g(PANEL * 0.62) + 14, 62) })}</div>
+    </div>
+    <div class="faq">${faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>
   </section>
 
   <section class="end">
