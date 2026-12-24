@@ -36,26 +36,23 @@ const pairs = [
   // [foreground, background, minimum, use]
   ["ink", "white", 4.5, "body text on cards"],
   ["ink", "canvas", 4.5, "body text on the app canvas"],
-  ["ink", "gold", 4.5, "primary button and current nav item"],
-  ["ink", "gold-hover", 4.5, "primary button on hover"],
-  ["ink", "gold-pale", 4.5, "hovered rows, landing end section"],
+  ["white", "gold-deep", 4.5, "words on gold: buttons, current page, table heads, cards"],
+  ["white", "gold-deep-hover", 4.5, "the same on hover, commands"],
   ["text-muted", "white", 4.5, "supporting text on cards"],
   ["text-muted", "canvas", 4.5, "supporting text on canvas"],
-  ["text-muted", "gold-pale", 4.5, "supporting text on pale gold"],
-  ["white", "gold-wall", 3, "large headline words on the hero wall"],
+  ["white", "gold-wall", 3, "large words on the lighter gold"],
   ["gold-text", "white", 4.5, "amounts"],
   ["gold-text", "canvas", 4.5, "amounts on canvas"],
-  ["gold-text", "gold-pale", 4.5, "amounts on hovered rows"],
   ["gold-wall", "white", 3, "status dots, icons and ghost button borders"],
   ["gold-wall", "canvas", 3, "the same on canvas"],
   ["gold-dark", "white", 4.5, "links"],
   ["gold-dark", "canvas", 4.5, "links on canvas"],
-  ["gold-dark", "gold-pale", 4.5, "links on pale gold"],
+  ["gold-dark", "gold-pale", 4.5, "menu links, tabs and white buttons on hover"],
   ["red", "white", 4.5, "errors and refusals"],
   ["red", "canvas", 4.5, "errors on canvas"],
   ["red", "red-pale", 4.5, "danger button on hover"],
-  ["white", "ink", 4.5, "toast, tooltip, dark button"],
-  ["gold-dark", "white", 3, "focus ring and primary button edge"],
+  ["white", "ink", 4.5, "toast, tooltip"],
+  ["gold-dark", "white", 3, "focus ring"],
   ["gold-dark", "canvas", 3, "focus ring on canvas"],
   ["line-strong", "white", 3, "input and ghost button borders"],
   ["line-strong", "canvas", 3, "borders on canvas"],
@@ -79,8 +76,10 @@ async function newPage(width = 1280, height = 800, options = {}) {
     }
     return route.continue();
   });
-  // Count match cuts and remember which elements were named for them.
+  // Count gates and match cuts, and remember which elements were named for a cut.
   await context.addInitScript(() => {
+    window.__gates = 0;
+    new MutationObserver((list) => list.forEach((m) => m.addedNodes.forEach((n) => n.classList?.contains("gateway") && window.__gates++))).observe(document, { childList: true, subtree: true });
     window.__cuts = [];
     const start = document.startViewTransition?.bind(document);
     if (!start) return;
@@ -107,7 +106,33 @@ const go = async (page, hash) => {
   if (hash.startsWith("receipt/")) await page.waitForSelector("#view ul.checks", { timeout: 90_000 });
 };
 
+/** Words on gold are white. On the lighter gold they are also large, nothing is written on the brightest one, and words on the pale tint are gold. */
+const wordsOnGold = (page) =>
+  page.evaluate((tokens) => {
+    const [white, dark, pale, bright, wall, ...deep] = tokens;
+    const wrong = [];
+    const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (words.nextNode()) {
+      const text = words.currentNode.data.trim();
+      const el = words.currentNode.parentElement;
+      if (!text || !el.checkVisibility()) continue;
+      let under = el;
+      while (under && getComputedStyle(under).backgroundColor === "rgba(0, 0, 0, 0)") under = under.parentElement;
+      const fill = under && getComputedStyle(under).backgroundColor;
+      if (![pale, bright, wall, ...deep].includes(fill)) continue;
+      const style = getComputedStyle(el);
+      const size = parseFloat(style.fontSize);
+      const large = size >= 24 || (size >= 18.66 && style.fontWeight >= 700);
+      const colour = el instanceof SVGElement ? style.fill : style.color;
+      const ok = fill === pale ? colour === dark : colour === white && fill !== bright && (fill !== wall || large);
+      if (!ok) wrong.push(`"${text.slice(0, 24)}" ${colour} ${size}px`);
+    }
+    return wrong;
+  }, ["white", "gold-dark", "gold-pale", "gold", "gold-wall", "gold-deep", "gold-deep-hover"].map((name) => `rgb(${rgb(hex[name]).join(", ")})`));
+
 async function scan(page, name) {
+  const wrong = await wordsOnGold(page);
+  check(wrong.length === 0, `words on gold are white ${name}`, wrong.slice(0, 4).join(", "));
   await page.addScriptTag({ content: axe });
   const found = await page.evaluate(async () => (await window.axe.run(document, { resultTypes: ["violations"] })).violations.map((v) => `${v.id} x${v.nodes.length}: ${v.nodes[0].target.join(" ")}`));
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
@@ -136,6 +161,43 @@ if (runs("pages")) for (const [width, height] of [[1280, 800], [820, 1180], [375
   }
   await page.context().close();
 }
+if (runs("pages")) {
+  // Turning a phone upright: no screen is wider than the window, not even for one frame.
+  const page = await newPage(740, 360, { reducedMotion: "reduce" });
+  const wide = [];
+  const turn = async (name) => {
+    for (const width of [360, 320]) {
+      await page.setViewportSize({ width, height: 740 });
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      if (over > 0) wide.push(`${name} at ${width}: ${over}px`);
+    }
+    await page.setViewportSize({ width: 740, height: 360 });
+  };
+  await page.goto(url);
+  await page.waitForSelector("#landing h1");
+  await turn("landing");
+  for (const route of routes) {
+    await go(page, route);
+    await turn(route.slice(0, 20));
+  }
+  check(wide.length === 0, "no sideways scroll after turning a small phone upright", wide.join(", "));
+  await page.context().close();
+}
+if (runs("pages")) {
+  const page = await newPage(1280, 800, { reducedMotion: "reduce" });
+  await go(page, "activity");
+  const wrong = [];
+  for (const target of ['.sidebar nav a[href="#/agents"]', ".sidebar nav a.here", '[role="tab"][aria-selected="false"]', "button.ghost", ".sidebar button:not(.icon-btn)"]) {
+    await page.locator(`${target}:visible`).first().hover();
+    await page.waitForTimeout(50);
+    wrong.push(...(await wordsOnGold(page)));
+  }
+  check(wrong.length === 0, "no black words on gold under the pointer", wrong.slice(0, 4).join(", "));
+  await page.addStyleTag({ content: "th { color: #16140f !important }" });
+  await page.waitForTimeout(50);
+  check((await wordsOnGold(page)).length === 5, "the gold check itself catches black words");
+  await page.context().close();
+}
 
 // ----- Landing page tabs: mouse, keyboard, and a clean scan of every panel -----
 
@@ -156,6 +218,77 @@ if (runs("use")) for (const width of [1280, 375]) {
   await page.keyboard.press("Tab");
   await page.locator("#flow-tab-2").click();
   await scan(page, `landing, third tabs at ${width}`);
+  await page.context().close();
+}
+
+// ----- Landing page motion, and the way through the gate -----
+
+const place = (page) =>
+  page.evaluate(() => ({
+    screen: ["landing", "app", "boot"].filter((id) => !document.getElementById(id).hidden).join(),
+    y: Math.round(window.scrollY),
+    focus: document.activeElement.id,
+    gates: window.__gates,
+    shut: Boolean(document.querySelector(".gateway") || document.querySelector(".crossing")),
+  }));
+
+if (runs("use")) for (const [width, height] of [[1280, 800], [375, 812]]) {
+  const page = await newPage(width, height);
+  await page.goto(url);
+  await page.waitForSelector("#landing h1");
+  // Down the page the way a person goes, half a screen at a time.
+  const length = await page.evaluate(() => document.documentElement.scrollHeight);
+  for (let y = 0; y < length; y += height / 2) {
+    await page.evaluate((top) => window.scrollTo(0, top), y);
+    await page.waitForTimeout(80);
+  }
+  await page.waitForFunction(() => document.getAnimations().length === 0, null, { timeout: 10_000 }).catch(() => {});
+  const rest = await page.evaluate(() => ({ waiting: document.querySelectorAll("#landing :is(h2, [data-act], .rise):not(.seen)").length, moving: document.getAnimations().length }));
+  check(rest.waiting === 0 && rest.moving === 0, `everything on the landing page arrives, then rests at ${width}`, JSON.stringify(rest));
+  await page.locator("#flow-tab-0").focus();
+  await page.keyboard.press("ArrowRight");
+  check((await page.evaluate(() => document.getAnimations().length)) === 0, `arrow keys change tabs at once at ${width}`);
+
+  await page.locator(".last .btn").scrollIntoViewIfNeeded();
+  const before = await place(page);
+  await page.locator(".last .btn").click();
+  await page.waitForSelector("#wallet-line:not([hidden])", { timeout: 90_000 });
+  await page.waitForSelector(".gateway", { state: "detached" });
+  const inside = await place(page);
+  check(inside.gates === 1 && inside.screen === "app" && !inside.shut && inside.y === 0 && inside.focus === "main", `the gate shuts, then opens on the wallet at ${width}`, JSON.stringify(inside));
+  await page.goBack();
+  await page.waitForSelector("#landing h1", { state: "visible" });
+  const back = await place(page);
+  check(back.y === before.y && back.gates === 1, `Back returns to the same place at ${width}`, `${before.y} and ${back.y}`);
+  await page.goForward();
+  await page.waitForSelector("#wallet-line", { state: "visible" });
+  check((await place(page)).screen === "app", `Forward opens the wallet again at ${width}`);
+
+  await page.goBack();
+  await page.waitForSelector("#landing h1", { state: "visible" });
+  await page.locator(".last .btn").click();
+  await page.goBack();
+  await page.waitForSelector(".gateway", { state: "detached" });
+  const turned = await place(page);
+  check(turned.screen === "landing" && !turned.shut && turned.y === before.y, `Back while the gate is shutting stays on the page at ${width}`, JSON.stringify(turned));
+  await page.context().close();
+}
+if (runs("use")) {
+  const page = await newPage(1280, 800, { reducedMotion: "reduce" });
+  await page.goto(url);
+  await page.waitForSelector("#landing h1");
+  // base.css cuts every transition to 0.01ms, so only longer ones are motion.
+  const moving = await page.evaluate(() => document.getAnimations().filter((a) => a.effect.getComputedTiming().duration > 1).map((a) => a.animationName ?? a.transitionProperty ?? "script"));
+  check(moving.length === 0 && (await page.locator("#landing.moving").count()) === 0, "reduced motion: the landing page is complete at once", moving.join(", "));
+  await page.locator("#proof").scrollIntoViewIfNeeded();
+  const before = await place(page);
+  await page.locator(".nav .btn").click();
+  await page.waitForSelector("#app", { state: "visible" });
+  const inside = await place(page);
+  check(inside.gates === 0 && inside.y === 0, "reduced motion: the dashboard opens with no gate", JSON.stringify(inside));
+  await page.goBack();
+  await page.waitForSelector("#landing h1", { state: "visible" });
+  check((await place(page)).y === before.y, "reduced motion: Back returns to the same place");
   await page.context().close();
 }
 
@@ -438,6 +571,16 @@ if (runs("failures")) {
   await down.waitForSelector("#wallet-line:not([hidden])", { timeout: 90_000 });
   check(true, "Reload opens the dashboard once the connection is back");
   await down.context().close();
+
+  const outside = await newPage();
+  await outside.goto(url);
+  await outside.waitForSelector("#landing h1");
+  await outside.context().route(CHUNK, (r) => r.abort());
+  await outside.locator(".hero-text .btn").click();
+  await outside.waitForSelector("#boot-reload", { state: "visible", timeout: 30_000 });
+  await outside.waitForSelector(".gateway", { state: "detached" });
+  check((await place(outside)).gates === 1 && (await outside.locator("#boot-title").textContent()) === "The dashboard did not load", "dashboard download fails behind the gate: it opens on the message");
+  await outside.context().close();
 
   // Testnet accepts the request and never answers. The clock is moved by hand.
   const hung = await newPage();

@@ -8,13 +8,16 @@ White and gold.
 
 | Token | Hex | Role |
 | --- | --- | --- |
-| `--white` | #FFFFFF | Cards, sidebar, menu bar |
+| `--white` | #FFFFFF | Cards, sidebar, menu bar, every word on gold |
 | `--canvas` | #FBFAF7 | Application background, landing bands |
-| `--ink` | #16140F | Text, dark button, toasts |
-| `--gold` | #D4A537 | Fills only, with ink on it |
-| `--gold-hover` | #C29529 | Gold button on hover |
-| `--gold-dark` | #7A5A0A | Gold text, links, focus ring, spending bars |
-| `--gold-pale` | #FBF3DC | Hover tint, landing drawing and closing section |
+| `--ink` | #16140F | Text on white, toasts |
+| `--gold-deep` | #A06B00 | Behind words of any size: buttons, current page, table heads, card text |
+| `--gold-deep-hover` | #855900 | The same on hover, commands on gold |
+| `--gold-wall` | #B5841A | Behind large words: headline wall, card names, amounts, closing section. Also the logo, icons, dots and control edges |
+| `--gold` | #D4A537 | Artwork, spending bars and edges. Never behind words |
+| `--gold-text` | #8F660C | Amounts, first words of landing headings |
+| `--gold-dark` | #7A5A0A | Links, focus ring, words on the pale tint |
+| `--gold-pale` | #FBF3DC | Hover tint |
 | `--red` | #A8261B | Errors and refusals only |
 | `--red-pale` | #FBECEA | Danger button on hover |
 | `--text-muted` | #5F5A4E | Supporting text |
@@ -23,7 +26,9 @@ White and gold.
 
 Rules:
 
-- Bright gold is never text.
+- Words on gold are white. Black never sits on gold.
+- Small words sit on `--gold-deep`. `--gold-wall` takes large words only: 24px, or 19px bold.
+- Bright gold (`--gold`) is never text and never sits behind text.
 - No gradients, shine or metallic effects in the interface.
 - There is no green. Confirmed states use a gold dot and a word.
 - Warnings never rely on hue. They carry the word "Warning" and a triangle, with a gold border.
@@ -34,30 +39,27 @@ Rules:
 | --- | --- | --- | --- |
 | ink on white | 18.40 | 4.5 | Body text |
 | ink on canvas | 17.63 | 4.5 | Body text |
-| ink on gold | 8.09 | 4.5 | Primary button, current page |
-| ink on gold-hover | 6.68 | 4.5 | Button hover |
-| ink on gold-pale | 16.61 | 4.5 | Tinted surfaces |
+| white on gold-deep | 4.57 | 4.5 | Buttons, current page, table heads, cards |
+| white on gold-deep-hover | 6.13 | 4.5 | The same on hover, commands |
+| white on gold-wall | 3.34 | 3 | Large words, and the logo |
 | text-muted on white | 6.86 | 4.5 | Supporting text |
 | text-muted on canvas | 6.58 | 4.5 | Supporting text |
-| text-muted on gold-pale | 6.20 | 4.5 | Supporting text |
 | gold-dark on white | 6.37 | 4.5 | Links, focus ring |
 | gold-dark on canvas | 6.11 | 4.5 | Links |
-| gold-dark on gold-pale | 5.75 | 4.5 | Links |
+| gold-dark on gold-pale | 5.75 | 4.5 | Menu links, tabs and white buttons on hover |
 | red on white | 7.10 | 4.5 | Errors |
 | red on canvas | 6.80 | 4.5 | Errors |
 | red on red-pale | 6.18 | 4.5 | Danger hover |
-| white on ink | 18.40 | 4.5 | Toast, tooltip, dark button |
-| white on gold-wall | 3.34 | 3 | Large words on the hero wall, and the logo |
+| white on ink | 18.40 | 4.5 | Toast, tooltip |
 | gold-text on white | 5.15 | 4.5 | Amounts |
 | gold-text on canvas | 4.94 | 4.5 | Amounts |
-| gold-text on gold-pale | 4.65 | 4.5 | Amounts on hovered rows |
 | gold-wall on canvas | 3.20 | 3 | Dots, icons, control edges |
 | line-strong on white | 3.99 | 3 | Control borders |
 | line-strong on canvas | 3.82 | 3 | Control borders |
 
-Gold on white is about 2.3 to 1. The gold button therefore has a dark gold edge. Ink text over the hero artwork measured at least 5.50 to 1 at four screen sizes.
+Ink text over the hero artwork measured at least 5.50 to 1 at four screen sizes. `qa.mjs` reads the colour of every word that sits on gold, on every screen, and of the main controls under the pointer. It fails on black.
 
-In the dashboard gold marks money, live status, icons and actions. Ink is for reading: titles, addresses, dates and labels on gold. Red is only for refused, revoked, paused by the owner, and errors.
+In the dashboard gold marks money, live status, icons and actions. Ink is for reading: titles, addresses and dates on white. Red is only for refused, revoked, paused by the owner, and errors.
 
 ## Type and icons
 
@@ -65,7 +67,9 @@ In the dashboard gold marks money, live status, icons and actions. Ink is for re
 - Inter: longer explanations on the landing page.
 - Geist Mono: addresses, hashes, contract IDs and code.
 - All three are self hosted from `@fontsource-variable` packages.
-- Sizes: 12, 13, 15, 18, 24 and 32px. Hero headline 40 to 88px, bold, Every Word Capitalised. Other headings stay in sentence case.
+- Dashboard sizes: 12, 13, 15, 18, 24 and 32px.
+- Landing sizes: hero headline 40 to 88px, section headings 36 to 68px, card names 24 to 30px. Tight tracking, line height close to 1.
+- The hero headline has Every Word Capitalised. Other headings stay in sentence case, with the first words in gold.
 - Figures are tabular everywhere.
 - Lucide icons at 1.75 stroke, 16, 20 or 24px. Icons are never placed in decorative tiles.
 
@@ -81,20 +85,48 @@ The mark is a white bowl under a straight white bar on the wall gold: funds unde
 
 ## Motion
 
-Tokens: `--fast` 150ms, `--medium` 250ms, `--match` 320ms, easing `cubic-bezier(0.22, 1, 0.36, 1)`.
+Tokens: `--fast` 150ms, `--medium` 250ms, `--match` 320ms. Things that arrive use `--ease`, `cubic-bezier(0.22, 1, 0.36, 1)`. Things that travel use `--ease-move`, `cubic-bezier(0.77, 0, 0.175, 1)`. Only transform, opacity and clip-path move. No animation library was added.
 
-Match cuts use the View Transitions API, so no animation library was added.
+### Into the dashboard: crash zoom
+
+The gate is the picture of the product, so the way in goes through it (`web/src/landing/gate.ts`).
+
+1. You press a link to the dashboard. The page rushes at the gate on screen, and its doors grow over it until they fill the screen. 600ms.
+2. The dashboard loads and reads the wallet behind the shut doors. If the download is slow, the bar says "Loading the dashboard".
+3. The doors open on the real figures. 520ms.
+
+- With no gate in view, the doors swing shut over the page first. 340ms.
+- The address changes at the click. Back returns to the same place on the page, with no doors.
+- If the dashboard cannot load, the doors open on the message.
+- A new tab, a keyboard modifier or reduced motion skips the doors.
+
+### On the landing page
+
+Each drawing acts out the sentence next to it, once, the first time it is on screen (`web/src/landing/motion.ts`).
+
+| Where | What happens |
+| --- | --- |
+| Headline | Words land one by one, the wall rises behind "Private Limits", then the first payment comes out of the picture and is stamped. Ends after 1.4 seconds. |
+| Private limits | Three rules are blanked out, then sealed. |
+| Proven payments | A key opens the gate and is used up. A new one appears for the next payment. |
+| Owner control | The gate shuts before the traveller reaches it, and the bar drops. |
+| Try it | The command types itself in. The two slips slide up. |
+| Limit drawing | Two payments go through. The third hits the wall and shows how far over it was. |
+| Tabs | The gold marker glides, and the panel comes in from the side you moved towards. |
+
+The arrow keys change tabs at once. Coming back from the dashboard does not replay the opening.
+
+### In the dashboard: match cuts
+
+These use the View Transitions API.
 
 - A mandate card, agent card or payment row becomes the header of its detail screen, and back again.
 - Source and target share a `data-entity` key such as `mandate:1`. The title and amount move as their own parts.
-- Nothing else animates.
 - A direct load has no transition.
-- With reduced motion, or without the API, screens change at once.
+- Without the API, screens change at once.
 - Going forward, focus moves to the page heading. Going back, focus and scroll return to where you were.
 
-The landing headline plays once per load: words land one by one, the wall rises behind "Private Limits", its battlements go up in steps, then the text and button follow. It ends after 1.1 seconds.
-
-Other motion: the phone drawer slides, toasts rise in, skeletons pulse. All stop under reduced motion.
+Buttons give a little when pressed. The phone drawer slides, toasts rise in and skeletons pulse. With reduced motion none of this moves, and every page is complete at once.
 
 ## Components
 
@@ -102,12 +134,12 @@ All styles are in `web/src/styles/components.css`. Builders are in `web/src/ui/c
 
 | Component | Variants and states | Rules |
 | --- | --- | --- |
-| Button | gold, ghost, danger, dark (landing only), icon; hover, disabled | Label names the action. Hover changes colour only. |
+| Button | gold, ghost, danger, icon; hover, pressed, disabled | Label names the action. Hover changes colour only. A press scales to 0.97. |
 | Input, select | default, focus, file | Always has a visible label. |
 | Status | ok (filled circle), warn (triangle), stop (red square), idle (ring) | Always with a word. |
 | Card | plain, linked entity, detail header, risk, balance | No nested cards. No one sided accent bars. |
 | Table | payments, one mandate | Rows become two column blocks on phones. |
-| Tabs | payments and changes | Arrow keys move between tabs. |
+| Tabs | payments and changes; landing row with a gold marker | Arrow keys move between tabs. |
 | Banner | warning, problem | Starts with that word. |
 | Empty, error | empty, error with retry | Says what to do next. |
 | Skeleton | wallet and receipt loading | Never shows a placeholder figure. |
@@ -124,7 +156,13 @@ All styles are in `web/src/styles/components.css`. Builders are in `web/src/ui/c
 - Payment and receipt: amount first, merchant, time, then checks, then ledger details.
 - Analytics: one total and two ranked lists, labelled with the ledger range.
 - Security and risk: ink or gold border, words first.
-- Protocol features: illustrated panels on the landing page.
+
+### Cards on the landing page
+
+- Payment slip: amount in white on the lighter gold, what it bought on the deep gold, a torn edge, then the ledger details on white.
+- Wall card: a drawing with a gold wall in front of it. The name is on the top course, the text on the deep gold below.
+- Slip card: a gold head with a torn lower edge, then ink on white.
+- Drawing card: the point in the gold head, the chart in white on the deep gold.
 
 ### Scenes
 
@@ -136,16 +174,30 @@ All styles are in `web/src/styles/components.css`. Builders are in `web/src/ui/c
 | Agent card and detail | Dunes from the address. One traveller per active mandate, up to six. | chain state |
 | Wallet balance | Gate open while agent payments are allowed, shut while paused. | chain state |
 | Spending total | One coin per payment, its area is the amount, last 24. | paid events |
-| Landing steps | One road cut into four panels: tablet, traveller, key at a shut gate, open gate. | illustration |
+| Landing page | A sealed tablet, a key at an open gate, a traveller at a shut one, a white bowl of coins, and the last gate. | illustration |
 
 A scene never carries information alone. The card says the same thing in words, so scenes are hidden from screen readers. Receipts have a notched top edge instead of a scene.
 
-### Image cards (landing only)
+### Screenshots (landing only)
 
 - Real crops of this dashboard reading testnet, 4:3, cropped from the top left.
-- Caption below the picture. No text on top of it.
-- Hover changes the border colour. The whole picture links to the demo wallet.
-- A tinted box and the alt text stand in if the image fails.
+- They stand in a printed gold frame and run off its lower edge. No text on top of them.
+- The alt text says what the screen shows.
+
+## Landing page
+
+One question per section, in the order a visitor asks them.
+
+| Section | What it answers |
+| --- | --- |
+| Hero | What is this? |
+| Payment slip | Does it work? Three real results: paid, refused, checked. |
+| Three things | Why would I want it? |
+| How it works | What happens, step by step, with the real thing beside it. |
+| Try it | How do I run it? |
+| Proof on chain | Where can I check? |
+| Common questions | What could go wrong? |
+| Last gate | One button, into a live wallet. |
 
 ## Hero artwork
 
@@ -180,7 +232,7 @@ With a wallet in the address (`?wallet=` or `VITE_WALLET_ID`) an empty hash open
 | `web/src/styles/` | tokens, base, components, app, landing |
 | `web/src/ui/` | formatting, icons, mark, scenes, HTML builders, toast |
 | `web/src/app/` | state, pure rules, screens, receipt, owner actions, motion, shell |
-| `web/src/landing/` | landing page and its images |
+| `web/src/landing/` | landing page, its motion (`motion.ts`), the way in (`gate.ts`) and its images |
 | `web/src/config.ts` | demo wallet, verifier and repository address |
 | `web/scripts/` | `smoke.mjs`, `qa.mjs`, `shots.mjs`, `hero.py` |
 

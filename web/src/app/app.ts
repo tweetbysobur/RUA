@@ -166,32 +166,46 @@ function wireTabs() {
 
 // ----- Routing: scroll and focus follow the person, forward and back -----
 
-history.scrollRestoration = "manual";
 const scrolls = new Map<string, number>();
-let shown = location.hash;
-let position = (history.state?.i as number | undefined) ?? 0;
-history.replaceState({ i: position }, "");
+let shown = "";
+let position = 0;
 
-export function route() {
+/** The address names the wallet on screen. Opens another one if it changed, and fills it in if it is missing. */
+function followAddress(): Promise<void> | null {
+  const id = new URLSearchParams(location.search).get("wallet") ?? import.meta.env.VITE_WALLET_ID;
+  if (!id && state.walletId) nameWallet();
+  if (!id || id === state.walletId) return null;
+  $<HTMLInputElement>("wallet-id").value = id;
+  resetWallet(id);
+  return load();
+}
+const nameWallet = () => history.replaceState(history.state, "", `?wallet=${encodeURIComponent(state.walletId)}${location.hash}`);
+
+/** Draws the page in the address. Settles once its wallet is read. `arriving` is true from the landing page. */
+export async function route(arriving = false): Promise<void> {
   const from = shown;
   const to = location.hash;
-  if (from === to) return;
-  scrolls.set(from, window.scrollY);
   let back = false;
   if (typeof history.state?.i === "number") {
     back = history.state.i < position;
     position = history.state.i;
   } else history.replaceState({ i: ++position }, "");
+  const reading = followAddress();
+  if (from === to) return reading ?? undefined;
+  if (!arriving) scrolls.set(from, window.scrollY);
   shown = to;
   closeDrawer(false);
   closeReview();
-  say(state.loadError ? `Could not read this wallet: ${state.loadError}` : "");
-  matchCut([routeEntity(parseRoute(to)), routeEntity(parseRoute(from))], () => {
+  if (!reading) say(state.loadError ? `Could not read this wallet: ${state.loadError}` : "");
+  matchCut(arriving ? [] : [routeEntity(parseRoute(to)), routeEntity(parseRoute(from))], () => {
     render();
+    // From the landing page, main.ts puts the scroll and the focus in place once this is on screen.
+    if (arriving) return;
     window.scrollTo(0, back ? (scrolls.get(to) ?? 0) : 0);
     const link = back ? document.querySelector<HTMLElement>(`#view a[href="${CSS.escape(from)}"]`) : null;
     (link ?? document.querySelector<HTMLElement>("#view h1"))?.focus({ preventScroll: true });
   });
+  await reading;
 }
 
 // ----- Sidebar: collapsible on wide screens, a drawer on small ones -----
@@ -221,7 +235,11 @@ function walletButton() {
   button.setAttribute("aria-label", a ? `Connected account ${a}. Change wallet` : "Connect owner wallet");
 }
 
-export function start() {
+/** Settles once the first screen has its figures, or has said why not. */
+export async function start(): Promise<void> {
+  history.scrollRestoration = "manual";
+  position = (history.state?.i as number | undefined) ?? 0;
+  history.replaceState({ i: position }, "");
   hydrateIcons();
   document.querySelectorAll("[data-mark]").forEach((el) => (el.innerHTML = mark()));
   setCollapsed(localStorage.getItem("rua.sidebar") === "collapsed");
@@ -250,7 +268,7 @@ export function start() {
     delete $("change").dataset.open;
     closeReview();
     resetWallet(id);
-    history.replaceState(history.state, "", `?wallet=${encodeURIComponent(id)}${location.hash}`);
+    nameWallet();
     void load();
   });
   $("change").addEventListener("click", () => {
@@ -280,11 +298,8 @@ export function start() {
   });
   walletButton();
 
-  const preset = new URLSearchParams(location.search).get("wallet") ?? import.meta.env.VITE_WALLET_ID;
   shown = location.hash;
-  if (preset) {
-    $<HTMLInputElement>("wallet-id").value = preset;
-    resetWallet(preset);
-    void load();
-  } else render();
+  const reading = followAddress();
+  if (!reading) render();
+  await reading;
 }

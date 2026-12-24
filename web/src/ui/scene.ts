@@ -23,7 +23,7 @@ export interface Scene {
 
 const INK = "#16140f";
 const GOLD = "#d4a537";
-const WOOD = "#7a5a0a";
+const WOOD = "#a06b00";
 const PAPER = "#fdfbf4";
 const LAYERS = ["#f1e3b8", "#e2c471", GOLD] as const;
 
@@ -129,18 +129,15 @@ export function scene(s: Scene): string {
     path = `<path d="M0 ${n(y)}C${n(gx * 0.55)} ${n(y)} ${n(gx - door)} ${n(y)} ${n(gx)} ${n(foot - 2)}" fill="none" stroke="${PAPER}" stroke-width="${n(h * 0.085)}"/>`;
     const left = gx - door;
     const rise = foot - h * 0.3;
-    if (s.gate === "shut") {
-      const planks = [0.25, 0.5, 0.75].map((f) => `M${n(left + door * 2 * f)} ${n(rise)}V${n(foot)}`).join("");
-      gate = `<rect x="${n(left)}" y="${n(rise)}" width="${n(door * 2)}" height="${n(foot - rise)}" fill="${WOOD}"/><path d="${planks}" stroke="${GOLD}" stroke-width=".7" opacity=".55"/><rect x="${n(left + 1.5)}" y="${n(foot - h * 0.18)}" width="${n(door * 2 - 3)}" height="${n(h * 0.045)}" fill="${GOLD}"/>`;
-    } else {
-      const leaf = (x: number, dir: number) => `<path d="M${n(x)} ${n(rise)}l${n(dir * door * 0.5)} ${n(h * 0.05)}V${n(foot + h * 0.035)}L${n(x)} ${n(foot)}Z" fill="${WOOD}"/>`;
-      gate = `<rect x="${n(left)}" y="${n(rise)}" width="${n(door * 2)}" height="${n(foot - rise)}" fill="${PAPER}"/><path d="M${n(left)} ${n(foot)}L${n(gx - 2)} ${n(rise + h * 0.12)}h4L${n(gx + door)} ${n(foot)}Z" fill="${LAYERS[1]}"/>${leaf(left, 1)}${leaf(gx + door, -1)}`;
-    }
+    // The way through, then two leaves in front of it. components.css swings them.
+    const leaf = (x: number, side: "l" | "r") =>
+      `<g class="leaf ${side}"><rect x="${n(x)}" y="${n(rise)}" width="${n(door)}" height="${n(foot - rise)}" fill="${WOOD}"/><path d="M${n(x + door / 3)} ${n(rise)}V${n(foot)}M${n(x + (door * 2) / 3)} ${n(rise)}V${n(foot)}M${n(gx)} ${n(rise)}V${n(foot)}" stroke="${GOLD}" stroke-width=".7" opacity=".55"/></g>`;
+    gate = `<g class="gate ${s.gate}"><rect x="${n(left)}" y="${n(rise)}" width="${n(door * 2)}" height="${n(foot - rise)}" fill="${PAPER}"/><path d="M${n(left)} ${n(foot)}L${n(gx - 2)} ${n(rise + h * 0.12)}h4L${n(gx + door)} ${n(foot)}Z" fill="${LAYERS[1]}"/>${leaf(left, "l")}${leaf(gx, "r")}<rect class="bar" x="${n(left + 1.5)}" y="${n(foot - h * 0.18)}" width="${n(door * 2 - 3)}" height="${n(h * 0.045)}" fill="${GOLD}"/></g>`;
     if (s.walker !== undefined) {
       const at = clamp(s.walker);
       const end = gx - door * 1.7;
       const x = h * 0.12 + (end - h * 0.12) * at;
-      person = traveller(x, y + 1 - h * 0.02 * at, h * 0.3);
+      person = `<g class="walker">${traveller(x, y + 1 - h * 0.02 * at, h * 0.3)}</g>`;
     }
   }
   const sky = s.sky === false ? "" : `<rect width="${w}" height="${h}" fill="${PAPER}"/>`;
@@ -172,18 +169,18 @@ export function traveller(x: number, y: number, size: number): string {
 
 /** A stone tablet with its rules blanked out and a gold seal: a policy commitment. */
 export const tablet = (x: number, y: number, k = 1) =>
-  `<g transform="translate(${n(x)} ${n(y)}) scale(${k})"><path d="M24 2 74-10 82-4 26 5Z" fill="${INK}" opacity=".45"/><path d="M-26 4V-60a26 22 0 0 1 52 0V4Z" fill="${PAPER}" stroke="${INK}" stroke-width="2"/><path d="M-15-56h30M-15-46h22M-15-36h27" stroke="${INK}" stroke-width="5"/><circle cy="-14" r="10" fill="${GOLD}" stroke="${INK}" stroke-width="2"/><path d="M-4.5-17.5h9M-4-13a4 4 0 0 0 8 0" stroke="${INK}" stroke-width="1.8" fill="none" stroke-linecap="round"/></g>`;
+  `<g transform="translate(${n(x)} ${n(y)}) scale(${k})"><path d="M24 2 74-10 82-4 26 5Z" fill="${INK}" opacity=".45"/><path d="M-26 4V-60a26 22 0 0 1 52 0V4Z" fill="${PAPER}" stroke="${INK}" stroke-width="2"/>${["-56h30", "-46h22", "-36h27"].map((d) => `<path class="rule" d="M-15${d}" stroke="${INK}" stroke-width="5"/>`).join("")}<g class="seal"><circle cy="-14" r="10" fill="${GOLD}" stroke="${INK}" stroke-width="2"/><path d="M-4.5-17.5h9M-4-13a4 4 0 0 0 8 0" stroke="${INK}" stroke-width="1.8" fill="none" stroke-linecap="round"/></g></g>`;
 
 /** A key. A proof opens the gate once. */
 export const key = (x: number, y: number, k = 1) =>
-  `<g transform="translate(${n(x)} ${n(y)}) scale(${k})" fill="none" stroke="${INK}"><path d="M0 0h44M30 0v11M40 0v9" stroke-width="6"/><circle cx="-11" r="11" stroke-width="6"/><path d="M0 0h44M30 0v11M40 0v9" stroke="${GOLD}" stroke-width="2.5"/><circle cx="-11" r="11" stroke="${GOLD}" stroke-width="2.5"/></g>`;
+  `<g class="key"><g transform="translate(${n(x)} ${n(y)}) scale(${k})" fill="none" stroke="${INK}"><path d="M0 0h44M30 0v11M40 0v9" stroke-width="6"/><circle cx="-11" r="11" stroke-width="6"/><path d="M0 0h44M30 0v11M40 0v9" stroke="${GOLD}" stroke-width="2.5"/><circle cx="-11" r="11" stroke="${GOLD}" stroke-width="2.5"/></g></g>`;
 
 export const coin = (x: number, y: number, r: number) =>
   `<g transform="translate(${n(x)} ${n(y)})"><circle r="${n(r)}" fill="${GOLD}" stroke="${INK}" stroke-width="1.5"/><circle r="${n(r * 0.68)}" fill="none" stroke="${INK}" stroke-width=".8"/></g>`;
 
 /** The bowl from the mark, holding coins. */
 export const bowl = (x: number, y: number, k = 1) =>
-  `<g transform="translate(${n(x)} ${n(y)}) scale(${k})"><path d="M26 2 84-10 92-4 30 5Z" fill="${INK}" opacity=".45"/>${coin(-14, -38, 10)}${coin(14, -38, 10)}${coin(0, -46, 10)}<path d="M-34-34h68C34-10 20 2 0 2S-34-10-34-34Z" fill="${INK}"/><path d="M-27-27C-25-14-16-6-4-5" stroke="${GOLD}" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>`;
+  `<g transform="translate(${n(x)} ${n(y)}) scale(${k})"><path d="M26 2 84-10 92-4 30 5Z" fill="${INK}" opacity=".45"/>${coin(-14, -38, 10)}${coin(14, -38, 10)}${coin(0, -46, 10)}<path d="M-34-34h68C34-10 20 2 0 2S-34-10-34-34Z" fill="${PAPER}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M-27-27C-25-14-16-6-4-5" stroke="${GOLD}" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>`;
 
 /** A watchtower with a bell. */
 export const watchtower = (x: number, y: number, k = 1) =>

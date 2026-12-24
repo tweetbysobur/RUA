@@ -55,14 +55,17 @@ node scripts/smoke.mjs http://localhost:4173/ $W dashboard
 node scripts/qa.mjs http://localhost:4173/ $W    # add pages, use, owner or failures to run one part
 ```
 
-`qa.mjs` runs 157 checks in Chromium against the testnet wallet:
+`qa.mjs` runs 222 checks in Chromium against the testnet wallet:
 
 - Colour contrast of every token pair, and of the text over the hero artwork
-- axe accessibility rules and sideways scroll on 12 screens at 1280, 820 and 375px
+- White words on every gold surface, on 12 screens and under the pointer
+- axe accessibility rules and sideways scroll on 12 screens at 1280, 820 and 375px, and sideways scroll when a small phone turns
 - Skip link, sidebar, tooltips, tabs, dialog, phone drawer and focus
+- Landing page motion that plays once and comes to rest
+- The way through the gate, Back to the same place, and Forward
 - Screen transitions, and none with reduced motion
 - Owner actions up to the signature. A stand-in wallet declines each one, so nothing is sent
-- A failed download, an unreadable wallet and a testnet that never answers
+- A failed download, also behind the gate, an unreadable wallet and a testnet that never answers
 
 ## Test index
 

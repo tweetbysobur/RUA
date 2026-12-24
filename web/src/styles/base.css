@@ -19,8 +19,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 ::selection {
-  background: var(--gold);
-  color: var(--ink);
+  background: var(--action);
+  color: var(--on-action);
 }
 [hidden] {
   display: none !important;

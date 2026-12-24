@@ -6,9 +6,10 @@
   /* Palette: white and gold */
   --white: #ffffff;
   --ink: #16140f;
-  --gold: #d4a537; /* fills only, always with ink on it */
-  --gold-hover: #c29529;
-  --gold-wall: #b5841a; /* hero wall, logo tile, icons, status dots and control edges: 3 to 1 on white */
+  --gold: #d4a537; /* artwork, bars and edges. Never behind text */
+  --gold-deep: #a06b00; /* gold behind words of any size. The words are white */
+  --gold-deep-hover: #855900;
+  --gold-wall: #b5841a; /* gold behind large words, in white. Also the logo tile, icons, dots and control edges */
   --gold-text: #8f660c; /* money: every amount in the dashboard */
   --gold-dark: #7a5a0a; /* gold as text, links and focus on light */
   --gold-pale: #fbf3dc;
@@ -20,9 +21,9 @@
   --surface: var(--white);
   --text: var(--ink);
   --text-muted: #5f5a4e;
-  --action: var(--gold);
-  --action-hover: var(--gold-hover);
-  --on-action: var(--ink);
+  --action: var(--gold-deep);
+  --action-hover: var(--gold-deep-hover);
+  --on-action: var(--white);
   --link: var(--gold-dark);
   --money: var(--gold-text);
   --accent: var(--gold-wall);
@@ -70,7 +71,8 @@
   --gutter: clamp(16px, 3vw, 40px);
 
   /* Motion */
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1); /* arriving */
+  --ease-move: cubic-bezier(0.77, 0, 0.175, 1); /* travelling from one place to another */
   --fast: 150ms;
   --medium: 250ms;
   --match: 320ms;
