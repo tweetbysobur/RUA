@@ -8,7 +8,8 @@
   --ink: #16140f;
   --gold: #d4a537; /* fills only, always with ink on it */
   --gold-hover: #c29529;
-  --gold-wall: #b5841a; /* the hero wall and the logo tile: deep enough for large white shapes */
+  --gold-wall: #b5841a; /* hero wall, logo tile, icons, status dots and control edges: 3 to 1 on white */
+  --gold-text: #8f660c; /* money: every amount in the dashboard */
   --gold-dark: #7a5a0a; /* gold as text, links and focus on light */
   --gold-pale: #fbf3dc;
   --red: #a8261b; /* refusals and errors */
@@ -23,6 +24,8 @@
   --action-hover: var(--gold-hover);
   --on-action: var(--ink);
   --link: var(--gold-dark);
+  --money: var(--gold-text);
+  --accent: var(--gold-wall);
   --focus: var(--gold-dark);
   --tint: var(--gold-pale);
   --danger: var(--red);

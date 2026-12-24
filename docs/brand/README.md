@@ -48,10 +48,16 @@ Rules:
 | red on red-pale | 6.18 | 4.5 | Danger hover |
 | white on ink | 18.40 | 4.5 | Toast, tooltip, dark button |
 | white on gold-wall | 3.34 | 3 | Large words on the hero wall, and the logo |
+| gold-text on white | 5.15 | 4.5 | Amounts |
+| gold-text on canvas | 4.94 | 4.5 | Amounts |
+| gold-text on gold-pale | 4.65 | 4.5 | Amounts on hovered rows |
+| gold-wall on canvas | 3.20 | 3 | Dots, icons, control edges |
 | line-strong on white | 3.99 | 3 | Control borders |
 | line-strong on canvas | 3.82 | 3 | Control borders |
 
 Gold on white is about 2.3 to 1. The gold button therefore has a dark gold edge. Ink text over the hero artwork measured at least 5.50 to 1 at four screen sizes.
+
+In the dashboard gold marks money, live status, icons and actions. Ink is for reading: titles, addresses, dates and labels on gold. Red is only for refused, revoked, paused by the owner, and errors.
 
 ## Type and icons
 

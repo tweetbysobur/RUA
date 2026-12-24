@@ -23,6 +23,7 @@ export interface Scene {
 
 const INK = "#16140f";
 const GOLD = "#d4a537";
+const WOOD = "#7a5a0a";
 const PAPER = "#fdfbf4";
 const LAYERS = ["#f1e3b8", "#e2c471", GOLD] as const;
 
@@ -130,9 +131,9 @@ export function scene(s: Scene): string {
     const rise = foot - h * 0.3;
     if (s.gate === "shut") {
       const planks = [0.25, 0.5, 0.75].map((f) => `M${n(left + door * 2 * f)} ${n(rise)}V${n(foot)}`).join("");
-      gate = `<rect x="${n(left)}" y="${n(rise)}" width="${n(door * 2)}" height="${n(foot - rise)}" fill="${INK}"/><path d="${planks}" stroke="${GOLD}" stroke-width=".7" opacity=".55"/><rect x="${n(left + 1.5)}" y="${n(foot - h * 0.18)}" width="${n(door * 2 - 3)}" height="${n(h * 0.045)}" fill="${GOLD}"/>`;
+      gate = `<rect x="${n(left)}" y="${n(rise)}" width="${n(door * 2)}" height="${n(foot - rise)}" fill="${WOOD}"/><path d="${planks}" stroke="${GOLD}" stroke-width=".7" opacity=".55"/><rect x="${n(left + 1.5)}" y="${n(foot - h * 0.18)}" width="${n(door * 2 - 3)}" height="${n(h * 0.045)}" fill="${GOLD}"/>`;
     } else {
-      const leaf = (x: number, dir: number) => `<path d="M${n(x)} ${n(rise)}l${n(dir * door * 0.5)} ${n(h * 0.05)}V${n(foot + h * 0.035)}L${n(x)} ${n(foot)}Z" fill="${INK}"/>`;
+      const leaf = (x: number, dir: number) => `<path d="M${n(x)} ${n(rise)}l${n(dir * door * 0.5)} ${n(h * 0.05)}V${n(foot + h * 0.035)}L${n(x)} ${n(foot)}Z" fill="${WOOD}"/>`;
       gate = `<rect x="${n(left)}" y="${n(rise)}" width="${n(door * 2)}" height="${n(foot - rise)}" fill="${PAPER}"/><path d="M${n(left)} ${n(foot)}L${n(gx - 2)} ${n(rise + h * 0.12)}h4L${n(gx + door)} ${n(foot)}Z" fill="${LAYERS[1]}"/>${leaf(left, 1)}${leaf(gx + door, -1)}`;
     }
     if (s.walker !== undefined) {

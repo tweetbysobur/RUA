@@ -50,6 +50,12 @@
   text-decoration: none;
   transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
 }
+.sidebar nav a .icon {
+  color: var(--accent);
+}
+.sidebar nav a.here .icon {
+  color: inherit;
+}
 .sidebar nav a:hover {
   background: var(--tint);
   color: var(--text);
@@ -62,15 +68,11 @@
 .sidebar .group {
   margin: var(--s4) var(--s3) var(--s1);
   font-size: var(--text-xs);
-  color: var(--text-muted);
+  font-weight: 600;
+  color: var(--link);
 }
 .account button {
   width: 100%;
-  background: var(--surface);
-  border-color: var(--line-strong);
-}
-.account button:hover {
-  background: var(--tint);
 }
 @media (min-width: 961px) {
   .collapsed .sidebar .label {
@@ -223,7 +225,7 @@ h2.address {
   width: 46%;
   height: 100%;
   margin: 0;
-  border-left: 1px solid var(--ink);
+  border-left: 1px solid var(--accent);
 }
 
 /* Match cut: only the entity moves. The rest of the screen switches at once. */
@@ -298,6 +300,6 @@ h2.address {
     width: 100%;
     height: 128px;
     border-left: 0;
-    border-bottom: 1px solid var(--ink);
+    border-bottom: 1px solid var(--accent);
   }
 }

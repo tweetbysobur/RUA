@@ -210,6 +210,7 @@ function walletButton() {
   const a = state.ownerAddress;
   const button = $("connect");
   button.querySelector(".label")!.textContent = a ? short(a) : "Connect owner wallet";
+  button.classList.toggle("ghost", Boolean(a));
   button.setAttribute("aria-label", a ? `Connected account ${a}. Change wallet` : "Connect owner wallet");
 }
 
