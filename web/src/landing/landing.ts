@@ -15,10 +15,59 @@ import mandateShot from "./img/mandate.jpg";
 import receiptShot from "./img/receipt.jpg";
 
 const demo = `?wallet=${DEMO_WALLET}#/`;
-const contract = (id: string) => `https://stellar.expert/explorer/testnet/contract/${id}`;
+const explorer = "https://stellar.expert/explorer/testnet";
+const contract = (id: string) => `<a class="mono" href="${explorer}/contract/${id}" rel="noreferrer">${id}</a>`;
+const tx = (hash: string) => `<a class="mono" href="${explorer}/tx/${hash}" rel="noreferrer">${hash.slice(0, 8)}...${hash.slice(-8)}</a>`;
+const rows = (list: [string, string][]) => `<dl class="doc">${list.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
 
-const figure = (src: string, alt: string, caption: string, width: number, height: number) =>
-  `<figure class="shot"><a href="${demo}" aria-label="Open the testnet demo wallet"><img src="${src}" alt="${alt}" width="${width}" height="${height}" loading="lazy" /></a><figcaption>${caption}</figcaption></figure>`;
+/** The run of the AI demo on the wallet above, 24 December 2026. Listed in the README. */
+const LEDGER_TX = "81d58827d36c36e0116be05c00b5780c6f88b972bedb086724b6cd08d36f6c8b";
+const FEES_TX = "51564d5f7127c1dd0b6beab803d76c74888d25726e56232326c2ab498a75bdd3";
+const SHOP = "GDEOMT4TCHJLQE3DCQTZKQSE3JX62XQY4MJTWDLGLR36JCFU5K6A3VKV";
+const receipt = `${demo}receipt/${FEES_TX}`;
+
+/** Tabs: buttons over panels. wire() below makes them work. */
+const tabs = (id: string, label: string, list: [string, string][]) => `
+<div class="tabset" id="${id}">
+  <div class="tablist" role="tablist" aria-label="${label}">${list
+    .map(([name], i) => `<button type="button" role="tab" id="${id}-tab-${i}" aria-controls="${id}-panel-${i}" aria-selected="${i === 0}" tabindex="${i ? -1 : 0}">${name}</button>`)
+    .join("")}</div>
+  ${list.map(([, body], i) => `<div role="tabpanel" id="${id}-panel-${i}" aria-labelledby="${id}-tab-${i}" tabindex="0"${i ? " hidden" : ""}>${body}</div>`).join("")}
+</div>`;
+
+const slip = (amount: string, what: string, stamp: string, refused: boolean, list: [string, string][]) => `
+<div class="slip">
+  <div class="slip-top"><div><strong>${amount}</strong><p>${what}</p></div><span class="stamp${refused ? " no" : ""}">${stamp}</span></div>
+  ${rows(list)}
+</div>`;
+const payments = tabs("pay", "Payments from the demo", [
+  ["Pay a shop", slip("0.2 XLM", "Live network fee data, picked by an AI model", "Proof checked", false, [["To", `<span class="mono">${SHOP}</span>`], ["Transaction", tx(FEES_TX)]])],
+  ["Over the limit", slip("6 XLM", "A full network report, picked by the same model", "Refused", true, [["Why", "Over the private 5 XLM limit. The agent is told only that it was refused."], ["Transaction", "None. Nothing was sent."]])],
+  ["Check a receipt", slip("0.2 XLM", "Payment number 3 under mandate #1", "On the ledger", false, [["Ledger", "6420662"], ["Network fee", "0.0026142 XLM"], ["Receipt", `<a href="${receipt}">Check it against the ledger</a>`]])],
+]);
+
+const PANEL = 300;
+const dunes = (seed: string, rest: Partial<Scene>) => scene({ seed, width: PANEL, height: 150, ...rest });
+const card = (art: string, title: string, text: string) => `<li>${art}<h3>${title}</h3><p>${text}</p></li>`;
+
+const steps = (list: string[], screen: string) => `<div class="steps"><ol>${list.map((s) => `<li>${s}</li>`).join("")}</ol>${screen}</div>`;
+const shot = (src: string, alt: string) => `<img class="screen" src="${src}" alt="${alt}" width="1140" height="855" loading="lazy" />`;
+const aiRun = `<figure class="run"><pre class="code" tabindex="0" aria-label="Output of the AI demo"><code>AI wants the full network report, 6 XLM
+the owner's policy refused this payment
+<b class="no">No transaction sent</b>
+
+AI wants the latest ledger, 0.1 XLM
+proof ready for payment #2 of mandate 1
+<b>paid on chain, tx ${LEDGER_TX.slice(0, 8)}</b>
+
+AI wants the fee data, 0.2 XLM
+proof ready for payment #3 of mandate 1
+<b>paid on chain, tx ${FEES_TX.slice(0, 8)}</b></code></pre><figcaption>Shortened from the testnet run on 24 December 2026.</figcaption></figure>`;
+const how = tabs("flow", "How it works", [
+  ["Set a mandate", steps(["<b>Write the rules.</b> Approved merchants, a limit per payment, a total budget and an end time.", "<b>Keep them.</b> The rules stay in a file with you and your prover. Only a commitment goes on chain.", "<b>Sign once.</b> The mandate names one agent. You can pause or revoke it later."], shot(mandateShot, "Mandate #1 in the dashboard: active, 0.6 XLM spent in 4 payments, and the agent's address"))],
+  ["Agent pays with a proof", steps(["<b>The agent picks.</b> A shop answers with an x402 price. In the demo an AI model decides what to buy.", "<b>Your prover answers.</b> It returns a proof if the payment fits the rules. If not, it says refused.", "<b>The contract checks.</b> It verifies the proof against its own record of spending, then pays. Each proof works once."], aiRun)],
+  ["Anyone checks the receipt", steps(["<b>Open a payment.</b> The receipt shows the amount, the merchant, the mandate and the ledger.", "<b>Compare it.</b> The dashboard reads the ledger again and checks each line.", "<b>See what is missing.</b> The limit, the budget and the approved list are not there."], shot(receiptShot, "Receipt for one testnet payment: network, fee, transaction, ledger, mandate and spending so far"))],
+]);
 
 /** Three real demo amounts drawn to scale against the private limit. */
 const X0 = 20;
@@ -40,40 +89,26 @@ const limitDrawing = `<figure class="drawing">
   <figcaption>Amounts from the testnet demo, to scale. The limit is private: the chain never sees the number.</figcaption>
 </figure>`;
 
-/** The four steps share one landscape, so the panels join into one road. */
-const PANEL = 300;
-const panel = (i: number, rest: Partial<Scene>) => scene({ seed: "rua-road", width: PANEL, height: 190, offset: i * PANEL, ...rest });
-const steps = [
-  panel(0, { prop: (g) => tablet(PANEL * 0.5, g(PANEL * 0.5) + 8, 1.15) }),
-  panel(1, { prop: (g) => traveller(PANEL * 0.42, g(PANEL * 0.42) + 12, 74) + coin(PANEL * 0.7, g(PANEL * 0.7) - 34, 15) }),
-  panel(2, { gate: "shut", gateAt: 0.5, prop: () => key(PANEL * 0.16, 62, 1.1) }),
-  panel(3, { gate: "open", gateAt: 0.5, walker: 0.8 }),
-];
-const control = (art: string, title: string, text: string) => `<li>${art}<h3>${title}</h3><p>${text}</p></li>`;
-const dunes = (seed: string, rest: Partial<Scene>) => scene({ seed, width: PANEL, height: 150, ...rest });
-
 /** Words land one by one, then the wall goes up behind the last two. */
 const headline =
   "Let Your Agent Pay Inside".split(" ").map((w, i) => `<span class="word" style="--i:${i}">${w}</span>`).join(" ") +
   ` <span class="wall"><span>Private Limits</span></span>`;
 
 const faq: [string, string][] = [
-  ["What is a mandate?", "Permission for one agent to spend from your wallet. It sets which merchants the agent may pay, the most it may pay at once, a total budget and an end time."],
-  ["Why not keep the limits in the contract?", "Anyone can read contract storage, so your vendor list and budget would be public. RUA stores only a commitment on chain, and a proof shows that each payment fits it."],
-  ["Where is the AI?", "It does the shopping. In the demo an AI model gets a task, reads a price list and decides what to buy. It never sees your limits. When it picks something over them, your prover refuses and no money moves."],
-  ["What does the agent see?", "Its own mandate number and a proof or the word \"refused\". It is never told which rule failed, though it can learn a little by trying different payments."],
+  ["Is this real money?", "No. RUA runs on Stellar testnet, where XLM has no value. It has had no external audit, and both circuit setup contributions came from the builder, so do not use it for real funds."],
+  ["Who can see my limits?", "You and the prover you run. The chain holds only a commitment. Everyone can see each payment's merchant and amount, the mandate it used and that mandate's running total. An agent can learn a little by trying different payments, so the prover limits and locks out repeated tries."],
+  ["Where is the AI?", "It does the shopping. In the demo an AI model gets a task, reads a price list and decides what to buy. It never sees a key or your limits."],
+  ["What stops a replay?", "Each proof is tied to one payment number, so the contract accepts it once. A transaction hash is public, so the agent also keeps a secret per payment, and the demo shop refuses a copied hash."],
+  ["Can I stop my agent?", "Yes. Pause one mandate or the whole wallet, or revoke a mandate for good. You can also withdraw at any time."],
   ["What if someone steals the agent's key?", "The key alone cannot spend. Each payment also needs a proof from your prover, which has its own token. If both leak, payments still have to fit the mandate until you pause or revoke it."],
-  ["What if the prover is offline?", "The agent cannot pay until it is back. Your funds stay in the wallet, and you can still withdraw with the owner key."],
   ["What if I lose the owner key?", "A recovery address you set earlier can take over after a delay. If both keys are lost, the funds are stuck."],
-  ["Can I use it with real money?", "No. It runs on Stellar testnet and has had no external audit."],
-  ["Can I try it without a wallet?", `Yes. <a href="${demo}">Open the demo wallet</a> to read its mandates and payments and check any receipt against the ledger. You need the owner's key only to make changes.`],
 ];
 
 const page = `
 <a class="skip" href="#content">Skip to content</a>
 <header class="nav">
   <a class="brand" href="#home">${mark()}RUA</a>
-  <nav aria-label="Page"><a href="#how">How it works</a><a href="#controls">Controls</a><a href="#developers">Developers</a><a href="#privacy">Privacy</a><a href="#faq">FAQ</a></nav>
+  <nav aria-label="Page"><a href="#how">How it works</a><a href="#try">Try it</a><a href="#proof">On chain</a><a href="#faq">FAQ</a></nav>
   <a class="btn" href="#/">Open dashboard</a>
 </header>
 <main id="content" tabindex="-1">
@@ -93,87 +128,90 @@ const page = `
     </picture>
   </section>
 
-  <section id="how" class="band">
-    <h2>How a payment is decided</h2>
-    <ol class="flow">
-      <li>${steps[0]}<h3>The owner writes a mandate</h3><p>Merchants, a limit per payment, a total budget and a time window. Only a commitment to them goes on chain.</p></li>
-      <li>${steps[1]}<h3>The agent asks to pay</h3><p>A merchant answers with an x402 price. The agent checks the site against its own list, then asks the owner's prover.</p></li>
-      <li>${steps[2]}<h3>The prover proves or refuses</h3><p>If the payment fits the private policy it returns a proof. If not, it answers "refused" and nothing is sent.</p></li>
-      <li>${steps[3]}<h3>The wallet verifies, then pays</h3><p>The contract checks the proof against its own record of spending. Each proof works for one payment.</p></li>
-    </ol>
+  <section class="pay" aria-label="Real payments from the demo">
+    ${payments}
+    <p class="note">Real results from the testnet demo on 24 December 2026.</p>
   </section>
 
-  <section class="split">
-    ${limitDrawing}
-    <div>
-      <h2>A refusal costs nothing</h2>
-      <p>A payment the mandate does not allow cannot be proven, so it never reaches the chain. The demo also refuses a merchant the mandate does not list.</p>
-      <p>A transaction hash is public, so it cannot show who paid. The agent also keeps a secret per payment, and the demo shop refuses a copied hash.</p>
-    </div>
-  </section>
-
-  <section id="controls" class="band">
-    <h2>What the owner can do</h2>
-    <div class="cards">
-      ${figure(mandateShot, "Mandate detail: status, spent amount, agent address, owner, window and policy commitment", "Each mandate shows its agent, window, spending and status. The budget appears only after you load your own policy file.", 1140, 855)}
-      ${figure(receiptShot, "Receipt details for one testnet payment: network, fee, transaction, ledger, mandate and reference", "Every payment has a receipt that is checked again against the ledger.", 1140, 855)}
-    </div>
-    <ul class="controls">
-      ${control(dunes("stop", { gate: "shut", gateAt: 0.62, walker: 1 }), "Stop spending", "Pause one mandate or the whole wallet. Revoke a mandate for good.")}
-      ${control(dunes("terms", { prop: (g) => tablet(PANEL * 0.5, g(PANEL * 0.5) + 6) }), "Change terms", "Move the end time or replace the private policy. Old proofs stop working.")}
-      ${control(dunes("custody", { prop: (g) => bowl(PANEL * 0.48, g(PANEL * 0.48) + 6, 1.2) }), "Keep custody", "Withdraw at any time, hand ownership to a new address, or set a delayed recovery address.")}
-      ${control(dunes("watch", { prop: (g) => watchtower(PANEL * 0.48, g(PANEL * 0.48) + 6) }), "Watch", "Alerts for bursts, large payments, new merchants and prover refusals. They inform and never block.")}
+  <section id="ways">
+    <h2><span>Three things</span> your agent's wallet needs</h2>
+    <ul class="trio">
+      ${card(dunes("terms", { prop: (g) => tablet(PANEL * 0.5, g(PANEL * 0.5) + 6) }), "Private limits", "Your approved merchants, limit per payment and budget stay with you. The agent and the public see only the payments it makes.")}
+      ${card(dunes("proofs", { gate: "open", gateAt: 0.64, prop: () => key(PANEL * 0.2, 48, 1.1) }), "Proof-checked payments", "Every payment carries a zero-knowledge proof that it fits your rules. No proof, no payment.")}
+      ${card(dunes("stop", { gate: "shut", gateAt: 0.62, walker: 1 }), "Owner control", "Pause, revoke or withdraw at any time. Set a recovery address in case you lose your key.")}
     </ul>
   </section>
 
-  <section id="developers" class="split">
-    <div>
-      <h2>Built for agent developers</h2>
-      <p>Payments follow x402 v2 with the <code>rua-zk</code> scheme. The wallet pays by contract call, so the merchant checks the transaction itself. The repository has the agent, the owner's prover, a demo merchant and the receipt checker.</p>
-      <p><a href="${REPOSITORY}" rel="noreferrer">Repository on GitHub</a></p>
-    </div>
-    <pre class="code" tabindex="0" aria-label="Commands"><code># testnet demo, from the repository root
-scripts/start.sh
-
-cd agent
-npm run prover      # owner's policy prover
-npm run merchant    # demo merchant
-npm run agent -- fetch http://localhost:4021/fees</code></pre>
+  <section id="how" class="band">
+    <h2><span>How it works,</span> from rule to receipt</h2>
+    ${how}
   </section>
 
-  <section id="privacy" class="band">
-    <h2>What is private, and what is not</h2>
-    <div class="sides">
-      <div class="behind"><h3>Stays private</h3><ul><li>Approved merchants</li><li>Limit per payment</li><li>Budget</li><li>Task</li></ul><p>The agent never sees these either.</p></div>
-      <div class="front"><h3>Visible on chain</h3><ul><li>Merchant and amount of each payment</li><li>The mandate it used</li><li>That mandate's running total</li></ul></div>
+  <section id="try">
+    <h2><span>Try it</span> yourself</h2>
+    <ul class="trio plain">
+      <li><h3>Run the start script</h3><p>Deploys your own testnet wallet, then runs the payments and refusals.</p><pre class="code" tabindex="0" aria-label="Start command"><code>scripts/start.sh</code></pre><a href="${REPOSITORY}" rel="noreferrer">Repository on GitHub</a></li>
+      <li><h3>Watch a refusal</h3><p>Give an AI model a task and see it hit the limit. Needs an API key for a model.</p><pre class="code" tabindex="0" aria-label="AI demo command"><code>scripts/start.sh --ai</code></pre><a href="#pay" data-tab="1">See the recorded refusal</a></li>
+      <li><h3>Verify a receipt</h3><p>Check a real payment against the ledger in your browser. No account needed.</p>${dunes("custody", { height: 96, prop: (g) => bowl(PANEL * 0.48, g(PANEL * 0.48) + 6, 0.8) })}<a href="${receipt}">Open the receipt</a></li>
+    </ul>
+  </section>
+
+  <section id="proof" class="band split">
+    <div>
+      <h2><span>Proof</span> on chain</h2>
+      ${rows([
+        ["Wallet", contract(DEMO_WALLET)],
+        ["Verifier", contract(DEMO_VERIFIER)],
+        ["AI payments", `${tx(LEDGER_TX)}<br />${tx(FEES_TX)}`],
+        ["Lifecycle test", "32 of 32 checks passed with real transactions on 22 December, on an earlier wallet running the same contract code."],
+        ["Fee", "About 0.003 XLM a payment"],
+      ])}
     </div>
-    <dl class="doc">
-      <div><dt>Can be probed</dt><dd>An agent holding a prover token can learn a little by trying merchants and amounts. Rate limits and lockout slow this down.</dd></div>
-      <div><dt>Trusted setup</dt><dd>Both circuit contributions came from the builder's own environments, so they are not independent.</dd></div>
-      <div><dt>Review status</dt><dd>No external audit. This is hackathon code on testnet and must not hold real money.</dd></div>
-    </dl>
+    ${limitDrawing}
   </section>
 
   <section id="faq" class="split">
     <div>
-      <h2>Questions</h2>
+      <h2><span>Common</span> questions</h2>
       <div class="faq-art">${dunes("faq", { height: 200, prop: (g) => watchtower(PANEL * 0.3, g(PANEL * 0.3) + 6, 1.15) + traveller(PANEL * 0.62, g(PANEL * 0.62) + 14, 62) })}</div>
     </div>
     <div class="faq">${faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>
   </section>
 
   <section class="end">
-    <h2>Look at a real wallet</h2>
-    <p>Reading needs no account. Making changes needs the owner's key.</p>
-    <div class="row"><a class="btn" href="${demo}">Open the testnet demo wallet</a></div>
-    <dl class="doc">
-      <div><dt>Wallet</dt><dd><a class="mono" href="${contract(DEMO_WALLET)}" rel="noreferrer">${DEMO_WALLET}</a></dd></div>
-      <div><dt>Verifier</dt><dd><a class="mono" href="${contract(DEMO_VERIFIER)}" rel="noreferrer">${DEMO_VERIFIER}</a></dd></div>
-    </dl>
+    <h2>Let your agent pay inside limits only you can see</h2>
+    <p>Reading a wallet needs no account.</p>
+    <a class="btn dark" href="#/">Open dashboard</a>
     ${scene({ seed: "end", width: 1200, height: 200, gate: "open", gateAt: 0.8, walker: 0.9, sky: false })}
   </section>
 </main>
-<footer>RUA on Stellar testnet. Apache License 2.0.</footer>`;
+<footer><span>RUA on Stellar testnet. Not audited. Apache License 2.0.</span><a href="${REPOSITORY}" rel="noreferrer">GitHub</a></footer>`;
+
+function pick(set: Element, index: number, focus = false) {
+  const buttons = Array.from(set.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+  buttons.forEach((b, i) => {
+    b.setAttribute("aria-selected", String(i === index));
+    b.tabIndex = i === index ? 0 : -1;
+    document.getElementById(b.getAttribute("aria-controls")!)!.hidden = i !== index;
+  });
+  if (focus) buttons[index]!.focus();
+}
+
+function wire(root: HTMLElement) {
+  for (const set of Array.from(root.querySelectorAll(".tabset"))) {
+    const buttons = Array.from(set.querySelectorAll('[role="tab"]'));
+    buttons.forEach((b, i) => b.addEventListener("click", () => pick(set, i)));
+    set.querySelector('[role="tablist"]')!.addEventListener("keydown", (ev) => {
+      const at = buttons.indexOf(ev.target as Element);
+      const last = buttons.length - 1;
+      const next = { ArrowRight: at === last ? 0 : at + 1, ArrowLeft: at ? at - 1 : last, Home: 0, End: last }[(ev as KeyboardEvent).key];
+      if (next === undefined) return;
+      ev.preventDefault();
+      pick(set, next, true);
+    });
+  }
+  root.querySelector("[data-tab]")!.addEventListener("click", () => pick(root.querySelector("#pay")!, 1));
+}
 
 let drawn = false;
 
@@ -181,6 +219,7 @@ export function show() {
   const root = document.getElementById("landing")!;
   if (!drawn) {
     root.innerHTML = page;
+    wire(root);
     drawn = true;
   }
   document.title = "RUA: agent payments inside private limits";

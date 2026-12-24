@@ -3,6 +3,11 @@
   --wide: 1120px;
   background: var(--surface);
 }
+/* The dashboard's main column does not apply here. */
+#landing main {
+  max-width: none;
+  padding: 0;
+}
 #landing p,
 #landing figcaption,
 #landing .doc dd {
@@ -206,30 +211,6 @@
   padding-inline: var(--s4);
 }
 
-/* Image cards: fixed ratio, cropped from the top left, text below, never over the picture. */
-.shot,
-.drawing {
-  margin: 0;
-}
-.shot img {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  object-position: left top;
-  background: var(--tint);
-  border: var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-2);
-  transition: border-color var(--fast) var(--ease);
-}
-.shot a {
-  display: block;
-  border-radius: var(--radius-lg);
-}
-.shot a:hover img {
-  border-color: var(--gold-dark);
-}
 figcaption {
   margin-top: var(--s3);
   font-size: var(--text-sm);
@@ -238,83 +219,6 @@ figcaption {
 #landing .band {
   background: var(--canvas);
   border-block: var(--border);
-}
-/* Steps are one road cut into four panels. */
-.flow,
-.controls {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.flow {
-  border: 1px solid var(--ink);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  overflow: hidden;
-}
-.flow li + li {
-  border-left: 1px solid var(--ink);
-}
-.flow .scene {
-  aspect-ratio: 300 / 190;
-  margin-bottom: var(--s4);
-  border-bottom: 1px solid var(--ink);
-}
-.flow h3,
-.flow p {
-  padding-inline: var(--s4);
-}
-.flow p {
-  padding-bottom: var(--s5);
-}
-.controls {
-  gap: var(--s5) var(--s4);
-}
-.controls .scene {
-  aspect-ratio: 2;
-  margin-bottom: var(--s4);
-  border: 1px solid var(--ink);
-  border-radius: var(--radius-md);
-}
-/* Private and public, split by the wall. */
-.sides {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: 1px solid var(--ink);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  margin-bottom: var(--s6);
-}
-.sides > div {
-  padding: var(--s6);
-}
-.sides ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  font-size: var(--text-lg);
-  font-weight: 600;
-  line-height: 1.7;
-}
-.sides p {
-  margin-top: var(--s4);
-}
-#landing .sides h3 {
-  font-size: var(--text-md);
-  font-weight: 500;
-}
-.behind {
-  background: var(--ink);
-  color: var(--white);
-}
-.behind h3 {
-  color: var(--gold);
-}
-.front {
-  background: var(--gold);
-  color: var(--ink);
 }
 .split {
   display: grid;
@@ -338,12 +242,6 @@ figcaption {
   font-family: var(--font-ui);
 }
 
-.cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s5);
-  margin-bottom: var(--s7);
-}
 .code {
   margin: 0;
   padding: var(--s5);
@@ -356,6 +254,9 @@ figcaption {
 }
 #landing .end {
   background: var(--tint);
+}
+.end {
+  text-align: center;
 }
 .end > * + * {
   margin-top: var(--s4) !important;
@@ -413,11 +314,186 @@ figcaption {
   margin-inline: calc(50% - 50vw);
   height: 200px;
 }
-.end .doc > div {
-  border-color: var(--gold);
-}
 #landing footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s3);
   padding-block: var(--s5);
+}
+
+/* Payment slips, straight under the artwork. */
+#landing .pay {
+  padding-block: 0 var(--s7);
+}
+.pay .tabset {
+  position: relative;
+  z-index: 2;
+  max-width: 720px;
+  margin: -40px auto 0;
+  padding: var(--s4);
+  background: var(--surface);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-lg);
+}
+.pay .note {
+  margin-top: var(--s3);
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.tablist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.tablist button {
+  min-height: 44px;
+  padding-inline: var(--s4);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-weight: 500;
+}
+.tablist button:hover {
+  background: var(--tint);
+}
+.tablist button[aria-selected="true"] {
+  background: var(--gold);
+  border-color: var(--ink);
+}
+.slip {
+  padding: var(--s5) var(--s2) 0;
+}
+.slip-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  margin-bottom: var(--s4);
+}
+.slip strong {
+  font-size: var(--text-2xl);
+  line-height: 1.2;
+  color: var(--money);
+  font-variant-numeric: tabular-nums;
+}
+.stamp {
+  flex: none;
+  padding: var(--s2) var(--s3);
+  background: var(--gold);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  rotate: -4deg;
+}
+.stamp.no {
+  background: var(--red-pale);
+  color: var(--red);
+  border-color: var(--red);
+  outline-color: var(--red);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stamp {
+    animation: stamp 220ms var(--ease) backwards;
+  }
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    scale: 1.35;
+  }
+}
+/* Section headings: a quiet start, then the point. */
+#landing h2 > span {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.trio {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s5);
+}
+.trio .scene {
+  aspect-ratio: 2;
+  margin-bottom: var(--s4);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-md);
+}
+.trio.plain li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s3);
+  padding: var(--s5);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-lg);
+}
+#landing .trio.plain h3 {
+  margin: 0;
+}
+.trio.plain .code,
+.trio.plain .scene {
+  width: 100%;
+  margin: auto 0 0;
+}
+.trio.plain .code {
+  padding: var(--s4);
+  border-radius: var(--radius-md);
+}
+.trio.plain .scene {
+  aspect-ratio: auto;
+  height: 58px;
+}
+.steps {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: var(--s7);
+  align-items: center;
+  padding-top: var(--s6);
+}
+.steps ol {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: var(--s5);
+  font-family: var(--font-read);
+  font-size: var(--text-lg);
+}
+.steps li::marker {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  color: var(--gold-text);
+}
+.steps li b {
+  font-family: var(--font-ui);
+}
+.screen {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-lg);
+}
+.run,
+.drawing {
+  margin: 0;
+}
+.run .code {
+  background: var(--surface);
+  border: 1px solid var(--ink);
+}
+.run b {
+  color: var(--gold-text);
+}
+.run b.no {
+  color: var(--red);
 }
 
 @media (max-width: 960px) {
@@ -427,15 +503,9 @@ figcaption {
   .split {
     grid-template-columns: minmax(0, 1fr);
   }
-  .flow,
-  .controls {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .flow li:nth-child(3) {
-    border-left: 0;
-  }
-  .flow li:nth-child(n + 3) {
-    border-top: 1px solid var(--ink);
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s6);
   }
   .nav nav {
     display: none;
@@ -448,18 +518,14 @@ figcaption {
   #landing section {
     padding-block: var(--s7);
   }
-  .flow,
-  .cards,
-  .controls,
-  .sides {
+  .trio {
     grid-template-columns: minmax(0, 1fr);
   }
-  .flow li + li {
-    border-left: 0;
-    border-top: 1px solid var(--ink);
+  .slip-top {
+    align-items: flex-start;
   }
-  .sides > div {
-    padding: var(--s5) var(--s4);
+  .stamp {
+    font-size: var(--text-sm);
   }
   .nav {
     width: auto;

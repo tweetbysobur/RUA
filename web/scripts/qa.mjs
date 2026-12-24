@@ -137,6 +137,28 @@ if (runs("pages")) for (const [width, height] of [[1280, 800], [820, 1180], [375
   await page.context().close();
 }
 
+// ----- Landing page tabs: mouse, keyboard, and a clean scan of every panel -----
+
+if (runs("use")) for (const width of [1280, 375]) {
+  const page = await newPage(width, 800, { reducedMotion: "reduce" });
+  await page.goto(url);
+  await page.waitForSelector("#landing h1");
+  const hero = await page.evaluate(() => document.querySelector(".hero").getBoundingClientRect().width);
+  check(hero === width, `hero artwork spans the screen at ${width}`, `${hero}`);
+  await page.locator("[data-tab]").click();
+  check((await page.locator("#pay [role=tabpanel]:visible").textContent()).includes("Nothing was sent"), `the refusal link opens its slip at ${width}`);
+  await page.locator("#flow-tab-0").focus();
+  await page.keyboard.press("ArrowRight");
+  const at = await page.evaluate(() => [document.activeElement.id, document.querySelectorAll("#flow [role=tabpanel]:not([hidden])").length, document.querySelector("#flow-panel-1").hidden]);
+  check(at[0] === "flow-tab-1" && at[1] === 1 && !at[2], `arrow keys move the how it works tabs at ${width}`);
+  await scan(page, `landing, second tabs at ${width}`);
+  await page.locator("#pay-tab-2").click();
+  await page.keyboard.press("Tab");
+  await page.locator("#flow-tab-2").click();
+  await scan(page, `landing, third tabs at ${width}`);
+  await page.context().close();
+}
+
 // ----- Text over the hero artwork -----
 
 if (runs("use")) for (const [width, height] of [[1440, 900], [1280, 720], [820, 1180], [375, 812]]) {
