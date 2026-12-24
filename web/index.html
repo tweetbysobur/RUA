@@ -3,35 +3,81 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>RUA wallet</title>
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="description" content="A wallet an AI agent can spend from, with private spending limits enforced on Stellar testnet." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://rua.abdulsobur.xyz/" />
+    <meta property="og:title" content="RUA: agent payments inside private limits" />
+    <meta property="og:description" content="A wallet an AI agent can spend from, with private spending limits enforced on Stellar testnet." />
+    <meta property="og:image" content="https://rua.abdulsobur.xyz/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>RUA: agent payments inside private limits</title>
   </head>
   <body>
-    <header class="bar">
-      <a class="wordmark" href="./">RUA</a>
-      <span class="net">Stellar testnet</span>
-      <button id="connect" class="ghost" type="button">Connect owner wallet</button>
-    </header>
-    <main>
-      <form id="lookup" class="lookup">
-        <label for="wallet-id">Wallet contract</label>
-        <div class="row">
-          <input id="wallet-id" name="wallet" placeholder="C..." spellcheck="false" autocomplete="off" required />
-          <button type="submit">Open</button>
+    <div id="landing" hidden></div>
+
+    <div id="app" class="app" hidden>
+      <a class="skip" href="#main">Skip to content</a>
+      <header class="topbar">
+        <a class="brand" href="#home"><span data-mark></span>RUA</a>
+        <button id="menu" type="button" class="icon-btn" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><span data-icon="menu" data-size="24"></span></button>
+      </header>
+      <div id="scrim" class="scrim"></div>
+      <aside id="sidebar" class="sidebar">
+        <div class="side-head">
+          <a class="brand tip" href="#home" data-tip="RUA home"><span data-mark></span><span class="label">RUA</span><span class="sr-only"> home</span></a>
+          <button id="collapse" type="button" class="icon-btn" aria-label="Collapse sidebar"></button>
+          <button id="drawer-close" type="button" class="icon-btn" aria-label="Close navigation"><span data-icon="close"></span></button>
         </div>
-      </form>
-      <p id="message" class="message" role="status"></p>
-      <section id="wallet-view" hidden>
-        <nav>
-          <a href="#/">Overview</a>
-          <a href="#/mandates">Mandates</a>
-          <a href="#/activity">Activity</a>
-          <a href="#/alerts">Alerts</a>
+        <nav aria-label="Dashboard">
+          <a href="#/" class="tip" data-tip="Overview"><span data-icon="overview"></span><span class="label">Overview</span></a>
+          <p class="group">Authority</p>
+          <a href="#/agents" class="tip" data-tip="Agents"><span data-icon="agent"></span><span class="label">Agents</span></a>
+          <a href="#/mandates" class="tip" data-tip="Mandates"><span data-icon="mandate"></span><span class="label">Mandates</span></a>
+          <p class="group">Money</p>
+          <a href="#/activity" class="tip" data-tip="Payments"><span data-icon="receipt"></span><span class="label">Payments</span></a>
+          <a href="#/analytics" class="tip" data-tip="Spending"><span data-icon="chart"></span><span class="label">Spending</span></a>
+          <p class="group">Safety</p>
+          <a href="#/alerts" class="tip" data-tip="Alerts"><span data-icon="bell"></span><span class="label">Alerts</span></a>
+          <a href="#/security" class="tip" data-tip="Security"><span data-icon="shield"></span><span class="label">Security</span></a>
         </nav>
-        <section id="review" class="review" hidden></section>
-        <div id="view"></div>
-      </section>
-    </main>
-    <footer>Stellar testnet. Testnet keys. Setup-key contributors were not independent.</footer>
+        <div class="account">
+          <button id="connect" type="button" class="tip" data-tip="Owner wallet"><span data-icon="wallet"></span><span class="label">Connect owner wallet</span></button>
+        </div>
+      </aside>
+      <div id="main-col" class="main-col">
+        <main id="main" tabindex="-1">
+          <div id="wallet-line" class="wallet-line" hidden>
+            <span><span class="note">Wallet contract</span><span id="wallet-shown" class="mono"></span></span>
+            <span class="wallet-tools">
+              <span id="read-at" class="note"></span>
+              <button id="refresh" type="button" class="icon-btn" aria-label="Refresh figures" title="Refresh figures"></button>
+              <button id="change" type="button" class="ghost" aria-expanded="false" aria-controls="lookup">Change wallet</button>
+            </span>
+          </div>
+          <form id="lookup" class="lookup row">
+            <label for="wallet-id">Wallet contract<input id="wallet-id" name="wallet" placeholder="C..." spellcheck="false" autocomplete="off" required /></label>
+            <button type="submit">Open</button>
+          </form>
+          <p id="message" class="message" role="status"></p>
+          <section id="wallet-view">
+            <div id="stale"></div>
+            <section id="review" class="card review" aria-label="Review before signing" hidden></section>
+            <div id="view"></div>
+          </section>
+        </main>
+        <footer>Stellar testnet. Testnet keys. Setup-key contributors were not independent. Not audited.</footer>
+      </div>
+      <dialog id="dialog" aria-labelledby="dialog-title">
+        <h2 id="dialog-title">Receipt data</h2>
+        <pre></pre>
+        <form method="dialog"><button>Close</button></form>
+      </dialog>
+      <div id="toasts" class="toasts" aria-live="polite"></div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -6,6 +6,7 @@ import { Networks, contract, nativeToScVal, rpc, scValToNative, xdr } from "@ste
 import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
 import { toHex } from "@agent/constants";
 import type { PaidEvent, WalletEvent } from "./alerts";
+import { eventWindows } from "./app/logic";
 
 export const RPC_URL = import.meta.env.VITE_RPC_URL ?? "https://soroban-testnet.stellar.org";
 export const PASSPHRASE = Networks.TESTNET;
@@ -104,8 +105,7 @@ export async function scanEvents(walletId: string): Promise<EventScan> {
     contractIds: [walletId],
     topics: names.map((t) => [sym(t), "**"]),
   }));
-  const windows: number[] = [];
-  for (let from = health.oldestLedger; from <= health.latestLedger; from += EVENT_WINDOW) windows.push(from);
+  const windows = eventWindows(health.oldestLedger, health.latestLedger, EVENT_WINDOW);
   const pages = await Promise.all(
     windows.map((from) => server.getEvents({ startLedger: from, endLedger: Math.min(from + EVENT_WINDOW, health.latestLedger + 1), filters, limit: 1000 })),
   );
@@ -133,7 +133,7 @@ export async function scanEvents(walletId: string): Promise<EventScan> {
     const mandate = topics[1] !== undefined && /^mandate/.test(name) ? Number(topics[1]) : undefined;
     other.push({ kind: name as WalletEvent["kind"], at, tx: e.txHash, ...(mandate ? { mandate } : {}), detail: describe(name, mandate, data) });
   }
-  return { paid, other, fromLedger: health.oldestLedger, toLedger: health.latestLedger };
+  return { paid, other, fromLedger: windows[0]!, toLedger: health.latestLedger };
 }
 
 function describe(name: string, mandate: number | undefined, d: Record<string, unknown>): string {
@@ -159,9 +159,24 @@ function describe(name: string, mandate: number | undefined, d: Record<string, u
   }
 }
 
-/** Sign and send, then wait for the ledger. Returns the transaction hash. */
-export async function submit(tx: contract.AssembledTransaction<unknown>): Promise<string> {
-  const sent = await tx.signAndSend();
+/** Network fee charged for a confirmed transaction, or null if RPC no longer keeps it. */
+export async function feeCharged(hash: string): Promise<bigint | null> {
+  const tx = await server.getTransaction(hash);
+  if (tx.status === rpc.Api.GetTransactionStatus.NOT_FOUND) return null;
+  return BigInt(tx.resultXdr.feeCharged.toString());
+}
+
+/**
+ * Sign and send, then wait for the ledger. `onSent` runs once the network has
+ * the transaction. Returns the hash only after the ledger reports success.
+ */
+export async function submit(tx: contract.AssembledTransaction<unknown>, onSent?: (hash: string) => void): Promise<string> {
+  const sent = await tx.signAndSend({
+    watcher: {
+      onSubmitted: (r) => r?.hash && onSent?.(r.hash),
+      onProgress: () => {},
+    },
+  });
   const hash = sent.sendTransactionResponse?.hash;
   if (!hash || sent.getTransactionResponse?.status !== "SUCCESS") throw new Error(`Not confirmed${hash ? ` (tx ${hash})` : ""}`);
   return hash;

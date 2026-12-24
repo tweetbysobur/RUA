@@ -1,0 +1,384 @@
+// Quality checks on the built site against a live testnet wallet. Nothing is
+// signed or sent: the owner flows use a stand-in wallet extension that only
+// reports the owner's public address and declines every signature, and any
+// sendTransaction call is blocked and counted.
+// Needs: npm install --no-save playwright@1.66.1 axe-core@4.14.1
+// Usage: node scripts/qa.mjs <preview-url> <wallet-id>
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const [url, wallet] = process.argv.slice(2);
+const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
+const browser = await chromium.launch();
+let failed = 0;
+const check = (ok, name, detail = "") => {
+  if (!ok) failed++;
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? `  (${detail})` : ""}`);
+};
+
+// ----- Colour contrast of the token pairs -----
+
+const tokens = readFileSync(fileURLToPath(new URL("../src/styles/tokens.css", import.meta.url)), "utf8");
+const hex = Object.fromEntries([...tokens.matchAll(/--([\w-]+): (#[0-9a-f]{6})/g)].map((m) => [m[1], m[2]]));
+const luminance = (rgb) => {
+  const [r, g, b] = rgb.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const pairs = [
+  // [foreground, background, minimum, use]
+  ["ink", "white", 4.5, "body text on cards"],
+  ["ink", "canvas", 4.5, "body text on the app canvas"],
+  ["ink", "gold", 4.5, "primary button and current nav item"],
+  ["ink", "gold-hover", 4.5, "primary button on hover"],
+  ["ink", "gold-pale", 4.5, "hovered rows, landing end section"],
+  ["text-muted", "white", 4.5, "supporting text on cards"],
+  ["text-muted", "canvas", 4.5, "supporting text on canvas"],
+  ["text-muted", "gold-pale", 4.5, "supporting text on pale gold"],
+  ["gold-dark", "white", 4.5, "links"],
+  ["gold-dark", "canvas", 4.5, "links on canvas"],
+  ["gold-dark", "gold-pale", 4.5, "links on pale gold"],
+  ["red", "white", 4.5, "errors and refusals"],
+  ["red", "canvas", 4.5, "errors on canvas"],
+  ["red", "red-pale", 4.5, "danger button on hover"],
+  ["white", "ink", 4.5, "toast, tooltip, dark button"],
+  ["gold-dark", "white", 3, "focus ring and primary button edge"],
+  ["gold-dark", "canvas", 3, "focus ring on canvas"],
+  ["line-strong", "white", 3, "input and ghost button borders"],
+  ["line-strong", "canvas", 3, "borders on canvas"],
+];
+for (const [fg, bg, min, use] of pairs) {
+  const r = ratio(luminance(rgb(hex[fg])), luminance(rgb(hex[bg])));
+  check(r >= min, `contrast ${fg} on ${bg}: ${r.toFixed(2)} (needs ${min})`, use);
+}
+
+// ----- Pages -----
+
+const errors = [];
+let sends = 0;
+
+async function newPage(width = 1280, height = 800, options = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, ...options });
+  await context.route("**/*", (route) => {
+    if (route.request().postData()?.includes('"sendTransaction"')) {
+      sends++;
+      return route.abort();
+    }
+    return route.continue();
+  });
+  // Count match cuts and remember which elements were named for them.
+  await context.addInitScript(() => {
+    window.__cuts = [];
+    const start = document.startViewTransition?.bind(document);
+    if (!start) return;
+    const named = () => [...document.querySelectorAll("[style*='view-transition-name']")].map((e) => e.closest("[data-entity]")?.dataset.entity);
+    document.startViewTransition = (update) => {
+      const cut = { from: named(), to: [], skipped: false };
+      window.__cuts.push(cut);
+      const t = start(async () => {
+        await update();
+        cut.to = named();
+      });
+      t.ready.catch(() => (cut.skipped = true));
+      return t;
+    };
+  });
+  const page = await context.newPage();
+  page.on("pageerror", (e) => errors.push(e.message));
+  return page;
+}
+
+const go = async (page, hash) => {
+  await page.goto(`${url}?wallet=${wallet}#/${hash}`);
+  await page.waitForSelector("#wallet-line:not([hidden])", { timeout: 90_000 });
+  if (hash.startsWith("receipt/")) await page.waitForSelector("#view ul.checks", { timeout: 90_000 });
+};
+
+async function scan(page, name) {
+  await page.addScriptTag({ content: axe });
+  const found = await page.evaluate(async () => (await window.axe.run(document, { resultTypes: ["violations"] })).violations.map((v) => `${v.id} x${v.nodes.length}: ${v.nodes[0].target.join(" ")}`));
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+  check(found.length === 0, `axe ${name}`, found.join("; "));
+  check(!overflow, `no sideways scroll ${name}`);
+}
+
+const probe = await newPage();
+await go(probe, "activity");
+const receipt = (await probe.locator('a[href^="#/receipt/"]').first().getAttribute("href")).slice(2);
+const agent = await (async () => {
+  await go(probe, "agents");
+  return (await probe.locator('a[href^="#/agents/"]').first().getAttribute("href")).slice(2);
+})();
+await probe.context().close();
+
+const routes = ["", "agents", agent, "mandates", "mandates/1", "mandates/new", "activity", receipt, "analytics", "alerts", "security"];
+for (const [width, height] of [[1280, 800], [820, 1180], [375, 812]]) {
+  const page = await newPage(width, height, { reducedMotion: "reduce" });
+  await page.goto(url);
+  await page.waitForSelector("#landing h1");
+  await scan(page, `landing at ${width}`);
+  for (const route of routes) {
+    await go(page, route);
+    await scan(page, `#/${route.replace(/[A-Z0-9]{56}|[0-9a-f]{64}/, ":id")} at ${width}`);
+  }
+  await page.context().close();
+}
+
+// ----- Text over the hero artwork -----
+
+for (const [width, height] of [[1440, 900], [1280, 720], [820, 1180], [375, 812]]) {
+  const page = await newPage(width, height);
+  await page.goto(url);
+  await page.waitForSelector("#landing h1");
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await document.querySelector(".hero-art").decode();
+  });
+  const boxes = await page.evaluate(() =>
+    [...document.querySelectorAll(".hero-text h1, .hero-text p")].flatMap((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return [...range.getClientRects()].map((r) => ({ x: r.x, y: r.y, width: r.width, height: r.height }));
+    }),
+  );
+  await page.addStyleTag({ content: ".hero-text h1, .hero-text p { color: transparent !important }" });
+  let darkest = 1;
+  for (const clip of boxes) {
+    const png = (await page.screenshot({ clip })).toString("base64");
+    const pixels = await page.evaluate(async (data) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${data}`;
+      await img.decode();
+      const canvas = new OffscreenCanvas(img.width, img.height);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0);
+      const d = ctx.getImageData(0, 0, img.width, img.height).data;
+      const out = [];
+      for (let i = 0; i < d.length; i += 4) out.push([d[i], d[i + 1], d[i + 2]]);
+      return out;
+    }, png);
+    for (const p of pixels) darkest = Math.min(darkest, luminance(p));
+  }
+  const worst = ratio(darkest, luminance(rgb(hex.ink)));
+  check(worst >= 4.5, `hero text contrast at ${width}x${height}: worst pixel ${worst.toFixed(2)}`);
+  await page.context().close();
+}
+
+// ----- Keyboard, drawer and tabs -----
+
+{
+  const page = await newPage();
+  await go(page, "");
+  await page.keyboard.press("Tab");
+  check(await page.evaluate(() => document.activeElement.classList.contains("skip")), "first Tab reaches the skip link");
+  await page.keyboard.press("Enter");
+  check(await page.evaluate(() => document.activeElement.id === "main"), "skip link moves focus to the content");
+  await page.locator("#collapse").click();
+  check(await page.locator("#app.collapsed").count() === 1, "sidebar collapses");
+  await page.locator("#sidebar nav a").nth(2).focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  const tip = await page.evaluate(() => getComputedStyle(document.activeElement, "::after").visibility);
+  check(tip === "visible", "collapsed item shows its tooltip on keyboard focus");
+  await page.reload();
+  await page.waitForSelector("#app.collapsed");
+  check(true, "collapsed state is kept after reload");
+  await page.locator("#collapse").click();
+  await go(page, "activity");
+  await page.locator("#tab-payments").focus();
+  await page.keyboard.press("ArrowRight");
+  check((await page.locator("#tab-changes").getAttribute("aria-selected")) === "true" && (await page.locator("#panel-changes").isVisible()), "arrow keys move between tabs");
+  await go(page, receipt);
+  await page.locator("#show-json").click();
+  check(await page.locator("#dialog[open]").count() === 1, "receipt data opens in a dialog");
+  await page.keyboard.press("Escape");
+  check(await page.evaluate(() => document.activeElement.id === "show-json"), "Escape closes the dialog and returns focus");
+  await page.context().close();
+}
+{
+  const page = await newPage(375, 812);
+  await go(page, "");
+  check(!(await page.locator("#sidebar").isVisible()), "phone: sidebar is closed at first");
+  await page.locator("#menu").focus();
+  await page.keyboard.press("Enter");
+  check(await page.locator("#sidebar nav a").first().evaluate((a) => a === document.activeElement), "phone: opening the drawer moves focus into it");
+  check(await page.evaluate(() => document.getElementById("main-col").inert), "phone: the page behind the drawer is inert");
+  await page.keyboard.press("Escape");
+  check(await page.evaluate(() => document.activeElement.id === "menu"), "phone: Escape closes the drawer and returns focus");
+  await page.locator("#menu").click();
+  await page.locator('#sidebar a[href="#/mandates"]').click();
+  await page.waitForSelector("#view .card.link");
+  await page.waitForTimeout(400);
+  check(!(await page.locator("#sidebar").isVisible()), "phone: choosing a page closes the drawer");
+  await page.locator("#sidebar .brand").evaluate((a) => a.click());
+  await page.waitForSelector("#landing h1", { state: "visible" });
+  check(true, "logo returns to the landing page");
+  await page.context().close();
+}
+
+// ----- Match cuts -----
+
+async function cutTest(page, label) {
+  await go(page, "mandates");
+  check((await page.evaluate(() => window.__cuts.length)) === 0, `${label}: a direct load has no transition`);
+  await page.locator('#view a[href="#/mandates/1"]').click();
+  await page.waitForSelector("#view .card.head");
+  await page.waitForTimeout(600);
+  return page.evaluate(() => ({ cuts: window.__cuts, left: document.querySelectorAll("[style*='view-transition-name: entity']").length, focus: document.activeElement.tagName, y: window.scrollY }));
+}
+{
+  const page = await newPage(1280, 800);
+  const r = await cutTest(page, "motion");
+  const same = (cut, key) => cut && !cut.skipped && cut.from.length && [...cut.from, ...cut.to].every((e) => e === key) && cut.to.length;
+  check(same(r.cuts[0], "mandate:1"), "mandate card becomes the same mandate's header", JSON.stringify(r.cuts[0]));
+  check(r.left === 0, "no transition names are left behind");
+  check(r.focus === "H1" && r.y === 0, "going forward: top of page, focus on the heading");
+  await page.goBack();
+  await page.waitForTimeout(600);
+  const back = await page.evaluate(() => ({ cut: window.__cuts[1], focus: document.activeElement.getAttribute("href") }));
+  check(same(back.cut, "mandate:1"), "browser back matches the header to its card", JSON.stringify(back.cut));
+  check(back.focus === "#/mandates/1", "going back: focus returns to the card that was opened", back.focus);
+  await page.goForward();
+  await page.waitForTimeout(600);
+  check(same(await page.evaluate(() => window.__cuts[2]), "mandate:1"), "browser forward matches again");
+
+  await go(page, "activity");
+  await page.locator(`#view a[href="#/${receipt}"]`).click();
+  await page.waitForSelector("#view ul.checks", { timeout: 90_000 });
+  const pay = await page.evaluate(() => window.__cuts.at(-1));
+  check(same(pay, `payment:${receipt.split("/")[1]}`), "payment row becomes the same payment's receipt", JSON.stringify(pay));
+
+  await go(page, "agents");
+  await page.locator(`#view a[href="#/${agent}"]`).click();
+  await page.waitForTimeout(600);
+  const a = await page.evaluate(() => window.__cuts.at(-1));
+  check(same(a, `agent:${agent.split("/")[1]}`), "agent card becomes the same agent's header");
+  await page.context().close();
+}
+{
+  const page = await newPage(1280, 800, { reducedMotion: "reduce" });
+  const r = await cutTest(page, "reduced motion");
+  check(r.cuts.length === 0 && r.focus === "H1", "reduced motion: screens change at once, focus still moves");
+  await page.context().close();
+}
+
+// ----- Owner actions, up to the signature -----
+
+{
+  const page = await newPage(1280, 900, { reducedMotion: "reduce" });
+  await go(page, "security");
+  const owner = (await page.locator("#view dl.doc dd .mono").first().textContent()).trim();
+  await page.addInitScript((address) => {
+    window.freighter = true;
+    window.addEventListener("message", (e) => {
+      if (e.data?.source !== "FREIGHTER_EXTERNAL_MSG_REQUEST") return;
+      const reply = { source: "FREIGHTER_EXTERNAL_MSG_RESPONSE", messagedId: e.data.messageId, isConnected: true, isAllowed: true, publicKey: address, network: "TESTNET", networkPassphrase: "Test SDF Network ; September 2015" };
+      if (e.data.type === "SUBMIT_TRANSACTION") reply.apiError = { code: -4, message: "User declined access" };
+      window.postMessage(reply, window.location.origin);
+    });
+  }, owner);
+  await go(page, "");
+  await page.reload();
+  await page.waitForSelector("#wallet-line:not([hidden])", { timeout: 90_000 });
+  await page.locator("#connect").click();
+  // The kit lists the Freighter module under its current name, Varial.
+  await page.getByText("Varial", { exact: true }).click();
+  await page.waitForSelector("#toggle-pause", { timeout: 30_000 });
+  check(true, "connecting the owner account shows the owner controls");
+
+  const later = () => new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 16);
+  const commitment = "0".repeat(63) + "1";
+  /** Open the review step, then decline in the stand-in wallet. */
+  async function review(hash, name, act) {
+    await page.evaluate((h) => (location.hash = `#/${h}`), hash);
+    await page.waitForTimeout(300);
+    await act();
+    await page.waitForSelector("#review:not([hidden])");
+    await page.waitForFunction(() => document.querySelector("#review-fee")?.textContent !== "Working it out...", null, { timeout: 60_000 });
+    const fee = await page.locator("#review-fee").textContent();
+    if (fee === "-") {
+      const why = await page.locator("#review-state").textContent();
+      check(why.startsWith("Failed:") && (await page.locator("#review-go").isDisabled()), `${name}: refused at review, before any signature`, why.slice(0, 90));
+      return;
+    }
+    await page.locator("#review-go").click();
+    await page.waitForFunction(() => /cancelled|Failed/.test(document.querySelector("#review-state")?.textContent ?? ""), null, { timeout: 30_000 });
+    const text = await page.locator("#review-state").textContent();
+    check(text.startsWith("You cancelled in your wallet"), `${name}: review shows the fee (${fee}), a declined signature sends nothing`, text.slice(0, 90));
+    await page.locator("#review-cancel").click();
+  }
+  await review("", "pause all", () => page.locator("#toggle-pause").click());
+  await review("security", "withdraw", async () => {
+    await page.fill("#withdraw-amount", "1");
+    await page.locator("#withdraw button").click();
+  });
+  await review("security", "propose owner", async () => {
+    await page.fill("#propose-owner", owner);
+    await page.locator("#propose button").click();
+  });
+  await review("security", "set recovery", async () => {
+    await page.fill("#recovery-address", owner);
+    await page.fill("#recovery-minutes", "20");
+    await page.locator("#recovery button").click();
+  });
+  await review("mandates/1", "pause mandate", () => page.locator("#m-pause").click());
+  await review("mandates/1", "complete mandate", () => page.locator("#m-complete").click());
+  await review("mandates/1", "revoke mandate", () => page.locator("#m-revoke").click());
+  await review("mandates/1", "change end time", async () => {
+    await page.fill("#m-until", later());
+    await page.locator("#m-window button").click();
+  });
+  await review("mandates/1", "replace policy", async () => {
+    await page.fill("#m-commitment", commitment);
+    await page.locator("#m-policy button").click();
+  });
+  await review("mandates/new", "create mandate", async () => {
+    await page.fill("#c-agent", agent.split("/")[1]);
+    await page.fill("#c-commitment", commitment);
+    await page.fill("#c-from", new Date().toISOString().slice(0, 16));
+    await page.fill("#c-until", later());
+    await page.locator("#create button").click();
+  });
+
+  // A policy file is read locally. This one is a test fixture, not the owner's.
+  await page.evaluate(() => (location.hash = "#/mandates/1"));
+  await page.waitForSelector("#policy-file");
+  const requests = [];
+  page.on("request", (r) => requests.push(r.url()));
+  await page.setInputFiles("#policy-file", { name: "fixture-policy.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ budget: "120000000", per_payment_limit: "50000000", merchants: ["FIXTURE-MERCHANT"], task: "QA fixture" })) });
+  await page.waitForFunction(() => document.querySelector("#view")?.textContent.includes("QA fixture"));
+  const shown = await page.locator("#view").textContent();
+  check(shown.includes("12 XLM") && shown.includes("11.5 XLM remaining") && requests.length === 0, "policy file shows budget and remaining, with no request made");
+  await page.context().close();
+}
+
+// ----- Error and empty states -----
+
+{
+  const page = await newPage();
+  await page.goto(`${url}#/`);
+  await page.waitForSelector("#view .state");
+  check((await page.locator("#view").textContent()).includes("No wallet open"), "no wallet: says what to do next");
+  await page.fill("#wallet-id", "abc");
+  await page.locator("#lookup button").click();
+  check((await page.locator("#message").textContent()).includes("starts with C"), "a malformed wallet ID is explained");
+  await page.fill("#wallet-id", `C${"A".repeat(55)}`);
+  await page.locator("#lookup button").click();
+  await page.waitForSelector("#view .state.error", { timeout: 60_000 });
+  check((await page.locator("#retry").count()) === 1, "an unreadable wallet shows an error with a retry");
+  await go(page, "");
+  await page.context().route("**/soroban-testnet.stellar.org/**", (r) => r.abort());
+  await page.locator("#refresh").click();
+  await page.waitForSelector("#stale .banner", { timeout: 60_000 });
+  check((await page.locator("#stale").textContent()).includes("Could not refresh") && (await page.locator("#view .amount").count()) > 0, "a failed refresh keeps the old figures and says so");
+  await page.context().close();
+}
+
+await browser.close();
+check(sends === 0, "no transaction was sent", `${sends} blocked`);
+check(errors.length === 0, "no page errors", errors.slice(0, 3).join("; "));
+console.log(failed ? `\n${failed} checks failed` : "\nAll checks passed");
+process.exit(failed ? 1 : 0);

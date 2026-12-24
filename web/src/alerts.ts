@@ -118,6 +118,13 @@ export function computeAlerts(
 
   for (const e of other) {
     if (e.kind === "recovery_started") {
+      // Only a recovery that nothing has ended yet still needs the owner.
+      const ended = other.find((x) => (x.kind === "recovery_cancelled" || x.kind === "owner_changed") && x.at >= e.at);
+      if (ended) {
+        const how = ended.kind === "recovery_cancelled" ? "It was cancelled." : "Ownership has since changed.";
+        alerts.push({ id: `rec-${e.tx}`, at: e.at, level: "info", title: "A recovery of this wallet was started", detail: how });
+        continue;
+      }
       alerts.push({ id: `rec-${e.tx}`, at: e.at, level: "action", title: "Someone started a recovery of this wallet", detail: `${e.detail} Payments are paused. If this was not you, cancel it.` });
     } else if (e.kind !== "withdraw") {
       alerts.push({ id: `chg-${e.tx}-${e.kind}`, at: e.at, level: "info", title: e.detail, detail: "", ...(e.mandate ? { mandate: e.mandate } : {}) });

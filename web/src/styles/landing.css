@@ -1,0 +1,345 @@
+/* Marketing page: white and gold, document-like sections, real screenshots. */
+#landing {
+  --wide: 1120px;
+  background: var(--surface);
+}
+#landing p,
+#landing figcaption,
+#landing .doc dd {
+  font-family: var(--font-read);
+}
+#landing section,
+#landing footer {
+  padding-inline: max(var(--gutter), (100% - var(--wide)) / 2);
+}
+/* A compact menu bar floating over the page. */
+.nav {
+  position: sticky;
+  top: var(--s3);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--s3));
+  margin: var(--s3) auto 0;
+  padding: var(--s2) var(--s2) var(--s2) var(--s4);
+  background: var(--surface);
+  border: var(--border);
+  border-radius: 999px;
+  box-shadow: var(--shadow-2);
+}
+.nav nav {
+  display: flex;
+  gap: var(--s4);
+}
+.nav nav a {
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: var(--text-md);
+  padding-block: var(--s2);
+}
+.nav nav a:hover {
+  color: var(--link);
+  text-decoration: underline;
+}
+.nav .btn {
+  border-radius: 999px;
+}
+#landing section {
+  scroll-margin-top: 72px;
+}
+
+/* Hero: headline in the open sky, artwork full width beneath it. */
+#landing .hero {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: clamp(720px, 62.5vw, 980px);
+  margin-top: -68px;
+  padding-top: 132px;
+  overflow: hidden;
+  background: #fdfbf4;
+}
+.hero picture {
+  display: contents;
+}
+.hero-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 100%;
+}
+.hero-text {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: var(--s5);
+  text-align: center;
+  max-width: 800px;
+}
+.hero-text p {
+  font-size: var(--text-lg);
+  max-width: 34em;
+}
+.btn.dark {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--white);
+}
+.btn.dark:hover {
+  background: #34302a;
+}
+#landing section {
+  padding-block: var(--s8);
+}
+#landing h1 {
+  font-size: var(--text-hero);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+#landing h2 {
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
+  margin-bottom: var(--s5);
+}
+#landing h3 {
+  font-size: var(--text-lg);
+  margin-bottom: var(--s2);
+}
+#landing .btn {
+  min-height: 48px;
+  padding-inline: var(--s5);
+}
+#landing .nav .btn {
+  min-height: 40px;
+  padding-inline: var(--s4);
+}
+
+/* Image cards: fixed ratio, cropped from the top left, text below, never over the picture. */
+.shot,
+.drawing {
+  margin: 0;
+}
+.shot img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: left top;
+  background: var(--tint);
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+  transition: border-color var(--fast) var(--ease);
+}
+.shot a {
+  display: block;
+  border-radius: var(--radius-lg);
+}
+.shot a:hover img {
+  border-color: var(--gold-dark);
+}
+figcaption {
+  margin-top: var(--s3);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+#landing .band {
+  background: var(--canvas);
+  border-block: var(--border);
+}
+/* Steps are one road cut into four panels. */
+.flow,
+.controls {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.flow {
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+.flow li + li {
+  border-left: 1px solid var(--ink);
+}
+.flow .scene {
+  aspect-ratio: 300 / 190;
+  margin-bottom: var(--s4);
+  border-bottom: 1px solid var(--ink);
+}
+.flow h3,
+.flow p {
+  padding-inline: var(--s4);
+}
+.flow p {
+  padding-bottom: var(--s5);
+}
+.controls {
+  gap: var(--s5) var(--s4);
+}
+.controls .scene {
+  aspect-ratio: 2;
+  margin-bottom: var(--s4);
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-md);
+}
+/* Private and public, split by the wall. */
+.sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  margin-bottom: var(--s6);
+}
+.sides > div {
+  padding: var(--s6);
+}
+.sides ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.7;
+}
+.sides p {
+  margin-top: var(--s4);
+}
+#landing .sides h3 {
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+.behind {
+  background: var(--ink);
+  color: var(--white);
+}
+.behind h3 {
+  color: var(--gold);
+}
+.front {
+  background: var(--gold);
+  color: var(--ink);
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s7);
+  align-items: center;
+}
+.split p + p {
+  margin-top: var(--s4);
+}
+.drawing {
+  background: var(--tint);
+  border-radius: var(--radius-lg);
+  padding: var(--s5);
+}
+.drawing svg {
+  display: block;
+  width: 100%;
+  max-width: 460px;
+  margin-inline: auto;
+  font-family: var(--font-ui);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s5);
+  margin-bottom: var(--s7);
+}
+.code {
+  margin: 0;
+  padding: var(--s5);
+  background: var(--canvas);
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  font: var(--text-sm) / 1.8 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#landing .end {
+  background: var(--tint);
+}
+.end > * + * {
+  margin-top: var(--s4) !important;
+}
+#landing .end {
+  padding-bottom: 0;
+}
+.end > .scene {
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
+  height: 200px;
+}
+.end .doc > div {
+  border-color: var(--gold);
+}
+#landing footer {
+  padding-block: var(--s5);
+}
+
+@media (max-width: 960px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .flow,
+  .controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .flow li:nth-child(3) {
+    border-left: 0;
+  }
+  .flow li:nth-child(n + 3) {
+    border-top: 1px solid var(--ink);
+  }
+  .nav nav {
+    display: none;
+  }
+  #landing .hero {
+    min-height: 840px;
+  }
+}
+@media (max-width: 640px) {
+  #landing section {
+    padding-block: var(--s7);
+  }
+  .flow,
+  .cards,
+  .controls,
+  .sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .flow li + li {
+    border-left: 0;
+    border-top: 1px solid var(--ink);
+  }
+  .sides > div {
+    padding: var(--s5) var(--s4);
+  }
+  .nav {
+    width: auto;
+    margin-inline: var(--s3);
+    justify-content: space-between;
+  }
+  #landing .hero {
+    min-height: 760px;
+    padding-top: 112px;
+  }
+  .hero-text {
+    gap: var(--s4);
+  }
+  .hero-text p {
+    font-size: var(--text-md);
+  }
+}

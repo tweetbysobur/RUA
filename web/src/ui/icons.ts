@@ -1,0 +1,52 @@
+/** Lucide icons as inline SVG strings. 1.75px stroke, sizes 16, 20 and 24. */
+import {
+  Bell,
+  Bot,
+  ChartColumn,
+  LayoutDashboard,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ReceiptText,
+  RefreshCw,
+  ScrollText,
+  ShieldCheck,
+  TriangleAlert,
+  Wallet,
+  X,
+} from "lucide";
+
+type Node = [tag: string, attrs: Record<string, string | number | undefined>][];
+
+const set = {
+  overview: LayoutDashboard,
+  agent: Bot,
+  mandate: ScrollText,
+  receipt: ReceiptText,
+  chart: ChartColumn,
+  bell: Bell,
+  shield: ShieldCheck,
+  wallet: Wallet,
+  menu: Menu,
+  close: X,
+  collapse: PanelLeftClose,
+  expand: PanelLeftOpen,
+  refresh: RefreshCw,
+  warn: TriangleAlert,
+};
+
+export type IconName = keyof typeof set;
+
+export function icon(name: IconName, size: 16 | 20 | 24 = 20): string {
+  const body = (set[name] as unknown as Node)
+    .map(([tag, attrs]) => `<${tag} ${Object.entries(attrs).map(([k, v]) => `${k}="${v}"`).join(" ")}/>`)
+    .join("");
+  return `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
+}
+
+/** Fill every <span data-icon="name"> in static markup. */
+export function hydrateIcons(root: ParentNode = document) {
+  root.querySelectorAll<HTMLElement>("[data-icon]").forEach((el) => {
+    el.innerHTML = icon(el.dataset.icon as IconName, (Number(el.dataset.size) || 20) as 16 | 20 | 24);
+  });
+}
