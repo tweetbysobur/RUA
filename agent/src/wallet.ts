@@ -48,12 +48,29 @@ interface WalletMethods {
 /** Highest network fee an agent pays for one payment unless set otherwise: 1 XLM. */
 export const DEFAULT_MAX_FEE = 10_000_000n;
 
-/** The network fee for a payment is above the agent's cap, so it is not sent. */
+/** The network fee for a payment is above the agent's cap, or unknown, so it is not sent. */
 export class FeeTooHigh extends Error {}
 
-/** Fails closed when a payment's total network fee is above the cap. */
-export function checkFee(fee: bigint, cap: bigint): void {
-  if (fee > cap) throw new FeeTooHigh(`network fee of ${fee} stroops is above this agent's cap of ${cap} stroops`);
+/**
+ * Fails closed when a payment's total network fee (inclusion fee plus resource
+ * fee, storage rent included) is above the cap, or is not a positive number.
+ */
+export function checkFee(fee: string | bigint | undefined, cap: bigint): void {
+  const value = typeof fee === "bigint" ? fee : /^[0-9]+$/.test(fee ?? "") ? BigInt(fee as string) : 0n;
+  if (value <= 0n) throw new FeeTooHigh("network fee is unknown, so it cannot be checked against this agent's cap");
+  if (value > cap) throw new FeeTooHigh(`network fee of ${value} stroops is above this agent's cap of ${cap} stroops`);
+}
+
+/**
+ * The fee cap from AGENT_MAX_FEE, in stroops. Unset or blank means the default.
+ * Anything else that is not a positive whole number stops the agent: a typo
+ * must not change how much it is willing to pay.
+ */
+export function parseMaxFee(value: string | undefined): bigint {
+  const text = value?.trim();
+  if (!text) return DEFAULT_MAX_FEE;
+  if (!/^[1-9][0-9]*$/.test(text)) throw new Error("AGENT_MAX_FEE must be a positive whole number of stroops");
+  return BigInt(text);
 }
 
 /** The transaction went out but its result is not known yet. */
@@ -118,9 +135,11 @@ export class RuaWallet {
     });
     // The fee includes storage rent, which a contract call can raise. Check it
     // before signing, so a surprise cost is refused rather than paid.
-    checkFee(BigInt(tx.built?.fee ?? "0"), this.maxFee);
+    checkFee(tx.built?.fee, this.maxFee);
     await tx.sign();
     if (!tx.signed) throw new Error("payment was not signed");
+    // Signing rebuilds the transaction, so check the fee that will be sent too.
+    checkFee(tx.signed.fee, this.maxFee);
     const sent = await this.server.sendTransaction(tx.signed);
     if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") throw new Error(`payment was not accepted by RPC (${sent.status})`);
     return this.confirm(sent.hash, waitSeconds);

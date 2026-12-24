@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Keep the deployed wallet, its verifier and its mandates live on testnet.
+# Keep the deployed wallet, its token balance, its verifier and its mandates
+# live on testnet.
 # Payments never pay this storage rent. The account running this does.
 #   scripts/extend-ttl.sh [ledgers]   default 518400, about 30 days at 5 s a ledger
 # SOURCE picks the paying account (default rua-owner, a stellar CLI identity).
@@ -13,9 +14,13 @@ LEDGERS=${1:-518400}
 SOURCE=${SOURCE:-rua-owner}
 DEPLOYMENT=deployments/testnet.local.json
 [ -f "$DEPLOYMENT" ] || die "no $DEPLOYMENT. Run scripts/start.sh first."
+[ -d agent/node_modules ] || die "missing the agent's packages. Install: (cd agent && npm ci)"
 field() { node -e 'const d=require(process.argv[1]);process.stdout.write(String(d[process.argv[2]]??""))' "./$DEPLOYMENT" "$1"; }
 WALLET=$(field wallet)
 VERIFIER=$(field verifier)
+TOKEN=$(field token)
+[ -n "$TOKEN" ] || die "no token in $DEPLOYMENT"
+storage_key() { (cd agent && node --import tsx src/storage-keys.ts "$@"); }
 # extend <label> <stellar contract extend options...>
 extend() {
   local label=$1 out
@@ -27,6 +32,9 @@ extend() {
 
 extend wallet --id "$WALLET"
 extend verifier --id "$VERIFIER"
+# The wallet's money is an entry in the token contract with its own lifetime.
+key=$(storage_key balance "$WALLET")
+extend "wallet balance" --id "$TOKEN" --key-xdr "$key"
 for name in wallet verifier; do
   hash=$(field "${name}_wasm_hash")
   [ -z "$hash" ] || extend "$name code" --wasm-hash "$hash"
@@ -34,6 +42,6 @@ done
 MANDATES=$(stellar contract invoke --quiet --id "$WALLET" --source-account "$SOURCE" --network testnet --send=no -- status 2>/dev/null |
   node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(String(JSON.parse(s).mandates)))')
 for id in $(seq 1 "$MANDATES"); do
-  key=$(cd agent && node -e 'import("@stellar/stellar-sdk").then(({xdr,nativeToScVal})=>process.stdout.write(xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Mandate"),nativeToScVal(Number(process.argv[1]),{type:"u32"})]).toXDR("base64")))' "$id")
+  key=$(storage_key mandate "$id")
   extend "mandate $id" --id "$WALLET" --key-xdr "$key"
 done

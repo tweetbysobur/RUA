@@ -9,9 +9,9 @@ use ark_ff::Zero;
 use rand_chacha::{rand_core::SeedableRng, ChaCha20Rng};
 use rua_verifier::{VerificationKey, Verifier, VerifierClient};
 use soroban_sdk::{
-    testutils::{Address as _, Ledger},
+    testutils::{Address as _, Ledger, MockAuth, MockAuthInvoke},
     token::{StellarAssetClient, TokenClient},
-    vec, Address, BytesN, Env, U256,
+    vec, Address, BytesN, Env, IntoVal, U256,
 };
 use std::string::String;
 use zkpay::{fr_be, g1_bytes, g2_bytes, merchant_id, task_hash, Policy, MAX_MERCHANTS};
@@ -637,6 +637,14 @@ fn recovery_waits_for_the_delay_and_the_owner_can_cancel() {
     // The new owner is in charge.
     s.wallet.set_paused(&false);
     assert_eq!(s.env.auths()[0].0, new_owner);
+
+    // Removing the recovery address ends what it can do.
+    s.wallet.set_recovery(&None, &0);
+    assert_eq!(s.wallet.status().recovery, None);
+    assert_eq!(
+        s.wallet.try_start_recovery(&guardian),
+        Err(Ok(Error::NoRecovery))
+    );
 }
 
 #[test]
@@ -712,4 +720,139 @@ fn payments_never_extend_wallet_or_verifier_lifetime() {
         ttl(&s.verifier) <= verifier_before,
         "verify extended the verifier"
     );
+}
+
+#[test]
+fn direct_verify_and_refused_payments_extend_nothing() {
+    use soroban_sdk::testutils::storage::Instance as _;
+    let s = setup();
+    let wallet_id = s.wallet.address.clone();
+    let ttl = |id: &Address| {
+        s.env
+            .as_contract(id, || s.env.storage().instance().get_ttl())
+    };
+    let before = (ttl(&wallet_id), ttl(&s.verifier));
+    let proof = s.prove(&s.wallet, 1, &s.policy, &s.shop, XLM);
+
+    // Anyone can call verify() directly, with a good or a bad input list.
+    let v = VerifierClient::new(&s.env, &s.verifier);
+    let vp = rua_verifier::Proof {
+        a: proof.a.clone(),
+        b: proof.b.clone(),
+        c: proof.c.clone(),
+    };
+    assert!(!v.verify(&vp, &vec![&s.env, U256::from_u32(&s.env, 1)]));
+
+    assert_eq!(
+        s.rejected(1, &s.stranger, XLM, &proof),
+        Error::ProofRejected
+    );
+    s.wallet.set_paused(&true);
+    let after_owner = (ttl(&wallet_id), ttl(&s.verifier));
+    assert_eq!(s.rejected(1, &s.shop, XLM, &proof), Error::Paused);
+
+    // The owner's call may extend the wallet. Nothing else moved.
+    assert!(after_owner.1 <= before.1, "verify extended the verifier");
+    assert_eq!((ttl(&wallet_id), ttl(&s.verifier)), after_owner);
+    let m = s.wallet.mandate(&1);
+    assert_eq!((m.spent, m.nonce), (0, 0));
+    assert_eq!(s.wallet.status().balance, 100 * XLM);
+}
+
+#[test]
+fn the_agent_cannot_perform_owner_or_recovery_actions() {
+    let s = setup();
+    let guardian = Address::generate(&s.env);
+    let other = Address::generate(&s.env);
+    let c = s.commitment(&s.policy);
+    // State in which every call below would succeed with the right signer.
+    s.wallet
+        .set_recovery(&Some(guardian.clone()), &MIN_RECOVERY_DELAY);
+    s.wallet.start_recovery(&other);
+    s.wallet.propose_owner(&other);
+    s.at(T0 + MIN_RECOVERY_DELAY);
+    let before = (s.wallet.status().owner, s.wallet.mandate(&1));
+
+    // Only the agent signs. A call with contract errors must fail in the
+    // host (Err(Err)), not with one of those errors, so it is auth that
+    // stopped it. set_paused and propose_owner have no contract errors.
+    macro_rules! refused {
+        ($fn_name:literal, $args:expr, $call:expr) => {
+            refused!($fn_name, $args, $call, Err(Err(_)))
+        };
+        ($fn_name:literal, $args:expr, $call:expr, $failure:pat) => {{
+            s.env.mock_auths(&[MockAuth {
+                address: &s.agent,
+                invoke: &MockAuthInvoke {
+                    contract: &s.wallet.address,
+                    fn_name: $fn_name,
+                    args: $args.into_val(&s.env),
+                    sub_invokes: &[],
+                },
+            }]);
+            assert!(matches!($call, $failure), "{} was not refused", $fn_name);
+        }};
+    }
+    let until = T0 + 2 * DAY;
+    refused!(
+        "create_mandate",
+        (s.agent.clone(), c.clone(), T0, until),
+        s.wallet.try_create_mandate(&s.agent, &c, &T0, &until)
+    );
+    refused!(
+        "set_mandate_status",
+        (1u32, MandateStatus::Paused),
+        s.wallet.try_set_mandate_status(&1, &MandateStatus::Paused)
+    );
+    refused!("revoke_mandate", (1u32,), s.wallet.try_revoke_mandate(&1));
+    refused!(
+        "complete_mandate",
+        (1u32,),
+        s.wallet.try_complete_mandate(&1)
+    );
+    refused!(
+        "set_mandate_window",
+        (1u32, until),
+        s.wallet.try_set_mandate_window(&1, &until)
+    );
+    refused!(
+        "replace_mandate_policy",
+        (1u32, c.clone()),
+        s.wallet.try_replace_mandate_policy(&1, &c)
+    );
+    refused!(
+        "set_paused",
+        (false,),
+        s.wallet.try_set_paused(&false),
+        Err(Ok(_) | Err(_))
+    );
+    refused!(
+        "withdraw",
+        (s.agent.clone(), XLM),
+        s.wallet.try_withdraw(&s.agent, &XLM)
+    );
+    refused!(
+        "propose_owner",
+        (s.agent.clone(),),
+        s.wallet.try_propose_owner(&s.agent),
+        Err(Ok(_) | Err(_))
+    );
+    refused!("accept_owner", (), s.wallet.try_accept_owner());
+    refused!(
+        "set_recovery",
+        (Some(s.agent.clone()), MIN_RECOVERY_DELAY),
+        s.wallet
+            .try_set_recovery(&Some(s.agent.clone()), &MIN_RECOVERY_DELAY)
+    );
+    refused!("cancel_recovery", (), s.wallet.try_cancel_recovery());
+    refused!(
+        "start_recovery",
+        (s.agent.clone(),),
+        s.wallet.try_start_recovery(&s.agent)
+    );
+    refused!("finish_recovery", (), s.wallet.try_finish_recovery());
+
+    s.env.mock_all_auths();
+    assert_eq!((s.wallet.status().owner, s.wallet.mandate(&1)), before);
+    assert_eq!(s.token.balance(&s.wallet.address), 100 * XLM);
 }

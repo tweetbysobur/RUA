@@ -5,6 +5,7 @@
 #   S-02 refuses an RPC that is not testnet
 #   S-03 reuses a working deployment, redeploys with --fresh or when it is gone
 #   S-04 a failed run stops only what it started
+#   S-05 installs the agent's packages before deploying
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 WORK=$(mktemp -d)
@@ -123,5 +124,14 @@ code=$?
 set -e
 expect_refusal "S-04 refuses a port held by another service" "is taken by something" "$out" "$code"
 kill -0 "$STRANGER" || fail "S-04 other service still running" "it was stopped"
+
+# S-05: a fresh clone has no agent packages, and deploying needs them.
+printf '#!/bin/sh\n[ "$1" = ci ] && mkdir -p node_modules\nexit 0\n' >"$WORK/bin/npm"
+chmod +x "$WORK/bin/npm"
+printf '#!/bin/sh\n[ -d agent/node_modules ] || { echo "no agent packages"; exit 1; }\ntouch deployed\n' >scripts/deploy.sh
+rmdir agent/node_modules
+rm -f deployed
+run env RPC_URL="$TESTNET_RPC" scripts/start.sh --fresh
+[ "$code" -eq 0 ] && [ -e deployed ] && ok "S-05 installs the agent's packages before deploying" || fail "S-05 packages" "$out"
 
 echo "$pass passed"

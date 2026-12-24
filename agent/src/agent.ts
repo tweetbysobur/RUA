@@ -18,7 +18,7 @@ import {
 import { PolicyRefusal } from "./proof.js";
 import { requestProof } from "./prover-client.js";
 import type { Receipt } from "./receipt.js";
-import { DEFAULT_MAX_FEE, FeeTooHigh, PaymentPending, RuaWallet } from "./wallet.js";
+import { FeeTooHigh, PaymentPending, RuaWallet, parseMaxFee } from "./wallet.js";
 
 export type Log = (line: string) => void;
 
@@ -61,6 +61,7 @@ export async function settlePending(
 export async function payAndFetch(requested: string, log: Log = () => {}): Promise<FetchResult> {
   const policy = loadAgentPolicy(fromRoot(env("AGENT_POLICY")));
   const mandateId = Number(env("RUA_MANDATE_ID"));
+  const maxFee = parseMaxFee(process.env.AGENT_MAX_FEE);
   let first: Response;
   let url: string;
   try {
@@ -89,7 +90,6 @@ export async function payAndFetch(requested: string, log: Log = () => {}): Promi
   const secret = randomBytes(32).toString("hex");
   const reference = paymentReference(challenge, secret);
 
-  const maxFee = process.env.AGENT_MAX_FEE?.trim() ? BigInt(process.env.AGENT_MAX_FEE.trim()) : DEFAULT_MAX_FEE;
   const wallet = await RuaWallet.connect(env("WALLET_ID"), Keypair.fromSecret(env("AGENT_SECRET")), maxFee);
   log("asking the owner's policy prover for a proof");
 

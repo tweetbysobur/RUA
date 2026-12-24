@@ -87,6 +87,26 @@ test("once redeemed, only the payer can fetch again", async () => {
   assert.deepEqual(other, { ok: false, reason: "payment already used" });
 });
 
+test("a second presenter cannot redeem a payment the merchant already served, even after a restart", async () => {
+  const { store, file } = newStore();
+  const ledger = new FakeLedger();
+  const p = payChallenge(store, ledger, NOW);
+  const payer = payload(p.accepted, p.tx, p.record.challenge, p.secret);
+  assert.equal((await redeem({ store, view: ledger, trust, payment: payer, resource: "/network", now: NOW + 10 })).ok, true);
+  const restarted = new ChallengeStore(file);
+  const attempt = (payment: PaymentPayload) => redeem({ store: restarted, view: ledger, trust, payment, resource: "/network", now: NOW + 20 });
+
+  // Same transaction and challenge, without the payer's secret.
+  assert.deepEqual(await attempt(payload(p.accepted, p.tx, p.record.challenge, hex32())), { ok: false, reason: "payment already used" });
+
+  // The payer's transaction and secret under the second presenter's own challenge.
+  const own = payChallenge(restarted, ledger, NOW);
+  assert.deepEqual(await attempt(payload(own.accepted, p.tx, own.record.challenge, p.secret)), {
+    ok: false,
+    reason: "no payment with this challenge and secret in the transaction",
+  });
+});
+
 test("a look-alike contract or an untrusted verifier is refused", async () => {
   const { store } = newStore();
   const ledger = new FakeLedger();
