@@ -5,7 +5,7 @@
 #   S-02 refuses an RPC that is not testnet
 #   S-03 reuses a working deployment, redeploys with --fresh or when it is gone
 #   S-04 a failed run stops only what it started
-#   S-05 installs the agent's packages before deploying
+#   S-05 names tools that are too old, installs the agent's packages before deploying
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 WORK=$(mktemp -d)
@@ -32,7 +32,7 @@ fi
 [ "${*: -1}" = status ] && [ -z "${STUB_WALLET_GONE:-}" ] && exit 0
 exit 1
 SH
-printf '#!/bin/sh\necho "rustc 1.90.0"\n' >"$WORK/bin/rustc"
+printf '#!/bin/sh\necho "rustc ${STUB_RUSTC:-1.93.0}"\n' >"$WORK/bin/rustc"
 printf '#!/bin/sh\necho wasm32v1-none\n' >"$WORK/bin/rustup"
 printf '#!/bin/sh\nexit 0\n' >"$WORK/bin/cargo"
 chmod +x "$WORK/bin/"*
@@ -74,10 +74,10 @@ run env NETWORK_PASSPHRASE="Public Global Stellar Network ; September 2015" RPC_
 expect_refusal "S-01 refuses a mainnet passphrase" "not the testnet passphrase" "$out" "$code"
 run env NETWORK=mainnet RPC_URL="$TESTNET_RPC" scripts/start.sh
 expect_refusal "S-01 refuses NETWORK=mainnet" "testnet only" "$out" "$code"
-sed -i 's/^NETWORK_PASSPHRASE=.*/NETWORK_PASSPHRASE=Public Global Stellar Network ; September 2015/' agent/.env
+sed -i.bak 's/^NETWORK_PASSPHRASE=.*/NETWORK_PASSPHRASE=Public Global Stellar Network ; September 2015/' agent/.env
 run env RPC_URL="$TESTNET_RPC" scripts/start.sh
 expect_refusal "S-01 refuses an agent/.env set up for mainnet" "another network" "$out" "$code"
-sed -i 's/^NETWORK_PASSPHRASE=.*/NETWORK_PASSPHRASE=Test SDF Network ; September 2015/' agent/.env
+sed -i.bak 's/^NETWORK_PASSPHRASE=.*/NETWORK_PASSPHRASE=Test SDF Network ; September 2015/' agent/.env
 
 # S-02
 run env RPC_URL="$MAINNET_RPC" scripts/start.sh
@@ -99,10 +99,10 @@ rm -f deployed
 run env RPC_URL="$TESTNET_RPC" scripts/start.sh --usdc
 [ "$code" -eq 0 ] && [ -e deployed ] && ok "S-03 --usdc does not reuse a wallet that holds XLM" || fail "S-03 usdc" "$out"
 rm -f deployed
-sed -i 's/^TOKEN_ID=.*/TOKEN_ID=CUSDC/' agent/.env
+sed -i.bak 's/^TOKEN_ID=.*/TOKEN_ID=CUSDC/' agent/.env
 run env RPC_URL="$TESTNET_RPC" scripts/start.sh --usdc
 [ "$code" -eq 0 ] && [ ! -e deployed ] && ok "S-03 --usdc reuses a USDC wallet" || fail "S-03 usdc reuse" "$out"
-sed -i 's/^TOKEN_ID=.*/TOKEN_ID=CNATIVE/' agent/.env
+sed -i.bak 's/^TOKEN_ID=.*/TOKEN_ID=CNATIVE/' agent/.env
 run env RPC_URL="$TESTNET_RPC" RUA_ASSET=eur scripts/start.sh
 expect_refusal "S-03 refuses a token it does not know" "must be xlm or usdc" "$out" "$code"
 
@@ -138,6 +138,17 @@ code=$?
 set -e
 expect_refusal "S-04 refuses a port held by another service" "is taken by something" "$out" "$code"
 kill -0 "$STRANGER" || fail "S-04 other service still running" "it was stopped"
+
+# S-04: a run that only reused services has nothing of its own to stop.
+set +e
+out=$(bash -c 'set -euo pipefail; source scripts/lib.sh; trap stop_ours EXIT; start_service prover '"$PORT"' wallet CSOMEONEELSE .run/test.log sleep 1' 2>&1)
+code=$?
+set -e
+[ "$code" -eq 0 ] && grep -q "reusing the prover" <<<"$out" && kill -0 "$STRANGER" && ok "S-04 a run that only reuses services ends cleanly" || fail "S-04 reuse" "$out"
+
+# S-05: tools too old to build the contracts are named before anything starts.
+run env STUB_RUSTC=1.92.0 RPC_URL="$TESTNET_RPC" scripts/start.sh
+expect_refusal "S-05 names a Rust version that is too old" "need 1.93.0 or later" "$out" "$code"
 
 # S-05: a fresh clone has no agent packages, and deploying needs them.
 printf '#!/bin/sh\n[ "$1" = ci ] && mkdir -p node_modules\nexit 0\n' >"$WORK/bin/npm"

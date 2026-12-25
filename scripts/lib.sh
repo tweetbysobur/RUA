@@ -40,16 +40,17 @@ need() {
 }
 
 preflight() {
-  need rustc 1.85.0 "rustc --version" "https://rustup.rs"
+  need rustc 1.93.0 "rustc --version" "rustup update stable, or https://rustup.rs if you have no Rust"
   need cargo - - "https://rustup.rs"
   if command -v rustup >/dev/null; then
     rustup target list --installed 2>/dev/null | grep -qx wasm32v1-none || die "missing the wasm32v1-none target. Install: rustup target add wasm32v1-none"
   fi
   need node 22.12.0 "node --version" "Node 22.12 or later from https://nodejs.org"
   need npm - - "comes with Node"
-  need stellar 30.0.0 "stellar --version" "cargo install --locked stellar-cli"
+  need stellar 30.0.0 "stellar --version" "https://developers.stellar.org/docs/tools/cli/install-cli"
   need curl - - "your system package manager"
-  need sha256sum - - "coreutils"
+  need sha256sum - - "coreutils (on a Mac: brew install coreutils)"
+  need timeout - - "coreutils (on a Mac: brew install coreutils)"
 }
 
 # Stops unless every network setting points at Stellar testnet.
@@ -109,6 +110,8 @@ start_service() {
 
 # Stops only the processes this run started and removes their PID files.
 stop_ours() {
+  # A Mac has bash 3.2, where an empty list counts as unset.
+  [ "${#OUR_PIDS[@]}" -gt 0 ] || return 0
   local pid file
   for pid in "${OUR_PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
   for pid in "${OUR_PIDS[@]}"; do wait "$pid" 2>/dev/null || true; done

@@ -1,7 +1,7 @@
 name: ci
 on:
   push:
-    branches: [main, v2]
+    branches: [main]
   pull_request:
 
 permissions:
@@ -94,11 +94,18 @@ jobs:
 
   scripts:
     # start.sh guard tests: testnet only, reuse, cleanup. Stub tools, no network.
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Tools a Mac does not have
+        if: runner.os == 'macOS'
+        run: command -v timeout && command -v sha256sum || brew install coreutils
       - run: bash -n scripts/*.sh
       - run: scripts/test-start.sh

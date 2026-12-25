@@ -63,14 +63,20 @@ status=0
 DEMO_STEPS=$DEMO scripts/demo.sh || status=$?
 
 WALLET=$(deployed_wallet)
+VERIFIER=$(sed -n 's/.*"verifier": "\(C[A-Z0-9]*\)".*/\1/p' "$DEPLOYMENT")
+WALLET_CODE=$(sed -n 's/.*"wallet_wasm_hash": "\([0-9a-f]*\)".*/\1/p' "$DEPLOYMENT")
 cat <<TXT
 
 == where to look
 wallet     $WALLET
-verifier   $(sed -n 's/.*"verifier": "\(C[A-Z0-9]*\)".*/\1/p' "$DEPLOYMENT")
+verifier   $VERIFIER
 mandate    $(sed -n 's/.*"mandate": \([0-9]*\).*/\1/p' "$DEPLOYMENT")
 explorer   https://stellar.expert/explorer/testnet/contract/$WALLET
 logs       $RUN_DIR/logs/
-dashboard  cd web && npm install && VITE_WALLET_ID=$WALLET npm run dev
+
+Your dashboard: run this, then open http://localhost:5173
+cd web && npm install && VITE_WALLET_ID=$WALLET \\
+  VITE_TRUSTED_VERIFIERS=$VERIFIER \\
+  VITE_TRUSTED_WALLET_WASM_HASHES=$WALLET_CODE npm run dev
 TXT
 exit "$status"

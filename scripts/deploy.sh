@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploy RUA to Stellar testnet from scratch: fresh testnet identities, the
 # verifier, a wallet with one mandate under a private demo policy, and 50 XLM.
-# Needs: stellar CLI 30+, Rust with the wasm32v1-none target, Node 22.12+.
+# Needs: Stellar CLI 30+, Rust 1.93+ with the wasm32v1-none target, Node 22.12+.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

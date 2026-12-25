@@ -19,3 +19,5 @@ agent/agent-policy.json
 .run/
 # Deployment IDs of your own wallet, written by scripts/deploy.sh
 deployments/testnet.local.json
+# Public Powers of Tau file, downloaded by the key check
+*.ptau
