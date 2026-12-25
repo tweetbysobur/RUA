@@ -169,6 +169,19 @@ In payments #2 and #3 an AI model (GLM-5.3) got a task and the shop's price list
 
 In the scripted demo the shop refused the copied hash of payment #0, the owner's prover refused the 6 XLM item and a merchant the mandate does not approve, and the agent refused a site not on its own list. No transaction was sent for any refusal. The dashboard actions were signed by a script holding the owner's testnet key in place of a wallet extension.
 
+### In testnet USDC
+
+On Dec 25, 2026 the `testnet acceptance` workflow ran the same code with `--usdc`, so the wallet held Circle's testnet USDC. It ran the demo and the whole mandate lifecycle: 32 of 32 checks passed.
+
+| | |
+| --- | --- |
+| Wallet | [`CCKV5R2QQXFOAHKKBWZPYQK2PV3YTM2NV74CIQEYHF53ZLHGQVXGDGJP`](https://stellar.expert/explorer/testnet/contract/CCKV5R2QQXFOAHKKBWZPYQK2PV3YTM2NV74CIQEYHF53ZLHGQVXGDGJP) |
+| Asset contract | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
+| Payment #0, 0.1 USDC, proof checked on chain | [`80c1310d...7eb06c964`](https://stellar.expert/explorer/testnet/tx/80c1310d20c5e157f4bb4ceb20b810f10edbba3e48f051035b5e98e7eb06c964) |
+| Payment #1, 0.2 USDC, proof checked on chain | [`2f1c04d8...895bb1a4`](https://stellar.expert/explorer/testnet/tx/2f1c04d823f9e46926e71598ffcf882de19f8f6984a4798b9aa6db59895bb1a4) |
+
+[Open this wallet on the dashboard](https://rua.abdulsobur.xyz/?wallet=CCKV5R2QQXFOAHKKBWZPYQK2PV3YTM2NV74CIQEYHF53ZLHGQVXGDGJP#/). Its keys were not kept, so it is a record to read and verify.
+
 ### Full lifecycle run
 
 On Dec 22, 2026 the `testnet acceptance` workflow deployed the same contract code from commit 4858488 and walked the whole mandate lifecycle with real transactions: 32 of 32 checks passed over 30 transactions.
