@@ -1,25 +1,26 @@
 # Payment challenge and receipts
 
-## Payment challenge and receipt specification
+How a shop asks for money, how it knows who paid, and what a receipt proves.
 
-### Why a plain reference is not enough
+## Why a plain reference is not enough
 
-A reference written on chain is public. If the merchant only matched "reference in event equals challenge I issued", an observer could copy both the hash and the reference. So the reference is a hash lock: the agent picks a secret k and puts ref = sha256(c + k) on chain. Only the payer knows k. The merchant redeems only for a presenter who reveals k.
+A reference written on chain is public. If the merchant only matched "reference in event equals challenge I issued", an observer could copy both the hash and the reference. So the reference is a hash lock. The shop issues a challenge c. The agent picks a secret k and puts ref = sha256(c + k) on chain. Only the payer knows k, and the shop serves only someone who reveals it.
 
-### Messages
+## Messages
 
-402 PAYMENT-REQUIRED, accepts[0] for scheme rua-zk (x402 v2 shape kept)
+The headers and message shapes follow x402 v2. The scheme is RUA's own, `rua-zk`. Each header is base64-encoded JSON.
+
+`PAYMENT-REQUIRED`, on the 402. One entry of `accepts`:
 
 ```json
 {
   "scheme": "rua-zk",
   "network": "stellar:testnet",
-  "asset": "C...XLM SAC",
+  "asset": "C... token contract, XLM or USDC",
   "amount": "1000000",
-  "payTo": "G...merchant",
+  "payTo": "G... the shop",
   "maxTimeoutSeconds": 600,
   "extra": {
-    "ruaVersion": 2,
     "challenge": "64 hex chars, 32 random bytes",
     "challengeExpiresAt": 1766400000,
     "resource": "/network"
@@ -27,7 +28,7 @@ A reference written on chain is public. If the merchant only matched "reference 
 }
 ```
 
-PAYMENT-SIGNATURE payload
+`PAYMENT-SIGNATURE`, on the retry after paying:
 
 ```json
 {
@@ -37,53 +38,51 @@ PAYMENT-SIGNATURE payload
 }
 ```
 
-PAYMENT-RESPONSE: SettleResponse with success, transaction, network, payer (wallet), plus extra.receipt (see the receipt schema above).
+`PAYMENT-RESPONSE`, on success: `success`, `transaction`, `network`, `payer` (the wallet) and `extra.receipt`, [described below](#receipt-schema-rua-receipt-v1).
 
-### Merchant challenge store
+## The shop's challenge store
 
-One JSON file per merchant (data/merchant-PORT.json), written with write to temp file and rename, so a crash never leaves a half record.
+One JSON file per shop, `.rua/merchant-PORT.json`. It is written to a temporary file and then renamed, so a crash never leaves half a record. Challenges are dropped two days after they expire.
 
 | Field | Meaning |
 | --- | --- |
-| challenge | 32 random bytes from crypto.randomBytes |
+| challenge | 32 random bytes |
 | resource, amount, asset, payTo, network | the exact terms offered |
-| issuedAt, expiresAt | expiry 10 minutes by default |
+| issuedAt, expiresAt | a challenge lasts 10 minutes |
 | status | issued, redeemed |
-| tx, wallet, redeemedAt | filled on redemption |
+| tx, wallet, redeemedAt, secretHash | filled when it is redeemed. The secret itself is not kept |
 
-Redemption algorithm, all steps must pass
-1. Challenge exists, status issued (or redeemed by this same tx and secret, see retries), now <= expiresAt plus a 60 s grace for ledger close.
-2. accepted terms equal the stored terms exactly.
-3. getTransaction(tx) is SUCCESS and its ledger close time is <= expiresAt.
-4. The invoked contract's executable wasm hash (read from its instance ledger entry) is in the merchant's trusted wallet hash list, and the wallet's stored verifier is in the trusted verifier list.
-5. A paid event from that wallet has merchant == payTo, amount == price, reference == sha256(c + k).
-6. A SAC transfer event in the same transaction moves exactly amount of asset from the wallet to payTo.
-7. Persist status redeemed with tx and wallet before serving.
+The shop serves only if every step passes:
 
-Retries: if the same (challenge, tx, k) comes back after redemption, the merchant serves again. Only the payer knows k, so this is idempotent for the payer and closed to everyone else. Any other combination gets 402 "payment already used".
+1. The challenge exists for this resource, its status is issued (or redeemed by this same transaction and secret, see below), and it expired no more than 60 seconds ago.
+2. The accepted terms equal the stored terms exactly.
+3. The transaction succeeded, and its ledger closed before the challenge expired.
+4. A `paid` event in it has this shop as merchant, the exact price and the reference sha256(c + k).
+5. The wallet that emitted it runs code on the shop's trusted list, and uses a verifier on the trusted list. Both are read from the wallet's ledger entry.
+6. A transfer event of the token contract, in the same transaction, moves exactly that amount from the wallet to the shop.
+7. The challenge is saved as redeemed before the data goes out.
 
-### Receipt schema (RUA receipt v1)
+If the same challenge, transaction and secret come back, the shop serves again. Only the payer knows k, so the payer can retry and nobody else can. Anything else gets a 402 with "payment already used".
 
-| Field | Required | Authenticated by |
+## Receipt schema (RUA receipt v1)
+
+| Field | What it is | Checked against |
 | --- | --- | --- |
-| version (1) | yes | format |
-| network (stellar:testnet), networkPassphraseHash | yes | verifier's RPC network id |
-| tx, ledger, ledgerCloseTime | yes | getTransaction |
-| wallet, walletWasmHash | yes | contract instance entry |
-| verifier | yes | wallet instance storage |
-| mandateId, commitment | yes | paid event (topic and data) |
-| merchant, asset, amount | yes | paid event plus SAC transfer event |
-| reference | yes | paid event |
-| nonce, spentAfter | yes | paid event |
-| proof (a, b, c) | optional | transaction arguments, for archives |
-| challenge, secret | never in a shared receipt | only in the private redemption message |
+| `version` | 1 | |
+| `network`, `networkId` | `stellar:testnet` and the sha256 of its passphrase | The network the checker reads |
+| `tx`, `ledger`, `ledgerCloseTime` | The transaction and when it landed | The transaction |
+| `wallet`, `walletWasmHash`, `verifier` | Who paid, with which code and which verifier | The wallet's ledger entry and the checker's trusted lists |
+| `mandateId`, `commitment` | The mandate and the policy commitment it was paid under | The `paid` event |
+| `merchant`, `asset`, `amount` | Who got how much of which token | The `paid` event and the token's own transfer event |
+| `reference` | sha256(c + k) | The `paid` event |
+| `nonce`, `spentAfter` | The payment's number in the mandate, and the total spent after it | The `paid` event |
 
-Never included: merchant list, limits, budget, task label, prover data.
+A receipt never holds the challenge, the secret, the list of approved shops, a limit, the budget or the task.
 
-Receipts can be checked through public RPC while it still keeps the transaction (about 7 days on testnet). After that, checking needs an archive source such as Horizon history.
+`verifyReceipt` in [`agent/src/receipt.ts`](../agent/src/receipt.ts) reads the transaction again and checks every field. It returns a list of checks, each passed or failed, and the dashboard shows them one by one. A receipt counts as verified only if all of them pass. The shop, the agent and the dashboard share this code.
 
-verifyReceipt(receipt, rpc, trust) re-reads the transaction and checks every required field against the ledger, the trusted wallet hashes and verifiers, and the network. It returns a list of checks with pass or fail, so the dashboard can show each one. A receipt is "verified" only if every required check passes.
+Public RPC servers keep testnet transactions for about 7 days. To check an older receipt you need another source, such as a block explorer or an archive.
 
-### How it is tested
+## How it is tested
 
-Test M-01 (`agent/test/merchant.test.ts`): an observer presents a real paid transaction's hash and the public reference, without k, and gets 402. The payer, who knows k, is served. The proof path is covered separately by contract tests with real proofs.
+In test M-01 (`agent/test/merchant.test.ts`) an observer presents a paid transaction's hash and its public reference, without k, and gets a 402. The payer, who knows k, is served. All tests are listed in [Testing](testing.md#test-index).

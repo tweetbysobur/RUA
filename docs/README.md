@@ -1,22 +1,34 @@
 # RUA docs
 
-Start with the [main README](../README.md): what RUA is, how to run it, the testnet deployment and its limits.
+New here? Start with the [main README](../README.md). It says what RUA is, who it is for and how to run it.
 
-RUA gives each agent a task-bound mandate: a private merchant list, a per-payment limit and a total budget, with a public time window and status that the contract enforces. Every payment carries a one-time merchant challenge, so a merchant can tell the payer apart from someone who copied a public transaction hash.
+## Use it
 
 | Page | What it covers |
 | --- | --- |
-| [Product requirements](prd.md) | Who it is for, use cases, requirements and the test behind each one |
-| [System architecture](architecture.md) | Components, payment sequence and trust zones |
-| [Mandate protocol](mandate-protocol.md) | Contract state, lifecycle, events and invariants |
-| [ZK circuit](circuit.md) | Inputs, constraints, public input binding, trusted setup |
-| [Payment challenge and receipts](receipts.md) | x402 messages, the hash lock, receipt schema and checks |
-| [Security design](security.md) | Agent rules, prover rules, recovery, alerts, threat model |
-| [Owner dashboard](dashboard.md) | Screens, states and data sources |
-| [Brand and interface guide](brand/README.md) | Colours, type, motion, components, screenshots |
+| [Use RUA with your own agent](your-own-agent.md) | Your own rules, your own mandate, paying from your code, selling to RUA agents |
+| [Owner dashboard](dashboard.md) | Running it, its settings and every screen |
 | [One-command demo](demo-runbook.md) | What `scripts/start.sh` does, step by step |
-| [Testing](testing.md) | Test suites, testnet acceptance run and interface checks |
-| [Deploy and upkeep](operations.md) | Deploying your own wallet and keeping it live |
-| [Decision log](decisions.md) | Design choices and why |
+| [Deploy and upkeep](operations.md) | A wallet that lasts, moving ownership to your browser wallet, cleaning up |
 
-Diagrams are Mermaid, so they render on GitHub and stay editable as text. Where a design page and the code differ, the code and the main README are right.
+## How it works
+
+| Page | What it covers |
+| --- | --- |
+| [System architecture](architecture.md) | The parts, one payment from start to end, who trusts whom |
+| [Mandate protocol](mandate-protocol.md) | What the contract stores, its calls and events, what always holds |
+| [ZK circuit](circuit.md) | What a proof shows, and what ties it to one payment |
+| [Payment challenge and receipts](receipts.md) | The x402 messages, how a shop knows who paid, what a receipt proves |
+| [Security design](security.md) | Agent and prover rules, recovery, alerts, threat model |
+| [Keys](../keys/README.md) | The public proving and verification keys, and how to check them |
+
+## How it was built
+
+| Page | What it covers |
+| --- | --- |
+| [Product requirements](prd.md) | Use cases, requirements and the test behind each one |
+| [Testing](testing.md) | Test suites, testnet runs and interface checks |
+| [Decision log](decisions.md) | Design choices and why |
+| [Brand and interface guide](brand/README.md) | Colours, type, motion, components, screenshots |
+
+Diagrams are Mermaid. GitHub draws them, and you can edit them as text.

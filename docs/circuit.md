@@ -1,18 +1,18 @@
-# ZK circuit v2
+# ZK circuit
 
-## ZK circuit specification (v2)
+The circuit proves one sentence: this payment fits the policy behind this commitment. It says nothing else about the policy. The code is in [`zk/src/lib.rs`](../zk/src/lib.rs).
 
-### Inputs
+## Inputs
 
-In this document, a + b between byte strings means a followed by b.
+On this page, a + b between byte strings means a followed by b.
 
-Public inputs, in order, built by the contract
+The contract builds the public inputs, in this order:
 
 | # | Name | Range | Source in contract |
 | --- | --- | --- | --- |
 | 0 | commitment | < r | mandate.commitment |
 | 1 | context | < 2^248 | first 31 bytes of sha256 of "RUA2/ctx" + network_id + wallet strkey + mandate_id as 4 bytes big endian |
-| 2 | merchant_id | < 2^248 | first 31 bytes of sha256(merchant strkey), unchanged |
+| 2 | merchant_id | < 2^248 | first 31 bytes of sha256(merchant strkey) |
 | 3 | amount | 1 to 2^64 - 1 | call argument |
 | 4 | spent | 0 to 2^64 - 1 | mandate.spent |
 | 5 | nonce | 0 to 2^64 - 1 | mandate.nonce |
@@ -21,16 +21,17 @@ network_id is the ledger's network id, sha256 of the network passphrase. The pro
 
 Private inputs: merchants[8], per_payment_limit, budget, task_hash, salt.
 
-### Commitment
+## Commitment
 
 Poseidon sponge on BN254, parameters (width 3, rate 2, alpha 5, 8 full and 57 partial rounds, arkworks Grain LFSR constants). Absorb, in order:
 [TAG2 = 0x52554132 ("RUA2"), m0 .. m7, per_payment_limit, budget, task_hash, salt], then squeeze one element.
 
-The new tag keeps v1 and v2 commitments apart. Empty merchant slots are zero. Policy files store all values as decimal or hex strings and are parsed into field elements in one function shared by the CLI and the prover.
+The tag keeps these commitments apart from any other use of Poseidon. Empty merchant slots are zero. Policy files store all values as decimal or hex strings and are parsed into field elements in one function shared by the CLI and the prover.
 
-### Public and private data boundary
+## What is private and what is public
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#a06b00", "primaryTextColor": "#ffffff", "primaryBorderColor": "#a06b00", "lineColor": "#b5841a", "titleColor": "#16140f", "clusterBkg": "#fbf3dc", "clusterBorder": "#b5841a", "edgeLabelBackground": "#a06b00"}}}%%
 flowchart LR
   subgraph Private[Owner and prover only]
     M8[merchants 0..7]
@@ -47,14 +48,14 @@ flowchart LR
     SP[spent]
     NO[nonce]
   end
-  Private --> C[Circuit v2]
+  Private --> C[Circuit]
   Public --> C
   C --> PR[Groth16 proof]
   PR --> V[Verifier contract]
   Public --> V
 ```
 
-### Constraints
+## Constraints
 
 - C1 Poseidon(private fields) == commitment.
 - C2 merchant_id != 0.
@@ -69,7 +70,7 @@ Why the range checks are sound: every term is below 2^64, so a negative differen
 
 Expiry, status and agent identity are not in the circuit. The contract checks them directly before verifying (decision D-6). The agent is bound through the mandate record, which cannot change its agent.
 
-### Binding and invalidation
+## When an old proof stops working
 
 | Change | Why old proofs fail |
 | --- | --- |
@@ -79,19 +80,19 @@ Expiry, status and agent identity are not in the circuit. The contract checks th
 | Revoked, completed, paused, expired | contract stops before verify |
 | Same policy file reused on another wallet | context differs, and a fresh salt per mandate keeps commitments unlinkable |
 
-### Host and circuit consistency
+## Same numbers in the contract and the prover
 
 - merchant_id, context and task_hash are computed by one Rust module used by zkpay and the prover, and by the contract in Soroban. Tests compare the contract's context() and merchant_id() views with zkpay output for fixed vectors.
-- Point and scalar encodings (G1 64 bytes, G2 128 bytes, big-endian scalars).
+- Points and scalars use the contract's encoding: G1 in 64 bytes, G2 in 128 bytes, scalars big endian.
 
-### Size and trusted setup
+## Size and keys
 
 - The circuit has 2,474 constraints. Comparisons use 64-bit decompositions.
 - Keys come from the public Hermez `powersOfTau28_hez_final_13.ptau`, with its BLAKE2b checked against the hash published by snarkjs.
-- Phase 2 has two contributions: one GitHub Actions run and the build workspace. Both are on the builder's side, so they are not independent. Anyone who learned both secrets could forge proofs for this circuit. These are testnet keys.
+- Phase 2 has two contributions, both from the builder. They are not independent, so these are testnet keys. [Keys](../keys/README.md) explains it and shows how to check them.
 - A changed circuit needs new keys, so phase 2 restarts with `zkpay ceremony init`.
 
-### Negative test vectors
+## What must fail
 
 | Vector | Expected |
 | --- | --- |

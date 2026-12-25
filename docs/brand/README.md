@@ -167,7 +167,7 @@ All styles are in `web/src/styles/components.css`. Builders are in `web/src/ui/c
 
 ### Scenes
 
-`web/src/ui/scene.ts` draws the dunes, the wall and the gate as halftone SVG. The owner asked for more expressive cards on 24 December 2026, so the print style now goes beyond the hero.
+`web/src/ui/scene.ts` draws the dunes, the wall and the gate as halftone SVG, in the print style of the hero.
 
 | Where | What it shows | Source |
 | --- | --- | --- |

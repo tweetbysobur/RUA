@@ -10,21 +10,23 @@ Contract tests use real Groth16 proofs. Nothing in the payment authorization pat
 | Wallet and verifier contracts | `cargo test --release --locked --manifest-path contracts/Cargo.toml` | 21 |
 | Agent, prover, merchant, receipts | `(cd agent && npm ci && npm test)` | 49 |
 | Dashboard rules and alerts | `(cd web && npm ci && npm test)` | 19 |
-| `start.sh` network guards | `scripts/test-start.sh` | 14 |
+| Start script guards | `scripts/test-start.sh` | 16 |
 
-CI runs all of them on every push, plus formatting, lints, builds and a check of the proving keys against the public Powers of Tau.
+That is 121 tests. CI runs all of them on every push, plus formatting, lints, builds and a check of the [proving keys](../keys/README.md) against the public Powers of Tau. The start script guards run on Linux and on macOS.
 
 ## On testnet
 
-Current wallet `CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS`, verifier `CCJW2HF23A6KYIJAGFIFYOY643POHHD4KFFNDTBOPSUWWWACVFEFQRXO`, deployed Dec 24, 2026. Transaction links are in the [main README](../README.md#on-testnet).
+Current wallet `CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS`, verifier `CCJW2HF23A6KYIJAGFIFYOY643POHHD4KFFNDTBOPSUWWWACVFEFQRXO`, deployed on 24 December 2026. Transaction links are in the [main README](../README.md#on-testnet).
 
 - `scripts/start.sh --fresh`: two payments land, four refusals send nothing
 - `scripts/start.sh --ai`: an AI model buys two items and is refused the third
 - `web/scripts/owner.mjs`: pause, resume, create a mandate, revoke it and withdraw from the dashboard, signed with the owner's key and confirmed by the ledger. A stand-in replaces the wallet extension
 
+**The same code in testnet USDC**, workflow `testnet acceptance` with its asset set to USDC, [run 51746338838](https://github.com/tweetbysobur/RUA/actions/runs/51746338838), 25 December 2026: 32 of 32 checks passed. On a clean Linux machine with the tools installed, building, deploying and the demo took 274 seconds.
+
 The two runs below used an earlier deployment of the same contract code, wallet `CBXABL5PVK6TZO7PLEVBRGQSUUAWFTOIGU2OCK35G2OBCAGRGDZCKGMW`.
 
-**Acceptance run**, workflow `testnet acceptance`, run 51142385841, commit 4858488: 32 of 32 checks passed with real transactions.
+**Acceptance run**, workflow `testnet acceptance`, [run 51142385841](https://github.com/tweetbysobur/RUA/actions/runs/51142385841), 22 December 2026, commit 4858488: 32 of 32 checks passed with real transactions.
 
 - Payments up to a mandate's budget, then refused
 - Expiry of a short window, and a mandate that has not started
@@ -35,7 +37,7 @@ The two runs below used an earlier deployment of the same contract code, wallet 
 - The fee cap refuses before signing
 - A copied transaction hash, and a second presenter without the secret, are refused by the merchant
 
-**Read-only check of the live contracts**, workflow `verify live deployment`, run 51147653658: 56 of 56 passed. It reads the ledger and simulates calls. The script is on the `verify-v2` branch.
+**Read-only check of the live contracts**, workflow `verify live deployment`, [run 51147653658](https://github.com/tweetbysobur/RUA/actions/runs/51147653658), 22 December 2026: 56 of 56 passed. It read the ledger and simulated calls, so it sent nothing.
 
 - On-chain code matches a build from source, byte for byte, and the verifier holds the key in `keys/vk.json`
 - Payment events, token transfers and running totals agree
@@ -52,10 +54,12 @@ npm install --no-save playwright@1.66.1 axe-core@4.14.1
 npx vite preview --port 4173 --strictPort &
 W=CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS
 node scripts/smoke.mjs http://localhost:4173/ $W dashboard
-node scripts/qa.mjs http://localhost:4173/ $W    # add pages, use, motion, owner or failures to run one part
+node scripts/qa.mjs http://localhost:4173/ $W
 ```
 
-`qa.mjs` runs 229 checks in Chromium against the testnet wallet:
+Add `pages`, `use`, `motion`, `owner` or `failures` to the last command to run one part.
+
+`qa.mjs` runs 247 checks in Chromium against the testnet wallet:
 
 - Colour contrast of every token pair, and of the text over the hero artwork
 - White words on every gold surface, on 12 screens and under the pointer
@@ -98,4 +102,4 @@ The requirements in [prd.md](prd.md) point to these IDs. Z tests are in `zk/src/
 | P-01 to P-06 | Token scope, rate limit, lockout, plain refusals, admin events | `agent/test/prover.test.ts` |
 | AI-01 to AI-06 | The AI agent buys, hears a refusal and still answers. It never pays twice for an item or retries a refusal, and an unknown payment ends the run | `agent/test/ai.test.ts` |
 | D-01 to D-04 | Bursts, refusals, first merchant and recovery raise alerts. Alerts never act | `web/test/alerts.test.ts` |
-| S-01 to S-05 | `start.sh` refuses anything but testnet, reuses a deployment, cleans up | `scripts/test-start.sh` |
+| S-01 to S-05 | `start.sh` refuses anything but testnet, reuses a deployment, cleans up, and names a tool that is missing or too old | `scripts/test-start.sh` |

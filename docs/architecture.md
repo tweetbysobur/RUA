@@ -1,102 +1,119 @@
 # System architecture
 
-### Context and components
+## Components
 
 ```mermaid
-flowchart LR
-  subgraph Owner[Owner machine]
-    D[Dashboard<br/>web/]
-    BW[Browser wallet<br/>owner key]
-    P[Prover service<br/>127.0.0.1:4030]
-    Z[zkpay CLI]
-    PF[(mandate policy files<br/>spend.pk, prover.json)]
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#a06b00", "primaryTextColor": "#ffffff", "primaryBorderColor": "#a06b00", "lineColor": "#b5841a", "titleColor": "#16140f", "clusterBkg": "#fbf3dc", "clusterBorder": "#b5841a", "edgeLabelBackground": "#a06b00"}}}%%
+flowchart TB
+  AI[AI model, optional]
+  subgraph AgentHost[Agent's machine]
+    A[Agent<br/>agent key, prover token]
   end
-  subgraph AgentHost[Agent host]
-    A[Agent<br/>agent key, prover token,<br/>agent-policy.json]
-    AS[(pending payments<br/>.rua/agent-state.json)]
+  subgraph Merch[Shop]
+    M[x402 API<br/>challenge store]
   end
-  subgraph Merch[Merchant]
-    M[x402 API]
-    MS[(challenge store)]
+  subgraph Owner[Your machine]
+    P[Prover<br/>your rules, zkpay]
+    D[Dashboard and<br/>browser wallet<br/>owner key]
   end
   subgraph Chain[Stellar testnet]
-    W[RUA wallet v2]
-    V[Verifier v2]
-    T[XLM SAC]
+    W[Wallet contract]
+    V[Verifier contract]
+    T[Token contract<br/>XLM or USDC]
   end
-  D --> BW --> W
-  D -- reads --> W
-  D -. owner-only alerts .-> P
-  A -- 402 + challenge --> M
-  A -- proof request --> P
-  P --> Z --> PF
-  P -- reads mandate --> W
-  A -- pay with reference --> W
+  AI -- what to buy --> A
+  A -- 1. price --> M
+  A -- 2. proof --> P
+  A -- 3. payment --> W
+  A -- 4. secret --> M
+  M -- reads --> W
+  P -- reads --> W
+  D -- owner actions --> W
   W --> V
   W --> T
-  A -- tx hash + secret --> M
-  M --> MS
-  M -- reads tx, code hash --> Chain
-  A --> AS
 ```
 
-### Payment sequence
+| Part | Code | What it does |
+| --- | --- | --- |
+| Wallet contract | `contracts/wallet` | Holds the money and the mandates. Pays only with a valid proof |
+| Verifier contract | `contracts/verifier` | Checks Groth16 proofs against the key it was deployed with |
+| `zkpay` | `zk/` | Writes policy files, prints commitments and makes proofs |
+| Prover | `agent/src/prover-server.ts` | Holds the policies and answers the agent with a proof or a refusal |
+| Agent | `agent/src/agent.ts` | Asks a shop, gets a proof, pays and collects |
+| AI model | `agent/src/ai.ts` | Reads a price list and picks what to buy. It can be any service with OpenAI-style tool calls |
+| Shop | `agent/src/merchant.ts` | Sells live testnet data over x402 |
+| Dashboard | `web/` | Shows the wallet, checks receipts and sends owner actions to your browser wallet to sign |
+
+## One payment
 
 ```mermaid
+%%{init: {"theme": "base", "sequence": {"noteMargin": 22}, "themeVariables": {"actorBkg": "#a06b00", "actorBorder": "#a06b00", "actorTextColor": "#ffffff", "actorLineColor": "#b5841a", "signalColor": "#a06b00", "signalTextColor": "#a06b00", "noteBkgColor": "#fbf3dc", "noteBorderColor": "#b5841a", "noteTextColor": "#16140f"}}}%%
 sequenceDiagram
   participant A as Agent
-  participant M as Merchant
-  participant P as Owner prover
-  participant W as Wallet v2
-  participant V as Verifier
+  participant M as Shop
+  participant P as Owner's prover
+  participant W as Wallet contract
+  participant V as Verifier contract
   A->>M: GET /resource
-  M-->>A: 402 PAYMENT-REQUIRED (amount, payTo, asset, challenge c, expiresAt)
-  Note over A: check origin, payTo, ceiling, asset, network, expiry
-  Note over A: k = random 32 bytes, ref = sha256(c + k), save pending record
-  A->>P: POST /prove {mandate_id, merchant, amount} with agent token
-  P->>W: read mandate (status, window, commitment, spent, nonce)
-  Note over P: check token scope, quotas, policy, then prove
-  P-->>A: proof (or generic refusal)
-  A->>W: pay(mandate_id, merchant, amount, ref, proof) signed by agent
-  W->>V: verify(proof, [commitment, context, merchant_id, amount, spent, nonce])
+  M-->>A: 402 PAYMENT-REQUIRED (amount, payTo, asset, challenge c, expiry)
+  Note over A: Checks site, payTo, price ceiling,<br/>asset, network, expiry
+  Note over A: k = 32 random bytes, ref = sha256(c + k)
+  A->>P: POST /prove {mandate, merchant, amount} with its token
+  P->>W: Reads the mandate (status, window, commitment, spent, nonce)
+  Note over P: Checks token, quotas and policy, then proves
+  P-->>A: Proof, or a bare refusal
+  A->>W: pay(mandate, merchant, amount, ref, proof), signed by the agent
+  W->>V: verify(proof, [commitment, context, merchant id, amount, spent, nonce])
   V-->>W: true
-  Note over W: spent += amount, nonce += 1, mark ref used, transfer, emit paid
+  Note over W: Adds to spent, counts the payment,<br/>marks ref used, transfers, emits paid
   A->>M: GET /resource + PAYMENT-SIGNATURE {tx, c, k}
-  Note over M: c issued and unexpired, sha256(c + k) == ref in paid event,<br/>trusted wallet code hash and verifier, amount and payTo match
+  Note over M: c is known and in time,<br/>sha256(c + k) is the ref on the ledger,<br/>wallet code and verifier are trusted,<br/>amount and payTo match
   M-->>A: 200 + PAYMENT-RESPONSE (receipt)
 ```
 
-### Trust boundaries
+If the network does not confirm the payment in time, the agent waits longer, then asks the wallet whether the reference was used. It never pays again without an answer.
+
+## Trust boundaries
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#a06b00", "primaryTextColor": "#ffffff", "primaryBorderColor": "#a06b00", "lineColor": "#b5841a", "titleColor": "#16140f", "clusterBkg": "#fbf3dc", "clusterBorder": "#b5841a", "edgeLabelBackground": "#a06b00"}}}%%
 flowchart TB
-  subgraph TB1[Owner trust zone]
-    OK[owner key]:::s
-    PF2[policy files, proving key, prover admin token]:::s
+  subgraph TB0[AI model, trusted with nothing]
+    MD[task, price list, results]
   end
-  subgraph TB2[Agent trust zone]
-    AK[agent key]:::s
-    PT[prover token, scoped]:::s
+  subgraph TB1[Owner]
+    OK[owner key]
+    PF2[policy files, admin token]
   end
-  subgraph TB3[Merchant zone]
+  subgraph TB2[Agent]
+    AK[agent key]
+    PT[prover token, scoped]
+  end
+  subgraph TB3[Shop]
     CS[challenge store]
   end
   subgraph TB4[Public chain, the security boundary]
-    WC[wallet v2 state and rules]
+    WC[wallet contract: state and rules]
   end
+  TB0 -- what to buy --> TB2
   TB2 -- proof request, token --> TB1
-  TB2 -- signed pay --> TB4
-  TB1 -- owner calls --> TB4
+  TB2 -- signed payment --> TB4
+  TB1 -- owner actions --> TB4
   TB3 -- reads --> TB4
-  TB2 -- secret k on redemption --> TB3
-  classDef s fill:#eee,stroke:#111
+  TB2 -- secret k, after payment --> TB3
 ```
 
-Rules that hold across zones
-- Only the contract decides whether money moves. Agent checks, prover checks, merchant checks and alerts are layers in front of it, never instead of it.
-- The agent never receives policy contents, the proving key, the owner key or the admin token.
-- The merchant receives the secret k only for its own challenge, and only after payment.
+Rules that hold across the zones:
 
-### Deployment topology
+- Only the contract decides whether money moves. The agent's, the prover's and the shop's checks and the alerts stand in front of it. None of them replaces it.
+- The agent never receives the policy, the owner key or the admin token.
+- The AI model never receives a key, a token, a proof or the policy.
+- The shop receives the secret k only for its own challenge, and only after payment.
 
-Testnet only. The owner's machine runs the prover and dashboard (Vite dev server). The demo runs agent and merchants on the same machine, so the separation between owner and agent is by process and file, not by host. That is stated in the README. Contracts are deployed once per fresh start and reused on later runs.
+## Where it runs
+
+Stellar testnet only. You run the prover next to your policy files. The dashboard runs from your own copy or from [rua.abdulsobur.xyz](https://rua.abdulsobur.xyz), and reads the ledger straight from your browser.
+
+The demo runs the owner, the agent and the shops on one machine, so owner and agent are separated by process and file, not by host. [Run the agent on another machine](your-own-agent.md#run-the-agent-on-another-machine) shows how to split them.
+
+Contracts are deployed once and reused on later runs. `scripts/start.sh --fresh` deploys new ones.

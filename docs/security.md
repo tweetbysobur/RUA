@@ -1,10 +1,10 @@
-# Security design, risk alerts and threat model
+# Security design
 
-## Security design
+How RUA limits what an agent, a website or a leaked key can do, what the alerts watch for, and which risks remain. RUA runs on Stellar testnet and is not for real money.
 
-### Malicious 402 requests (agent side)
+## Websites that ask for money
 
-agent/agent-policy.json, not secret, example committed, real file git-ignored
+The agent pays only the sites in `agent/agent-policy.json`. The file is not secret. Git ignores it, and `agent/agent-policy.example.json` shows the format.
 
 ```json
 {
@@ -15,18 +15,20 @@ agent/agent-policy.json, not secret, example committed, real file git-ignored
 }
 ```
 
-Rules, all must pass before a proof is requested
-- The requested URL's origin is in the list. Redirects are followed manually, at most 3, and only to listed origins.
-- The 402's resource URL (or extra.resource) has the same origin as the request.
-- payTo is in that origin's list. Processors and aliases are listed explicitly per origin. No wildcards.
-- amount <= min(origin maxAmount, maxAmountPerRequest), asset equals the wallet token, network equals stellar:testnet, challenge present with at least 30 s left.
-- Anything above the ceiling is refused with "needs owner approval". There is no interactive confirmation for an autonomous agent (decision D-9). The owner raises the ceiling or the mandate instead.
+All of these must hold before the agent asks for a proof:
 
-Residual: a compromised agent host can edit its own file. The mandate on chain still caps the damage.
+- The site is on the list. The agent follows at most 3 redirects, and only to sites on the list.
+- The price names the same site and the same path that the agent asked for.
+- The address to pay is listed for that site. There are no wildcards.
+- The price is at or under both ceilings, in the wallet's token, on Stellar testnet, with a challenge that lasts at least 30 more seconds.
 
-### Prover as an oracle
+Above a ceiling the agent refuses. It does not stop to ask, because agents run unattended (decision D-9). You raise the ceiling or the mandate instead.
 
-prover.json (owner only, mode 600, git-ignored)
+What remains: someone who takes over the agent's machine can edit this file. The mandate still caps the damage.
+
+## An agent that guesses your rules
+
+Your prover answers yes or no, so an agent can learn from the answers. `prover.json` limits how much. Only you can read it, and git ignores it.
 
 ```json
 {
@@ -42,17 +44,18 @@ prover.json (owner only, mode 600, git-ignored)
 ```
 
 - Tokens are stored as SHA-256 hashes and compared in constant time. Each token is scoped to its mandates.
-- Per-token rate limit and refusal budget. Hitting the budget locks the token and raises an owner alert.
-- Agent-facing answers: 200 with proof, 403 {"error":"refused"} for any policy failure, 409 {"error":"mandate not active"} (already public), 423 {"error":"locked"}, 429, 400 for bad input. No internal error text leaves the prover.
-- The prover checks that the policy file's commitment equals the mandate's on-chain commitment before proving. A mismatch is an owner-side error and is logged, not explained to the agent.
-- Owner diagnostics: a local log file (mode 600) with the failed rule, and GET /admin/events on 127.0.0.1 behind the admin token for the dashboard's owner-only alert panel. The admin token is entered by the owner and kept in memory only.
-- Residual: an agent within its refusal budget can still learn a little per hour (for example, whether one candidate merchant is approved). Stated in the README.
+- Each token has a rate limit and a refusal budget. When the budget runs out the token is locked, and the dashboard raises an alert if it is connected to the prover.
+- A refusal never says which rule failed. The agent gets 403 "refused", or 409 "mandate not active", 423 "locked", 429 "too many requests", 401 "unauthorized", 400 for a malformed request and 503 "prover unavailable". No internal error text leaves the prover.
+- Before it proves, the prover checks that the policy file matches the commitment on chain. A mismatch is logged for you and not explained to the agent.
+- You see the reasons in the prover's log, in `.rua/prover-events.jsonl` (readable only by you) and in the dashboard's Alerts, behind your admin token. The prover answers only on 127.0.0.1.
 
-### Owner rotation and recovery
+What remains: inside its refusal budget an agent can still learn a little each hour, for example whether one shop is approved. The [README](../README.md#limits) says so too.
 
-- Rotation: propose_owner by the owner, then accept_owner by the new owner. Both signatures are needed, so a typo cannot lock the wallet.
-- Recovery: an optional recovery address and delay, set by the owner. start_recovery(new_owner) by the recovery address pauses the wallet and starts the delay. The owner can cancel at any time during the delay. After the delay, finish_recovery by the recovery address makes new_owner the owner.
-- Minimum delay: 10 minutes on this testnet build, so tests and the demo can show it. Production would use days. See decision D-10.
+## A new owner, or a lost owner key
+
+- **New owner.** The owner calls `propose_owner` and the new owner calls `accept_owner`. Both must sign, so a typo cannot lock the wallet.
+- **Lost key.** The owner can set a recovery address and a delay in advance. `start_recovery`, signed by the recovery address, pauses the wallet and starts the delay. The owner can cancel until `finish_recovery` is called, which works only after the delay. Payments stay paused until the owner resumes them.
+- **Delay.** At least 10 minutes on this testnet build, so tests can show it. A wallet with real money would need days (decision D-10).
 - The recovery address cannot pay, withdraw or change mandates.
 
 | Scenario | Outcome |
@@ -62,27 +65,25 @@ prover.json (owner only, mode 600, git-ignored)
 | Owner key compromised | Attacker has custody and can cancel recovery. Not fixable by recovery. Recovery covers loss, not theft |
 | Both lost | Funds stay locked. Agents can still spend inside active mandates until they expire |
 
+## Alerts
 
-## Risk monitoring specification
+The dashboard works alerts out from public events and, if you connect it, from your prover's log. Alerts inform you. They never change a mandate or stop a payment.
 
-Alerts inform the owner. They never change a mandate or block a payment by themselves. Wording states what happened, never calls a payment fraud.
+| Alert | When | Can you change it | Level |
+| --- | --- | --- | --- |
+| Burst of payments | 5 payments on one mandate within 10 minutes | Yes, both numbers | Needs action |
+| Budget used fast | Half the budget is gone in the first quarter of the mandate's time. Needs your policy file loaded in the browser | No | Needs action |
+| Repeated refusals | 3 refusals for one agent token within an hour, and every lockout. Needs your prover connected | No | Needs action |
+| Recovery started | Someone starts a recovery of the wallet | No | Needs action until it is cancelled or finished |
+| Large payment | A payment above an amount you set. Off by default | Yes | Info |
+| New shop | The first payment to a shop under a mandate | No | Info |
+| Owner changes | A mandate is created or changed, the wallet is paused or resumed, or the owner changes | No | Info |
 
-| Alert | Source | Rule (default) | Configurable | Kind |
-| --- | --- | --- | --- | --- |
-| Payment burst | paid events | 5 or more payments on one mandate within 10 minutes | count and window | Actionable: offers Pause mandate |
-| Fast budget use | paid events, plus budget if the owner loaded the policy file | Spent over 50 percent of budget within 25 percent of the window. Without the file: spending rate above an owner-set amount per hour | percent or rate | Actionable |
-| Repeated refusals | prover admin events | 3 or more refusals for one token within 60 minutes, and every lockout | count | Actionable: offers Revoke mandate |
-| First payment to a merchant | paid events | First paid for (mandate, merchant) | on or off | Informational |
-| Mandate changes | mandate events | Any status, window or policy change, and expiry within 24 hours | on or off | Informational |
-| Large payment | paid events | amount above an owner-set alert amount (separate from the private limit) | amount | Informational |
-| Recovery started | recovery events | Any recovery_started | always on | Actionable: offers Cancel recovery |
+Your thresholds stay in your browser. They are reminders for you, not security settings.
 
-False positives are expected for bursts during demos. The owner can dismiss an alert, and dismissals are stored locally. Thresholds live in the browser, are not security settings, and never leave the device.
+## Threat model
 
-
-## Threat model and residual risks
-
-| ID | Threat | Mitigation | Residual |
+| ID | Threat | What stops it | What remains |
 | --- | --- | --- | --- |
 | T1 | Copied tx hash steals a paid resource | Hash-locked reference, persistent challenges | None known for this flow |
 | T2 | Fake contract emits paid | Trusted wasm hash and verifier list | Merchant must keep the list current |
@@ -91,15 +92,15 @@ False positives are expected for bursts during demos. The owner can dismiss an a
 | T5 | Lost owner key | Time-locked recovery | Both keys lost means locked funds |
 | T6 | Proof reuse across wallet, mandate or network | context public input | None known |
 | T7 | Race overspend | Per-mandate nonce | None known |
-| T8 | Proof forgery | Phase-2 secret destroyed by each contributor | Contributors not independent. Testnet only |
-| T9 | Double payment on uncertain submit | Reference uniqueness on chain, pending record, reference_used check before retry | None known while the record survives |
+| T8 | Proof forgery | Each key contributor destroys its secret | [Contributors were not independent](../keys/README.md#how-they-were-made). Testnet only |
+| T9 | Paying twice when the network is slow | Each reference works once on chain. The agent waits, asks the wallet whether the reference was used, and never pays again without an answer | If the agent stops after paying and before collecting, the payment stands and its data is lost |
 | T10 | Lying RPC to prover | Contract rebuilds inputs | Denial only |
 | T11 | Lying RPC to merchant | Merchant chooses its RPC | Merchant trusts its RPC |
-| T12 | Secret k sniffed in transit | HTTPS in production | Demo uses localhost HTTP |
+| T12 | Someone reads the secret on its way to the shop | HTTPS between agent and shop | The demo uses plain HTTP on one machine |
 | T13 | Policy leakage via events | Budget and list private, spent public | Payment pattern is public |
 | T14 | Script runs against mainnet | Passphrase check and hard stop | None known |
 | T15 | Workflow input injection | Inputs passed through env | Only writers can dispatch |
 | T16 | Owner key theft | Hardware or browser wallet, alerts | Total loss of wallet funds. Testnet only |
 | T17 | The AI model is tricked or misbehaves | It can only name an item to buy. The agent's list, the prover and the contract decide, and one item is paid for once per task | It can waste money inside the mandate |
 
-RUA runs on testnet and is not for real money. The key ceremony was not independent, and a single key controls the wallet.
+One key controls the wallet, and the contributors behind the [proving keys](../keys/README.md) were not independent.

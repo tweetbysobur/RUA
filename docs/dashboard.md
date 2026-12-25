@@ -1,53 +1,71 @@
 # Owner dashboard
 
-## Dashboard functional specification
+The dashboard shows a wallet, its mandates and its payments, checks receipts against the ledger and lets the owner act. It is plain TypeScript in [`web/`](../web), with no framework and no server. Your browser reads Stellar testnet itself.
 
-Colours, type, motion and components are in the [brand guide](brand/README.md).
+Anyone can open any RUA wallet and read it. Only the owner's browser wallet can change one. Colours, type and components are in the [brand guide](brand/README.md).
 
-### Routes
+## Run it
 
-```mermaid
-flowchart TD
-  O["#/ Overview"] --> ML["#/mandates"]
-  ML --> MD["#/mandates/:id"]
-  ML --> MN["#/mandates/new"]
-  O --> AC["#/activity"]
-  AC --> RC["#/receipt/:tx"]
-  MD --> RC
-  O --> AL["#/alerts"]
+`scripts/start.sh` prints the full command for your own wallet when it ends. It looks like this:
+
+```bash
+cd web && npm install && VITE_WALLET_ID=C... \
+  VITE_TRUSTED_VERIFIERS=C... \
+  VITE_TRUSTED_WALLET_WASM_HASHES=... npm run dev
 ```
 
-Hash routing and plain TypeScript, no framework. Agents, Spending and Security screens build on the same data.
+Then open http://localhost:5173.
 
-| View | Shows | Actions | Data source |
-| --- | --- | --- | --- |
-| Overview | Network, wallet, balance, wallet state, owner, recovery state, alert summary, mandate counts | Pause or resume wallet, withdraw, propose owner, accept owner, cancel recovery, set recovery | live contract state, events |
-| Mandates | id, agent, status (with derived Scheduled and Expired), valid until, spent, payments | open, new | live contract state |
-| Mandate detail | All PUB fields, payments under it, alerts. If the owner loads the policy file: budget, remaining, merchant labels, marked "local only" | pause, resume, revoke, complete, change window, replace policy | live state, events, owner-only local file |
-| New mandate | Form: agent, commitment (from zkpay mandate new), valid from, valid until. Review step before signing | create | local UI state, then contract |
-| Activity | All payments, newest first, with merchant, amount, mandate, tx link, receipt link | filter by mandate | events within RPC retention, labelled with the covered range |
-| Receipt | Receipt fields and a checklist of each verification step | download JSON | verifyReceipt against live ledger |
-| Alerts | Alert history and thresholds | dismiss, adjust thresholds, open action | events, owner-only prover events, local settings |
-
-### State matrix
-
-| State | Shown as |
+| Setting | What it does |
 | --- | --- |
-| Loading | Row placeholders with a dash, no fake values |
-| Empty | One sentence on the next step, for example "No mandates yet. Create one with zkpay mandate new, then paste its commitment here." |
-| Error | Plain message with the failed step and a retry |
+| `VITE_WALLET_ID` | The wallet to open first. `?wallet=C...` in the address does the same |
+| `VITE_TRUSTED_WALLET_WASM_HASHES`, `VITE_TRUSTED_VERIFIERS` | The wallet code and verifiers that receipts are checked against. Without them, receipts of your own wallet skip those two checks and say so |
+| `VITE_RPC_URL` | Another testnet RPC. The default is `https://soroban-testnet.stellar.org` |
+| `VITE_DEMO_WALLET_ID` | The wallet behind the landing page's links |
+| `DASHBOARD_ORIGIN` | A setting of your prover, in `agent/owner.env`. Set it if the dashboard does not run on `http://localhost:5173`, or Alerts cannot read your refusals |
+
+To act as the owner, first [move ownership to an account in your browser wallet](operations.md#manage-it-from-the-dashboard).
+
+## Screens
+
+| Address | Screen | What it shows | What the owner can do |
+| --- | --- | --- | --- |
+| `#/` | Overview | Balance, wallet state, open mandates, recent payments, anything that needs a look | Pause or resume all payments, accept ownership |
+| `#/agents` | Agents | Each agent address, what it spent, its active mandates | |
+| `#/agents/:address` | One agent | Its mandates and payments | |
+| `#/mandates` | Mandates | Each mandate with status, spent, payments, agent and end time | Open **New mandate** |
+| `#/mandates/new` | New mandate | A form for agent, commitment, start and end | Create a mandate |
+| `#/mandates/:id` | One mandate | Owner, window, asset, commitment and its payments. Load your policy file to see budget, limit and shops, read in your browser only | Pause, resume, complete, revoke, change the end time, replace the policy |
+| `#/activity` | Payments | Payments and changes, newest first, with a filter by mandate | |
+| `#/receipt/:tx` | Receipt | One payment checked against the ledger, line by line | Download the receipt |
+| `#/analytics` | Spending | Totals by merchant and by mandate | |
+| `#/alerts` | Alerts | Unusual activity, and refusals once you connect your prover | Change the thresholds |
+| `#/security` | Security | Owner, recovery address, verifier and asset contracts | Withdraw, propose an owner, set or cancel recovery |
+
+Payments, spending and alerts cover the ledgers that public servers still keep, about 7 days. The screens say which ledgers those are.
+
+## What you see in each state
+
+| State | What the screen says |
+| --- | --- |
+| Loading | Grey placeholders. Never a made-up figure |
+| Nothing there yet | What to do next, for example "Write a policy with `zkpay new-policy`, then create a mandate here with its commitment." |
+| A read failed | What failed, and a button to try again |
 | Site files blocked, missing or slow | "The page did not load" or "Still loading the page", with a Reload button. `web/index.html` draws it alone, so it needs no other file |
 | JavaScript off | "RUA needs JavaScript" and what to do |
-| Awaiting signature | "Confirm in your wallet" with the action named |
-| Submitted | "Sent, waiting for the ledger" with tx hash |
-| Confirmed | "Done" only after getTransaction is SUCCESS, then data reloads |
-| Rejected by wallet | "You cancelled in your wallet" |
-| Failed on chain | Contract error name in plain words, for example "Mandate has expired" |
-| Paused, expired, revoked, completed | Status dot and word, controls that no longer apply are hidden |
+| Before you sign | The action in plain words, the network, the wallet, the signing account and the highest network fee |
+| Waiting for your wallet | "Waiting for your wallet. Confirm the transaction there." |
+| Sent | "Sent, waiting for the ledger." with the transaction |
+| Confirmed | "Done, confirmed by the ledger." Only after the ledger says so. Then the figures load again |
+| You declined in your wallet | "You cancelled in your wallet. Nothing was sent." |
+| Failed | "Failed:" and the reason the network gave. A transaction that was sent cannot be sent again from there |
+| Paused, expired, revoked, completed | A dot and the word. Controls that no longer apply are hidden |
 
-### Acceptance
+## Rules it keeps
 
-- Every value on screen traces to live chain state, a verified event, an owner-loaded local file (labelled) or local settings. No mock data.
-- Every owner action shows a review step, then the wallet prompt, then a confirmed state from the ledger.
-- Works at 375 px wide, keyboard reachable, visible focus, status messages announced.
-- Smoke test renders Overview, Mandates, a Mandate detail, Activity and a Receipt against a live testnet wallet with no page errors.
+- Every value comes from testnet, from a policy file you loaded or from your browser's settings. There is no sample data.
+- Every owner action has a review step, then your wallet's own prompt, then the ledger's answer.
+- Your policy file and your prover's admin token stay in the browser tab. They are never uploaded or saved.
+- Every screen works at 375px wide and by keyboard, and announces status messages.
+
+The checks behind this are in [Testing](testing.md#interface).
