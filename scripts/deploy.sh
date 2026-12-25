@@ -9,7 +9,11 @@ source scripts/lib.sh
 NETWORK=testnet
 preflight
 guard_network
-XLM=10000000
+UNIT=10000000 # one XLM or one USDC: both use 7 decimals
+asset_id >/dev/null
+SYMBOL=$(asset_symbol)
+# 50 XLM from friendbot, or 10 USDC bought with friendbot XLM.
+if [ "$SYMBOL" = USDC ]; then FUND=10; else FUND=50; fi
 
 identity() {
   if ! stellar keys address "$1" >/dev/null 2>&1; then
@@ -26,6 +30,21 @@ AGENT=$(identity rua-agent)
 SHOP=$(identity rua-shop)
 CAFE=$(identity rua-cafe)
 STRANGER=$(identity rua-stranger)
+TOKEN=$(stellar contract id asset --asset "$(asset_id)" --network "$NETWORK")
+
+if [ "$SYMBOL" = USDC ]; then
+  echo "    testnet USDC: trustlines, and the owner swaps friendbot XLM for it"
+  for name in rua-owner rua-shop rua-cafe rua-stranger; do
+    stellar tx new change-trust --quiet --source-account "$name" --line "$USDC_ASSET" --network "$NETWORK" >/dev/null
+  done
+  HELD=$(stellar contract invoke --quiet --id "$TOKEN" --source-account rua-owner --network "$NETWORK" --send=no -- balance --id "$OWNER" | tr -d '"')
+  if ((HELD < FUND * UNIT)); then
+    stellar tx new path-payment-strict-receive --quiet --source-account rua-owner --network "$NETWORK" \
+      --send-asset native --send-max $((5000 * UNIT)) --destination "$OWNER" \
+      --dest-asset "$USDC_ASSET" --dest-amount $(((FUND + 2) * UNIT)) >/dev/null ||
+      die "the testnet exchange did not sell USDC. Get some from https://faucet.circle.com (Stellar testnet) for $OWNER, then run this again."
+  fi
+fi
 
 echo "2/8 building zkpay prover and contracts"
 cargo build --quiet --release --locked --manifest-path zk/Cargo.toml
@@ -38,15 +57,14 @@ VERIFIER=$(stellar contract deploy --quiet --wasm "$WASM/rua_verifier.wasm" --so
   -- --vk "$(cat keys/vk.json)")
 
 echo "4/8 deploying wallet"
-TOKEN=$(stellar contract id asset --asset native --network "$NETWORK")
 WALLET=$(stellar contract deploy --quiet --wasm "$WASM/rua_wallet.wasm" --source-account rua-owner --network "$NETWORK" \
   -- --owner "$OWNER" --token "$TOKEN" --verifier "$VERIFIER")
 
-echo "5/8 writing a private mandate policy (shop and cafe approved, 5 XLM per payment, 12 XLM in total)"
+echo "5/8 writing a private mandate policy (shop and cafe approved, 5 $SYMBOL per payment, 12 $SYMBOL in total)"
 mkdir -p mandates
 COMMITMENT=$(zk/target/release/zkpay new-policy \
   --merchant "$SHOP" --merchant "$CAFE" \
-  --per-payment-limit $((5 * XLM)) --budget $((12 * XLM)) --task "demo: buy testnet data" --out mandates/demo.json)
+  --per-payment-limit $((5 * UNIT)) --budget $((12 * UNIT)) --task "demo: buy testnet data" --out mandates/demo.json)
 
 DAYS=${MANDATE_DAYS:-7}
 [[ "$DAYS" =~ ^[1-9][0-9]*$ ]] || die "MANDATE_DAYS must be a whole number of days"
@@ -55,9 +73,9 @@ NOW=$(date +%s)
 MANDATE=$(stellar contract invoke --quiet --id "$WALLET" --source-account rua-owner --network "$NETWORK" --send=yes \
   -- create_mandate --agent "$AGENT" --commitment "$COMMITMENT" --valid_from $((NOW - 300)) --valid_until $((NOW + DAYS * 86400)))
 
-echo "7/8 funding wallet with 50 XLM from the owner"
+echo "7/8 funding wallet with $FUND $SYMBOL from the owner"
 stellar contract invoke --quiet --id "$TOKEN" --source-account rua-owner --network "$NETWORK" \
-  -- transfer --from "$OWNER" --to "$WALLET" --amount $((50 * XLM)) >/dev/null
+  -- transfer --from "$OWNER" --to "$WALLET" --amount $((FUND * UNIT)) >/dev/null
 
 random_hex() { head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'; }
 sha() { printf %s "$1" | sha256sum | cut -d' ' -f1; }
@@ -98,10 +116,10 @@ ENV
 # Agent side: no policy, only the prover's address, its own token and what it is willing to pay.
 cat > agent/agent-policy.json <<JSON
 {
-  "maxAmountPerRequest": "$((10 * XLM))",
+  "maxAmountPerRequest": "$((10 * UNIT))",
   "merchants": [
-    { "origin": "http://localhost:4021", "payTo": ["$SHOP"], "maxAmount": "$((10 * XLM))" },
-    { "origin": "http://localhost:4022", "payTo": ["$STRANGER"], "maxAmount": "$((10 * XLM))" }
+    { "origin": "http://localhost:4021", "payTo": ["$SHOP"], "maxAmount": "$((10 * UNIT))" },
+    { "origin": "http://localhost:4022", "payTo": ["$STRANGER"], "maxAmount": "$((10 * UNIT))" }
   ]
 }
 JSON
@@ -111,6 +129,7 @@ RPC_URL=$RPC
 NETWORK_PASSPHRASE=$PASSPHRASE
 WALLET_ID=$WALLET
 TOKEN_ID=$TOKEN
+TOKEN_SYMBOL=$SYMBOL
 AGENT_SECRET=$(stellar keys secret rua-agent)
 RUA_MANDATE_ID=$MANDATE
 AGENT_POLICY=agent/agent-policy.json

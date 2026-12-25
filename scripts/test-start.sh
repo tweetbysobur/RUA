@@ -25,6 +25,10 @@ mkdir -p "$WORK/bin"
 cat >"$WORK/bin/stellar" <<'SH'
 #!/usr/bin/env bash
 [ "$1" = --version ] && { echo "stellar 30.1.0"; exit 0; }
+if [ "$1 $2 $3" = "contract id asset" ]; then
+  if [ "$5" = native ]; then echo CNATIVE; else echo CUSDC; fi
+  exit 0
+fi
 [ "${*: -1}" = status ] && [ -z "${STUB_WALLET_GONE:-}" ] && exit 0
 exit 1
 SH
@@ -59,7 +63,7 @@ chmod +x "$WORK/repo/scripts/deploy.sh"
 cd "$WORK/repo"
 W=CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 printf '{\n  "wallet": "%s",\n  "verifier": "CB"\n}\n' "$W" >deployments/testnet.local.json
-printf 'WALLET_ID=%s\nNETWORK_PASSPHRASE=Test SDF Network ; September 2015\n' "$W" >agent/.env
+printf 'WALLET_ID=%s\nTOKEN_ID=CNATIVE\nNETWORK_PASSPHRASE=Test SDF Network ; September 2015\n' "$W" >agent/.env
 : >agent/owner.env
 echo '{}' >prover.json
 
@@ -91,6 +95,16 @@ rm -f deployed
 run env RPC_URL="$TESTNET_RPC" STUB_WALLET_GONE=1 scripts/start.sh
 [ "$code" -eq 0 ] && [ -e deployed ] && ok "S-03 deploys when the old wallet no longer answers" || fail "S-03 gone" "$out"
 rm -f deployed
+
+run env RPC_URL="$TESTNET_RPC" scripts/start.sh --usdc
+[ "$code" -eq 0 ] && [ -e deployed ] && ok "S-03 --usdc does not reuse a wallet that holds XLM" || fail "S-03 usdc" "$out"
+rm -f deployed
+sed -i 's/^TOKEN_ID=.*/TOKEN_ID=CUSDC/' agent/.env
+run env RPC_URL="$TESTNET_RPC" scripts/start.sh --usdc
+[ "$code" -eq 0 ] && [ ! -e deployed ] && ok "S-03 --usdc reuses a USDC wallet" || fail "S-03 usdc reuse" "$out"
+sed -i 's/^TOKEN_ID=.*/TOKEN_ID=CNATIVE/' agent/.env
+run env RPC_URL="$TESTNET_RPC" RUA_ASSET=eur scripts/start.sh
+expect_refusal "S-03 refuses a token it does not know" "must be xlm or usdc" "$out" "$code"
 
 # S-04: a service this run started is stopped on failure, its PID file removed,
 # and a process it did not start keeps running.

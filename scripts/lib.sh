@@ -3,10 +3,24 @@
 
 TESTNET_PASSPHRASE="Test SDF Network ; September 2015"
 RUN_DIR="${RUN_DIR:-.run}"
+# The wallet holds friendbot XLM by default. RUA_ASSET=usdc (start.sh --usdc)
+# makes it hold Circle's testnet USDC instead: 7 decimals, no real value.
+# https://developers.circle.com/stablecoins/usdc-contract-addresses
+USDC_ASSET="USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
 # PIDs this run started. Only these are ever stopped.
 OUR_PIDS=()
 
 die() { echo "rua: $*" >&2; exit 1; }
+
+# The wallet token this run uses, as the Stellar CLI names it.
+asset_id() {
+  case "${RUA_ASSET:-xlm}" in
+    xlm) echo native ;;
+    usdc) echo "$USDC_ASSET" ;;
+    *) die "RUA_ASSET must be xlm or usdc (RUA_ASSET=$RUA_ASSET)" ;;
+  esac
+}
+asset_symbol() { if [ "${RUA_ASSET:-xlm}" = usdc ]; then echo USDC; else echo XLM; fi; }
 
 # Version a.b.c >= wanted a.b.c
 version_at_least() {

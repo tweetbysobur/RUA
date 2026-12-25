@@ -524,14 +524,15 @@ if (runs("owner")) {
   // A policy file is read locally. This one is a test fixture, not the owner's.
   await page.evaluate(() => (location.hash = "#/mandates/1"));
   await page.waitForSelector("#policy-file");
-  const spent = Number((await page.locator("#view").textContent()).match(/([\d.]+) XLM\s*spent in/)?.[1]);
-  const left = `${Number((12 - spent).toFixed(7))} XLM remaining`;
+  const [, amount, unit] = (await page.locator("#view").textContent()).match(/([\d.]+) (XLM|USDC)\s*spent in/) ?? [];
+  const spent = Number(amount);
+  const left = `${Number((12 - spent).toFixed(7))} ${unit} remaining`;
   const requests = [];
   page.on("request", (r) => requests.push(r.url()));
   await page.setInputFiles("#policy-file", { name: "fixture-policy.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ budget: "120000000", per_payment_limit: "50000000", merchants: ["FIXTURE-MERCHANT"], task: "QA fixture" })) });
   await page.waitForFunction(() => document.querySelector("#view")?.textContent.includes("QA fixture"));
   const shown = await page.locator("#view").textContent();
-  check(shown.includes("12 XLM") && spent > 0 && shown.includes(left) && requests.length === 0, "policy file shows budget and remaining, with no request made");
+  check(shown.includes(`12 ${unit}`) && spent > 0 && shown.includes(left) && requests.length === 0, "policy file shows budget and remaining, with no request made");
   await page.context().close();
 }
 

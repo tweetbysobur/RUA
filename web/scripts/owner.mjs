@@ -1,7 +1,7 @@
 // Owner buttons with real signatures and real testnet transactions. A stand-in
 // for the browser wallet passes each transaction to this script, which signs it
 // with the owner's testnet key. The key never enters the page.
-// Pauses and resumes the wallet, creates and revokes a mandate, withdraws 1 XLM.
+// Pauses and resumes the wallet, creates and revokes a mandate, withdraws 1 of the wallet's token.
 // Needs: npm install --no-save playwright@1.66.1
 // Usage: OWNER_SECRET=$(stellar keys secret rua-owner) node scripts/owner.mjs <preview-url> <wallet-id>
 import { Keypair, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
@@ -79,7 +79,7 @@ const id = await page.evaluate(() => Math.max(...[...document.querySelectorAll('
 check(id > 1 && before >= 0, `mandate #${id} is listed`);
 await act(`mandates/${id}`, `revoke mandate #${id}`, () => page.locator("#m-revoke").click());
 await shows(`mandates/${id}`, "Revoked", "the dashboard shows it as revoked");
-await act("security", "withdraw 1 XLM to the owner", async () => {
+await act("security", "withdraw 1 to the owner", async () => {
   await page.fill("#withdraw-amount", "1");
   await page.locator("#withdraw button").click();
 });

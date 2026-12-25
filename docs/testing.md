@@ -10,7 +10,7 @@ Contract tests use real Groth16 proofs. Nothing in the payment authorization pat
 | Wallet and verifier contracts | `cargo test --release --locked --manifest-path contracts/Cargo.toml` | 21 |
 | Agent, prover, merchant, receipts | `(cd agent && npm ci && npm test)` | 49 |
 | Dashboard rules and alerts | `(cd web && npm ci && npm test)` | 19 |
-| `start.sh` network guards | `scripts/test-start.sh` | 11 |
+| `start.sh` network guards | `scripts/test-start.sh` | 14 |
 
 CI runs all of them on every push, plus formatting, lints, builds and a check of the proving keys against the public Powers of Tau.
 

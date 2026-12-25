@@ -10,7 +10,7 @@ for (const [label, width] of [["wide", 1200], ["phone", 375]]) {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`${url}?wallet=${wallet}#/`);
-  await page.waitForFunction(() => document.querySelector("#view .amount")?.textContent?.includes("XLM"), null, { timeout: 60_000 });
+  await page.waitForFunction(() => document.querySelector("#view .amount")?.textContent?.match(/XLM|USDC/), null, { timeout: 60_000 });
   await page.waitForFunction(() => document.querySelector("#message")?.textContent !== "Reading wallet...", null, { timeout: 60_000 });
   for (const view of ["", "mandates", "mandates/1", "activity", "alerts"]) {
     await page.goto(`${url}?wallet=${wallet}#/${view}`);

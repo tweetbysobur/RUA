@@ -16,6 +16,8 @@ guard_network
 WALLET_ID=$(sed -n 's/^WALLET_ID=//p' agent/.env)
 SHOP_PUBLIC=$(sed -n 's/^MERCHANT_PUBLIC=//p' agent/.env)
 STRANGER_PUBLIC=$(sed -n 's/^STRANGER_PUBLIC=//p' agent/.env)
+SYMBOL=$(sed -n 's/^TOKEN_SYMBOL=//p' agent/.env)
+SYMBOL=${SYMBOL:-XLM}
 [ -d agent/node_modules ] || (cd agent && npm ci --silent)
 
 LOGS="$RUN_DIR/logs"
@@ -57,14 +59,14 @@ if [ "${DEMO_STEPS:-1}" = ai ]; then
   agent status
   exit 0
 fi
-step "buy live network snapshot from approved shop (0.1 XLM)"
+step "buy live network snapshot from approved shop (0.1 $SYMBOL)"
 agent fetch http://localhost:4021/network | tee "$LOGS/first.log"
 PAID_TX=$(sed -n 's/^agent: paid on chain, tx //p' "$LOGS/first.log")
 step "someone copies that payment's tx hash from the ledger and tries to use it"
 agent copy-payment http://localhost:4021/network "$PAID_TX"
-step "buy fee stats from approved shop (0.2 XLM)"
+step "buy fee stats from approved shop (0.2 $SYMBOL)"
 agent fetch http://localhost:4021/fees
-step "try a 6 XLM report: above the mandate's private 5 XLM limit"
+step "try a 6 $SYMBOL report: above the mandate's private 5 $SYMBOL limit"
 agent fetch http://localhost:4021/report || true
 step "try a merchant the agent knows but the mandate does not approve"
 agent fetch http://localhost:4022/network || true

@@ -49,7 +49,7 @@ const TOOLS = [
     type: "function",
     function: {
       name: "read_price_list",
-      description: "List what the shop sells, with a description and price in XLM. Free.",
+      description: "List what the shop sells, with a description and price and currency. Free.",
       parameters: { type: "object", properties: {}, additionalProperties: false },
     },
   },
@@ -57,7 +57,7 @@ const TOOLS = [
     type: "function",
     function: {
       name: "buy",
-      description: "Buy one item from the shop. Pays its price in XLM from the wallet and returns the data. The wallet owner has private spending rules, so a purchase can be refused.",
+      description: "Buy one item from the shop. Pays its price from the wallet and returns the data. The wallet owner has private spending rules, so a purchase can be refused.",
       parameters: {
         type: "object",
         properties: {

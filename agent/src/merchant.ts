@@ -52,7 +52,7 @@ interface Product {
 
 const products: Record<string, Product> = {
   "/network": {
-    price: 1_000_000n, // 0.1 XLM
+    price: 1_000_000n, // 0.1 of the wallet's token
     description: "Live Stellar testnet snapshot: latest ledger and protocol",
     async serve() {
       const latest = await server.getLatestLedger();
@@ -60,7 +60,7 @@ const products: Record<string, Product> = {
     },
   },
   "/fees": {
-    price: 2_000_000n, // 0.2 XLM
+    price: 2_000_000n, // 0.2
     description: "Live Soroban inclusion fee percentiles",
     async serve() {
       const fees = await server.getFeeStats();
@@ -68,7 +68,7 @@ const products: Record<string, Product> = {
     },
   },
   "/report": {
-    price: 60_000_000n, // 6 XLM, above the demo mandate's per-payment limit
+    price: 60_000_000n, // 6, above the demo mandate's per-payment limit
     description: "Full network report: ledger, protocol, fees and the ledger range RPC keeps",
     async serve() {
       const [latest, fees, health] = await Promise.all([server.getLatestLedger(), server.getFeeStats(), server.getHealth()]);
@@ -89,10 +89,11 @@ function send(res: ServerResponse, status: number, body: unknown, headers: Recor
   res.end(JSON.stringify(body, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2));
 }
 
-const xlm = (stroops: bigint) => (Number(stroops) / 10_000_000).toString();
+const units = (stroops: bigint) => (Number(stroops) / 10_000_000).toString();
+const currency = process.env.TOKEN_SYMBOL ?? "XLM";
 
 /** The free price list: what is for sale, where and for how much. */
-const catalog = () => Object.entries(products).map(([path, p]) => ({ url: `http://localhost:${port}${path}`, description: p.description, priceXlm: xlm(p.price) }));
+const catalog = () => Object.entries(products).map(([path, p]) => ({ url: `http://localhost:${port}${path}`, description: p.description, price: units(p.price), currency }));
 
 /** A fresh challenge and the 402 that carries it. */
 function paymentRequired(res: ServerResponse, path: string, product: Product, error?: string) {

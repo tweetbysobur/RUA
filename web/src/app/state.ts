@@ -2,6 +2,8 @@
 import { type Alert, DEFAULT_THRESHOLDS, type LocalBudgets, type ProverEvent, type Thresholds, computeAlerts } from "../alerts";
 import type { EventScan, Mandate, Status } from "../chain";
 
+import { setAssetUnit } from "../ui/format";
+
 export interface LocalPolicy {
   budget: bigint;
   limit: bigint;
@@ -29,6 +31,7 @@ export const state = {
 
 /** Nothing from one wallet may show under another. */
 export function resetWallet(walletId: string) {
+  setAssetUnit("units");
   Object.assign(state, { walletId, status: null, mandates: [], events: null, eventsError: "", loadError: "", loadedAt: 0, proverEvents: [], policies: {}, paymentFilter: "" });
 }
 

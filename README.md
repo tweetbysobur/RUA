@@ -31,6 +31,14 @@ The demo, on localhost against testnet:
 5. A merchant the agent knows but the mandate does not approve. Refused, nothing sent.
 6. A website that is not on the agent's own list. The agent refuses before asking for a proof.
 
+### In testnet USDC
+
+```bash
+scripts/start.sh --usdc
+```
+
+The same demo with a wallet that holds Circle's testnet USDC, which has no real value. The script adds the trustlines and swaps friendbot XLM for USDC on the testnet exchange. Without `--usdc` the wallet holds XLM. The dashboard reads each wallet's token and labels amounts to match.
+
 ### With an AI model doing the shopping
 
 ```bash

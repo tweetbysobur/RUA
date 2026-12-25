@@ -2,7 +2,7 @@
  * Everything the dashboard reads from or sends to Stellar. Values on screen
  * come from here, from the owner's own local file, or from local settings.
  */
-import { Networks, contract, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Account, Contract, Networks, TransactionBuilder, contract, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
 import { toHex } from "@agent/constants";
 import type { PaidEvent, WalletEvent } from "./alerts";
@@ -78,6 +78,15 @@ export async function client(walletId: string, signer?: string): Promise<WalletC
         }
       : {}),
   })) as WalletClient;
+}
+
+/** What the wallet's token calls itself: "native" for XLM, "CODE:ISSUER" for an issued asset. */
+export async function tokenName(token: string): Promise<string> {
+  const reader = new Account("GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF", "0");
+  const call = new TransactionBuilder(reader, { fee: "100", networkPassphrase: PASSPHRASE }).addOperation(new Contract(token).call("name")).setTimeout(30).build();
+  const sim = await server.simulateTransaction(call);
+  if (rpc.Api.isSimulationError(sim) || !sim.result) throw new Error("The token did not answer with its name");
+  return String(scValToNative(sim.result.retval));
 }
 
 export async function readMandates(c: WalletClient, count: number): Promise<Mandate[]> {

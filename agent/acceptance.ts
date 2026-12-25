@@ -21,6 +21,7 @@ if ((await server.getNetwork()).passphrase !== TESTNET_PASSPHRASE) throw new Err
 
 const WALLET = env("WALLET_ID");
 const TOKEN = env("TOKEN_ID");
+const SYMBOL = process.env.TOKEN_SYMBOL ?? "XLM";
 const SHOP = env("MERCHANT_PUBLIC");
 const STRANGER = env("STRANGER_PUBLIC");
 const owner = Keypair.fromSecret(env("OWNER_SECRET"));
@@ -128,11 +129,11 @@ const DEMO_POLICY = fromRoot("mandates/demo.json");
 // ---------- 1. Budget: pay up to it, then refused ----------
 console.log("\n== budget");
 const pb = newPolicy("budget", [SHOP], 2_000_000n, 3_000_000n);
-const mB = await createMandate("create mandate (0.2 XLM per payment, 0.3 XLM budget)", pb.commitment, now() - 60n, now() + 86_400n);
-const b1 = await pay("pay 0.2 XLM under the budget mandate", mB, SHOP, 2_000_000n, await prove(mB, pb.path, SHOP, 2_000_000n));
-const b2 = await pay("pay 0.1 XLM, reaching the budget", mB, SHOP, 1_000_000n, await prove(mB, pb.path, SHOP, 1_000_000n));
+const mB = await createMandate(`create mandate (0.2 ${SYMBOL} per payment, 0.3 ${SYMBOL} budget)`, pb.commitment, now() - 60n, now() + 86_400n);
+const b1 = await pay(`pay 0.2 ${SYMBOL} under the budget mandate`, mB, SHOP, 2_000_000n, await prove(mB, pb.path, SHOP, 2_000_000n));
+const b2 = await pay(`pay 0.1 ${SYMBOL}, reaching the budget`, mB, SHOP, 1_000_000n, await prove(mB, pb.path, SHOP, 1_000_000n));
 const afterBudget = await mandate(mB);
-check("B-01", "Spent reaches the budget exactly", "0.3 XLM in 2 payments", `${afterBudget.spent} stroops in ${afterBudget.nonce} payments`, afterBudget.spent === 3_000_000n && afterBudget.nonce === 2n, `${b1}, ${b2}`);
+check("B-01", "Spent reaches the budget exactly", `0.3 ${SYMBOL} in 2 payments`, `${afterBudget.spent} stroops in ${afterBudget.nonce} payments`, afterBudget.spent === 3_000_000n && afterBudget.nonce === 2n, `${b1}, ${b2}`);
 const overBudget = await prove(mB, pb.path, SHOP, 1_000_000n).then(() => "proof made", (e) => (e instanceof PolicyRefusal ? `refused: ${e.message}` : `error: ${(e as Error).message}`));
 check("B-02", "A payment past the budget cannot be proven", "refused, over budget", overBudget, /refused.*budget/.test(overBudget));
 const forged = newPolicy("forged", [SHOP, STRANGER], 50n * XLM, 100n * XLM);
@@ -147,7 +148,7 @@ const paused = await send("owner pauses all agent payments", owner, "set_paused"
 const whilePaused = await sim(agent, "pay", payArgs(1, SHOP, 1_000_000n, pPause));
 check("P-01", "No payment while the wallet is paused", "Error #1 Paused", `#${whilePaused}`, whilePaused === "1", paused.hash);
 const resumed = await send("owner resumes agent payments", owner, "set_paused", { paused: false });
-const afterResume = await pay("pay 0.1 XLM after resume", 1, SHOP, 1_000_000n, pPause);
+const afterResume = await pay(`pay 0.1 ${SYMBOL} after resume`, 1, SHOP, 1_000_000n, pPause);
 check("P-02", "The same proof pays once the wallet is resumed", "payment lands", "landed", true, `${resumed.hash}, ${afterResume}`);
 
 // ---------- 3. Mandate pause, revoke, terminal states ----------
@@ -173,7 +174,7 @@ check("T-01", "No payment before the mandate starts", "Error #9 MandateNotStarte
 const completed = await send("owner marks the later mandate complete", owner, "complete_mandate", { id: mLater });
 check("T-02", "Completed mandate is final", "Completed", ["Active", "Paused", "Revoked", "Completed"][(await mandate(mLater)).status], (await mandate(mLater)).status === 3, completed.hash);
 const mShort = await createMandate("create a mandate that ends in 90 seconds", pw.commitment, now() - 60n, now() + 90n);
-const inWindow = await pay("pay 0.1 XLM inside the short window", mShort, SHOP, 1_000_000n, await prove(mShort, pw.path, SHOP, 1_000_000n));
+const inWindow = await pay(`pay 0.1 ${SYMBOL} inside the short window`, mShort, SHOP, 1_000_000n, await prove(mShort, pw.path, SHOP, 1_000_000n));
 check("T-03", "Payment inside the window lands", "lands", "landed", true, inWindow);
 const pLate = await prove(mShort, pw.path, SHOP, 1_000_000n);
 let expired = "";
@@ -192,7 +193,7 @@ const oldProof = await prove(mR, pr1.path, SHOP, 1_000_000n);
 const replaced = await send("owner replaces the mandate's policy", owner, "replace_mandate_policy", { id: mR, commitment: pr2.commitment });
 const stale = await sim(agent, "pay", payArgs(mR, SHOP, 1_000_000n, oldProof));
 check("R-01", "A proof under the old policy is rejected", "Error #3 ProofRejected", `#${stale}`, stale === "3", replaced.hash);
-const underNew = await pay("pay 0.1 XLM under the new policy", mR, SHOP, 1_000_000n, await prove(mR, pr2.path, SHOP, 1_000_000n));
+const underNew = await pay(`pay 0.1 ${SYMBOL} under the new policy`, mR, SHOP, 1_000_000n, await prove(mR, pr2.path, SHOP, 1_000_000n));
 check("R-02", "A proof under the new policy pays", "lands", "landed", true, underNew);
 
 // ---------- 6. Fee cap ----------
@@ -222,7 +223,7 @@ try {
   const secret = randomBytes(32).toString("hex");
   const p = await prove(1, DEMO_POLICY, reqs.payTo, BigInt(reqs.amount));
   const hash = await agentWallet.pay(1, reqs.payTo, BigInt(reqs.amount), paymentReference(challenge, secret), p);
-  txs.push({ label: "pay the live merchant 0.1 XLM", hash, ...(await receiptOf(hash)) });
+  txs.push({ label: `pay the live merchant 0.1 ${SYMBOL}`, hash, ...(await receiptOf(hash)) });
   console.log(`  tx pay the live merchant: ${hash}`);
   const present = (s: string, c = challenge) => fetch(url, { headers: { [HEADER_SIGNATURE]: encodeHeader({ x402Version: 2, resource: required.resource, accepted: reqs, payload: { transaction: hash, challenge: c, secret: s } }) } });
   const payer = await present(secret);
@@ -241,9 +242,9 @@ try {
 // ---------- 8. Withdraw ----------
 console.log("\n== withdraw");
 const before = await balance();
-const withdrawn = await send("owner withdraws 1 XLM", owner, "withdraw", { to: owner.publicKey(), amount: XLM });
+const withdrawn = await send(`owner withdraws 1 ${SYMBOL}`, owner, "withdraw", { to: owner.publicKey(), amount: XLM });
 const after = await balance();
-check("W-01", "Owner withdraws 1 XLM", `${before - XLM}`, `${after}`, after === before - XLM, withdrawn.hash);
+check("W-01", `Owner withdraws 1 ${SYMBOL}`, `${before - XLM}`, `${after}`, after === before - XLM, withdrawn.hash);
 const agentWithdraw = await refusedSend(agent, "withdraw", { to: agent.publicKey(), amount: XLM });
 check("W-02", "Agent cannot withdraw", "refused, needs the owner's signature", agentWithdraw, agentWithdraw !== "sent");
 

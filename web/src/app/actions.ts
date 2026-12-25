@@ -1,7 +1,7 @@
 /** Owner actions: review with the real fee, then the wallet prompt, then the ledger. */
 import { type contract, rpc } from "@stellar/stellar-sdk";
 import { type WalletClient, client, submit } from "../chain";
-import { esc, formatXlm, parseXlm, short, when } from "../ui/format";
+import { esc, formatAmount, formatXlm, parseAmount, short, when } from "../ui/format";
 import { toast } from "../ui/toast";
 import { state } from "./state";
 import { txLink } from "./views";
@@ -122,9 +122,9 @@ export function wire(hooks: Hooks, page: string, arg?: string) {
   onClick("cancel-recovery", () => act(hooks, "Cancel recovery", "Ownership stays with you. Payments stay paused until you resume them.", (c) => c.cancel_recovery()));
   onClick("accept-owner", () => act(hooks, "Accept ownership", `You become the owner of ${state.walletId}.`, (c) => c.accept_owner()));
   onSubmit("withdraw", hooks, () => {
-    const amount = parseXlm(value("withdraw-amount"));
+    const amount = parseAmount(value("withdraw-amount"));
     const to = state.ownerAddress!;
-    act(hooks, `Withdraw ${formatXlm(amount)}`, `Sent to ${to}. Not limited by any mandate.`, (c) => c.withdraw({ to, amount }));
+    act(hooks, `Withdraw ${formatAmount(amount)}`, `Sent to ${to}. Not limited by any mandate.`, (c) => c.withdraw({ to, amount }));
   });
   onSubmit("propose", hooks, () => {
     const next = value("propose-owner");
@@ -189,7 +189,7 @@ export function wire(hooks: Hooks, page: string, arg?: string) {
   });
   onSubmit("thresholds", hooks, () => {
     const large = value("t-large");
-    const t = { burstCount: Number(value("t-count")), burstMinutes: Number(value("t-minutes")), largePayment: (large === "0" ? 0n : parseXlm(large)).toString() };
+    const t = { burstCount: Number(value("t-count")), burstMinutes: Number(value("t-minutes")), largePayment: (large === "0" ? 0n : parseAmount(large)).toString() };
     if (!(t.burstCount >= 2 && t.burstMinutes >= 1)) throw new Error("A burst needs at least 2 payments and 1 minute");
     localStorage.setItem("rua.thresholds", JSON.stringify(t));
     hooks.render();

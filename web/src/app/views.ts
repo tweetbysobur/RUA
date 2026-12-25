@@ -3,7 +3,7 @@ import { toHex } from "@agent/constants";
 import type { Alert } from "../alerts";
 import { EXPLORER, type EventScan, type Mandate } from "../chain";
 import { badge, banner, empty, failure, skeleton } from "../ui/components";
-import { esc, formatXlm, when } from "../ui/format";
+import { assetUnit, esc, formatAmount, formatUnits, when } from "../ui/format";
 import { coin, scene, traveller } from "../ui/scene";
 import { type AgentSummary, agentsFrom, mandateState, share, totalBy, windowPassed } from "./logic";
 import { alerts, isOwner, nowSec, state, thresholds } from "./state";
@@ -36,7 +36,7 @@ export function mandateCard(m: Mandate, linked = true, level: 2 | 3 = 3): string
   return `<article class="card art ${linked ? "link" : "head"}" data-entity="mandate:${m.id}">
     ${art}
     <div class="card-head">${heading}${badge(st.tone, st.label)}</div>
-    <div><div class="amount small" data-part="amount">${formatXlm(m.spent)}</div><div class="note">spent in ${plural(m.nonce, "payment")}</div></div>
+    <div><div class="amount small" data-part="amount">${formatAmount(m.spent)}</div><div class="note">spent in ${plural(m.nonce, "payment")}</div></div>
     <dl class="doc"><div><dt>Agent</dt><dd>${mono(m.agent)}</dd></div>${linked ? `<div><dt>Ends</dt><dd>${when(m.valid_until)}</dd></div>` : ""}</dl>
   </article>`;
 }
@@ -53,7 +53,7 @@ function agentCard(a: AgentSummary, linked = true): string {
   return `<article class="card art ${linked ? "link" : "head"}" data-entity="agent:${esc(a.address)}">
     ${scene({ seed: a.address, width, height: linked ? 116 : 150, prop: people })}
     ${heading}
-    <div><div class="amount small" data-part="amount">${formatXlm(a.spent)}</div><div class="note">spent in ${plural(a.payments, "payment")}</div></div>
+    <div><div class="amount small" data-part="amount">${formatAmount(a.spent)}</div><div class="note">spent in ${plural(a.payments, "payment")}</div></div>
     <div>${badge(a.live ? "ok" : "plain", `${a.live} of ${plural(a.mandates.length, "mandate")} active`)}</div>
   </article>`;
 }
@@ -63,7 +63,7 @@ export function paymentCard(tx: string, pay: Payment | undefined): string {
     <h1 tabindex="-1" data-part="title">Receipt</h1>
     ${
       pay
-        ? `<div class="amount" data-part="amount">${formatXlm(pay.amount)}</div>
+        ? `<div class="amount" data-part="amount">${formatAmount(pay.amount)}</div>
     <dl class="doc"><div><dt>Paid to</dt><dd>${mono(pay.merchant)}</dd></div><div><dt>When</dt><dd>${when(pay.at)}</dd></div></dl>`
         : ""
     }
@@ -80,11 +80,11 @@ export function paymentsTable(pays: Payment[], mandateColumn = true): string {
   ${pays
     .map(
       (p) => `<tr role="row" data-entity="payment:${esc(p.tx)}">
-      <td role="cell" data-label="Amount"><strong data-part="amount">${formatXlm(p.amount)}</strong></td>
+      <td role="cell" data-label="Amount"><strong data-part="amount">${formatAmount(p.amount)}</strong></td>
       <td role="cell" data-label="Time">${when(p.at)}</td>
       <td role="cell" class="wide" data-label="Merchant">${mono(p.merchant)}</td>
       ${mandateColumn ? `<td role="cell" data-label="Mandate"><a href="#/mandates/${p.mandate}">#${p.mandate}</a></td>` : ""}
-      <td role="cell" data-label="Status">${badge("ok", "Confirmed")}<br /><a href="#/receipt/${esc(p.tx)}" data-part="title">Check receipt<span class="sr-only"> for ${formatXlm(p.amount)}, ${when(p.at)}</span></a></td></tr>`,
+      <td role="cell" data-label="Status">${badge("ok", "Confirmed")}<br /><a href="#/receipt/${esc(p.tx)}" data-part="title">Check receipt<span class="sr-only"> for ${formatAmount(p.amount)}, ${when(p.at)}</span></a></td></tr>`,
     )
     .join("")}</tbody></table></div>`;
 }
@@ -110,7 +110,7 @@ export function overviewView(): string {
   ${s.recovery_eta > 0n ? banner("stop", `A recovery to ${mono(s.recovery_new_owner ?? "")} can finish after ${when(s.recovery_eta)}. <a href="#/security">Review it</a>`) : ""}
   <div class="card balance">
     ${scene({ seed: state.walletId, width: 480, height: 200, gate: s.paused ? "shut" : "open", gateAt: 0.62 })}
-    <div><div class="note">Wallet balance</div><div class="amount">${formatXlm(s.balance)}</div></div>
+    <div><div class="note">Wallet balance</div><div class="amount">${formatAmount(s.balance)}</div></div>
     <div class="card-head">${s.paused ? badge("stop", "Agent payments paused by owner") : badge("ok", "Agent payments allowed")}
     ${isOwner() ? `<button id="toggle-pause" type="button" class="${s.paused ? "" : "ghost"}">${s.paused ? "Resume agent payments" : "Pause all agent payments"}</button>` : ""}</div>
     ${s.pending_owner && s.pending_owner === state.ownerAddress ? `<button id="accept-owner" type="button">Accept ownership</button>` : ""}
@@ -167,8 +167,8 @@ export function mandateView(id: number): string {
     <div><dt>Policy commitment</dt><dd>${mono(toHex(m.commitment))}<small>The merchants, limits and task behind it stay with the owner.</small></dd></div>
     ${
       local
-        ? `<div><dt>Budget</dt><dd>${formatXlm(local.budget)}<small>${formatXlm(local.budget - m.spent)} remaining</small></dd></div>
-    <div><dt>Per payment</dt><dd>Up to ${formatXlm(local.limit)}</dd></div>
+        ? `<div><dt>Budget</dt><dd>${formatAmount(local.budget)}<small>${formatAmount(local.budget - m.spent)} remaining</small></dd></div>
+    <div><dt>Per payment</dt><dd>Up to ${formatAmount(local.limit)}</dd></div>
     <div><dt>Task</dt><dd>${esc(local.task)}</dd></div>
     <div><dt>Approved merchants</dt><dd>${local.merchants.map(mono).join("<br />")}<small>From your policy file, loaded in this browser only. Not checked against the commitment.</small></dd></div>`
         : `<div><dt>Budget and merchants</dt><dd>Private<label>Load your policy file<input id="policy-file" type="file" accept="application/json" /></label><small>Read in this browser only, never uploaded.</small></dd></div>`
@@ -252,12 +252,12 @@ export function analyticsView(): string {
   const bars = (rows: { label: string; total: bigint; count: number }[]) =>
     `<ul class="bars">${rows
       .map(
-        (r) => `<li><div class="card-head"><span>${r.label}</span><strong>${formatXlm(r.total)}</strong></div><span class="note">${plural(r.count, "payment")}</span><div class="bar" aria-hidden="true" style="width:${share(r.total, rows[0]!.total)}%"></div></li>`,
+        (r) => `<li><div class="card-head"><span>${r.label}</span><strong>${formatAmount(r.total)}</strong></div><span class="note">${plural(r.count, "payment")}</span><div class="bar" aria-hidden="true" style="width:${share(r.total, rows[0]!.total)}%"></div></li>`,
       )
       .join("")}</ul>`;
   return `${title("Spending")}
   <p class="note">${rangeNote()} These are not lifetime totals.</p>
-  <div class="card total"><div><div class="note">Paid in this range</div><div class="amount">${formatXlm(paid.reduce((t, p) => t + p.amount, 0n))}</div></div>${coins(paid)}</div>
+  <div class="card total"><div><div class="note">Paid in this range</div><div class="amount">${formatAmount(paid.reduce((t, p) => t + p.amount, 0n))}</div></div>${coins(paid)}</div>
   <div class="grid wide">
     <div class="card"><h2>By merchant</h2>${bars(totalBy(paid, (p) => p.merchant).map((b) => ({ ...b, label: mono(b.key) })))}</div>
     <div class="card"><h2>By mandate</h2>${bars(totalBy(paid, (p) => String(p.mandate)).map((b) => ({ ...b, label: `<a href="#/mandates/${esc(b.key)}">Mandate #${esc(b.key)}</a>` })))}</div>
@@ -283,7 +283,7 @@ export function alertsView(): string {
   <form id="thresholds" class="row">
     <label>Payments in a burst<input id="t-count" inputmode="numeric" value="${t.burstCount}" /></label>
     <label>Within minutes<input id="t-minutes" inputmode="numeric" value="${t.burstMinutes}" /></label>
-    <label>Alert above XLM (0 is off)<input id="t-large" inputmode="decimal" value="${t.largePayment ? formatXlm(t.largePayment).replace(" XLM", "") : "0"}" /></label>
+    <label>Alert above ${assetUnit()} (0 is off)<input id="t-large" inputmode="decimal" value="${t.largePayment ? formatUnits(t.largePayment) : "0"}" /></label>
     <button type="submit" class="ghost">Save in this browser</button>
   </form></div>`;
 }
@@ -302,7 +302,7 @@ export function securityView(): string {
   ${s.pending_owner && s.pending_owner === state.ownerAddress ? `<div class="card risk"><h2>You were proposed as owner</h2><button id="accept-owner" type="button">Accept ownership</button></div>` : ""}
   ${
     isOwner()
-      ? `<div class="card"><h2>Withdraw</h2><form id="withdraw" class="row"><label>Amount in XLM<input id="withdraw-amount" inputmode="decimal" required /></label><button type="submit">Withdraw to my wallet</button></form></div>
+      ? `<div class="card"><h2>Withdraw</h2><form id="withdraw" class="row"><label>Amount in ${assetUnit()}<input id="withdraw-amount" inputmode="decimal" required /></label><button type="submit">Withdraw to my wallet</button></form></div>
   <div class="card risk"><h2>Ownership and recovery</h2>
     ${recovering ? `<button id="cancel-recovery" type="button">Cancel recovery</button>` : ""}
     <form id="propose" class="row"><label>New owner address<input id="propose-owner" placeholder="G..." required /></label><button type="submit" class="ghost">Propose new owner</button></form>

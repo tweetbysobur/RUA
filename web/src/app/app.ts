@@ -2,10 +2,10 @@
 import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
 import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils";
 import { Networks as KitNetworks } from "@creit.tech/stellar-wallets-kit/types";
-import { client, readMandates, scanEvents } from "../chain";
+import { client, readMandates, scanEvents, tokenName } from "../chain";
 import { DEMO_WALLET } from "../config";
 import { banner, failure } from "../ui/components";
-import { esc, isContractId, short } from "../ui/format";
+import { esc, isContractId, setAssetUnit, short, unitFor } from "../ui/format";
 import { hydrateIcons, icon } from "../ui/icons";
 import { mark } from "../ui/brand";
 import { closeReview, wire } from "./actions";
@@ -42,15 +42,18 @@ async function load(): Promise<void> {
   try {
     const again = () => run === loads && say("The first read failed. Trying again...");
     let eventsError = "";
-    const [{ status, mandates }, events] = await Promise.all([
+    const [{ status, mandates, token }, events] = await Promise.all([
       readChain(async () => {
         const c = await client(id);
         const status = (await c.status()).result;
-        return { status, mandates: await readMandates(c, status.mandates) };
+        // Without a name the amounts are labelled "units", never guessed.
+        const token = await tokenName(status.token).catch(() => "");
+        return { status, mandates: await readMandates(c, status.mandates), token };
       }, again),
       readChain(() => scanEvents(id)).catch((e) => ((eventsError = (e as Error).message), null)),
     ]);
     if (run !== loads) return;
+    setAssetUnit(unitFor(token));
     Object.assign(state, { status, mandates, events, eventsError, loadedAt: Date.now() });
     say("");
   } catch (err) {

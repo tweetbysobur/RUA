@@ -4,6 +4,12 @@
 name: testnet acceptance
 on:
   workflow_dispatch:
+    inputs:
+      asset:
+        description: Token the wallet holds
+        type: choice
+        options: [xlm, usdc]
+        default: xlm
 
 permissions:
   contents: read
@@ -14,6 +20,8 @@ jobs:
     timeout-minutes: 60
     env:
       STELLAR_CLI_VERSION: 30.1.0
+      RUA_ASSET: ${{ inputs.asset }}
+      MANDATE_DAYS: 60
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

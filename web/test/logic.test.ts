@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PaidEvent } from "../src/alerts.ts";
 import { agentsFrom, eventWindows, isLanding, mandateState, parseRoute, routeEntity, share, totalBy, windowPassed } from "../src/app/logic.ts";
-import { formatXlm, isContractId, parseXlm } from "../src/ui/format.ts";
+import { TESTNET_USDC, formatAmount, formatXlm, isContractId, parseAmount, setAssetUnit, unitFor } from "../src/ui/format.ts";
 import { scene } from "../src/ui/scene.ts";
 
 const mandate = (over: object = {}) => ({ id: 1, agent: "GA", status: 0, valid_from: 10n, valid_until: 100n, spent: 5n, nonce: 1n, ...over });
@@ -50,8 +50,13 @@ test("spending totals keep exact stroops, largest first", () => {
 test("amounts round trip without floating point", () => {
   assert.equal(formatXlm(1n), "0.0000001 XLM");
   assert.equal(formatXlm(480_000_000n), "48 XLM");
-  assert.equal(parseXlm("2.5"), 25_000_000n);
-  for (const bad of ["", "-1", "0", "1e3", "1.12345678"]) assert.throws(() => parseXlm(bad), bad);
+  assert.equal(parseAmount("2.5"), 25_000_000n);
+  assert.equal(unitFor("native"), "XLM");
+  assert.equal(unitFor(TESTNET_USDC), "USDC");
+  assert.equal(unitFor("USDC:GSOMEONEELSE"), "units");
+  setAssetUnit("USDC");
+  assert.equal(formatAmount(1_000_000n), "0.1 USDC");
+  for (const bad of ["", "-1", "0", "1e3", "1.12345678"]) assert.throws(() => parseAmount(bad), bad);
   assert.equal(isContractId("C" + "A".repeat(55)), true);
   assert.equal(isContractId("G" + "A".repeat(55)), false);
 });

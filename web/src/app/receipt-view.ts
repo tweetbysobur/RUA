@@ -5,7 +5,7 @@ import { type Receipt, buildReceipt, verified, verifyReceipt } from "@agent/rece
 import { feeCharged, server } from "../chain";
 import { DEMO_VERIFIER, DEMO_WALLET, DEMO_WALLET_WASM } from "../config";
 import { badge, banner, empty, failure, skeleton } from "../ui/components";
-import { esc, formatXlm } from "../ui/format";
+import { esc, formatAmount, formatXlm } from "../ui/format";
 import { state } from "./state";
 import { txLink } from "./views";
 
@@ -48,7 +48,7 @@ export async function receiptResult(tx: string): Promise<ReceiptResult> {
     ["Transaction", txLink(tx)],
     ["Ledger", `${receipt.ledger}`],
     ["Mandate", `<a href="#/mandates/${receipt.mandateId}">#${receipt.mandateId}</a>, payment number ${esc(receipt.nonce)}`],
-    ["Spent after this", formatXlm(BigInt(receipt.spentAfter))],
+    ["Spent after this", formatAmount(BigInt(receipt.spentAfter))],
     ["Reference", `<span class="mono">${esc(receipt.reference)}</span>`],
   ];
   const json = encodeURIComponent(JSON.stringify(receipt, null, 2));
