@@ -18,15 +18,12 @@ interface Step {
   ease?: "arrive" | "travel" | "even";
 }
 
-const centre = (el: Element, part: string) => {
-  const box = el.querySelector<SVGGraphicsElement>(part)!.getBBox();
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-};
-/** A walk: steps up and down while moving forward. */
-const walk = (from: number, steps: number): Keyframe[] => Array.from({ length: steps + 1 }, (_, i) => ({ transform: `translate(${from * (1 - i / steps)}px, ${i % 2 ? -1.6 : 0}px)` }));
-const SHUT = { transform: "none" };
-const OPEN = { transform: "skewY(34deg) scaleX(0.5)" };
-const OPEN_R = { transform: "skewY(-34deg) scaleX(0.5)" };
+/** A walk: steps up and down while moving forward. The distance is a share of the walker's own width. */
+const walk = (from: number, steps: number): Keyframe[] => Array.from({ length: steps + 1 }, (_, i) => ({ transform: `translate(${from * (1 - i / steps)}%, ${i % 2 ? -2 : 0}%)`, opacity: Math.min(1, i / 2) }));
+/** The same angles as the open gate in landing.css. */
+const SHUT = { transform: "rotateY(0deg)" };
+const OPEN = { transform: "rotateY(76deg)" };
+const OPEN_R = { transform: "rotateY(-76deg)" };
 
 /** One act for each drawing. The last frame is always the drawing as it stands. */
 const acts: Record<string, (el: Element) => Step[]> = {
@@ -36,36 +33,35 @@ const acts: Record<string, (el: Element) => Step[]> = {
     { part: ".seal", frames: [{ transform: "scale(2.2)", opacity: 0 }, { transform: "none", opacity: 1 }], at: 960, ms: 220 },
   ],
   /** A key opens the gate and is used up. The next payment needs a new one. */
-  proofs: (el) => {
-    const key = centre(el, ".key");
-    const gate = centre(el, ".gate");
-    const there = `translate(${gate.x - key.x}px, ${gate.y - key.y}px) scale(0.6)`;
+  proofs: () => {
+    // From the sky above the road down to the beam.
+    const there = "translateY(185%) scale(0.7)";
     return [
       {
-        part: ".key",
+        part: ".token",
         frames: [
           { transform: "none", easing: token("--ease-move") },
-          { transform: there, offset: 0.42, easing: token("--ease") },
-          { transform: `${there} rotate(90deg)`, opacity: 1, offset: 0.54 },
-          { transform: `${there} rotate(90deg)`, opacity: 0, offset: 0.62, easing: "steps(1, end)" },
+          { transform: there, offset: 0.36, easing: token("--ease") },
+          { transform: `${there} rotate(90deg)`, opacity: 1, offset: 0.5 },
+          { transform: `${there} rotate(90deg)`, opacity: 0, offset: 0.58, easing: "steps(1, end)" },
           { transform: "none", opacity: 0, offset: 0.84, easing: token("--ease") },
           { transform: "none", opacity: 1 },
         ],
-        at: 420,
-        ms: 1700,
+        at: 640,
+        ms: 1800,
         ease: "even",
       },
-      { part: ".bar", frames: [{ opacity: 1 }, { opacity: 0 }], at: 1340, ms: 120 },
-      { part: ".leaf.l", frames: [SHUT, OPEN], at: 1400, ms: 520, ease: "travel" },
-      { part: ".leaf.r", frames: [SHUT, OPEN_R], at: 1400, ms: 520, ease: "travel" },
+      { part: ".beam", frames: [{ transform: "none", opacity: 1 }, { transform: "translateY(-120%)", opacity: 0 }], at: 1560, ms: 200 },
+      { part: ".leaf.l", frames: [SHUT, OPEN], at: 1680, ms: 640, ease: "travel" },
+      { part: ".leaf.r", frames: [SHUT, OPEN_R], at: 1680, ms: 640, ease: "travel" },
     ];
   },
-  /** The gate shuts before the traveller reaches it, and the bar drops. */
+  /** The gate shuts before the traveller reaches it, and the beam drops. */
   stop: () => [
-    { part: ".walker", frames: walk(-64, 10), at: 420, ms: 1100, ease: "even" },
-    { part: ".leaf.l", frames: [OPEN, SHUT], at: 760, ms: 420, ease: "travel" },
-    { part: ".leaf.r", frames: [OPEN_R, SHUT], at: 760, ms: 420, ease: "travel" },
-    { part: ".bar", frames: [{ transform: "translateY(-14px)", opacity: 0 }, { transform: "none", opacity: 1 }], at: 1180, ms: 200 },
+    { part: ".walker", frames: walk(-105, 10), at: 640, ms: 1200, ease: "even" },
+    { part: ".leaf.l", frames: [OPEN, SHUT], at: 900, ms: 520, ease: "travel" },
+    { part: ".leaf.r", frames: [OPEN_R, SHUT], at: 900, ms: 520, ease: "travel" },
+    { part: ".beam", frames: [{ transform: "translateY(-160%)", opacity: 0 }, { transform: "none", opacity: 1 }], at: 1420, ms: 200 },
   ],
   /** Two payments go through. The third runs into the wall and shows by how much it was over. */
   limit: () => [

@@ -107,6 +107,7 @@ Each drawing acts out the sentence next to it, once, when most of it is on scree
 | Where | What happens |
 | --- | --- |
 | Headline | Words land one by one, the wall rises behind "Private Limits", then the first payment comes out of the picture and is stamped. Ends after 1.4 seconds. |
+| Gatehouse | The building comes up out of the sand, the tower first. On a phone the lower floors already stand and the top one goes up on them. |
 | Private limits | Three rules are blanked out, then sealed. |
 | Proven payments | A key opens the gate and is used up. A new one appears for the next payment. |
 | Owner control | The gate shuts before the traveller reaches it, and the bar drops. |
@@ -160,7 +161,7 @@ All styles are in `web/src/styles/components.css`. Builders are in `web/src/ui/c
 ### Cards on the landing page
 
 - Payment slip: amount in white on the lighter gold, what it bought on the deep gold, a torn edge, then the ledger details on white.
-- Wall card: a drawing with a gold wall in front of it. The name is on the top course, the text on the deep gold below.
+- Gatehouse: the three things drawn as one building in the dunes, centred under its heading. The names are on the top course of its wall, the text on the deep gold below, and each doorway shows what the words mean. Under 800px the three parts stack into a tower.
 - Slip card: a gold head with a torn lower edge, then ink on white.
 - Drawing card: the point in the gold head, the chart in white on the deep gold.
 
@@ -174,7 +175,7 @@ All styles are in `web/src/styles/components.css`. Builders are in `web/src/ui/c
 | Agent card and detail | Dunes from the address. One traveller per active mandate, up to six. | chain state |
 | Wallet balance | Gate open while agent payments are allowed, shut while paused. | chain state |
 | Spending total | One coin per payment, its area is the amount, last 24. | paid events |
-| Landing page | A sealed tablet, a key at an open gate, a traveller at a shut one, a white bowl of coins, and the last gate. | illustration |
+| Landing page | A gatehouse with three doorways (a sealed tablet, a gate opened by a key, a gate shut in front of a traveller), a white bowl of coins, and the last gate. | illustration |
 
 A scene never carries information alone. The card says the same thing in words, so scenes are hidden from screen readers. Receipts have a notched top edge instead of a scene.
 
@@ -232,7 +233,7 @@ With a wallet in the address (`?wallet=` or `VITE_WALLET_ID`) an empty hash open
 | `web/src/styles/` | tokens, base, components, app, landing |
 | `web/src/ui/` | formatting, icons, mark, scenes, HTML builders, toast |
 | `web/src/app/` | state, pure rules, screens, receipt, owner actions, motion, shell |
-| `web/src/landing/` | landing page, its motion (`motion.ts`), the way in (`gate.ts`) and its images |
+| `web/src/landing/` | landing page, its gatehouse (`doorways.ts`), its motion (`motion.ts`), the way in (`gate.ts`) and its images |
 | `web/src/config.ts` | demo wallet, verifier and repository address |
 | `web/scripts/` | `smoke.mjs`, `qa.mjs`, `shots.mjs`, `hero.py` |
 

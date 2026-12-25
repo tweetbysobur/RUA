@@ -4,7 +4,8 @@
  */
 import { DEMO_VERIFIER, DEMO_WALLET, REPOSITORY } from "../config";
 import { mark } from "../ui/brand";
-import { type Scene, bowl, key, scene, tablet, traveller, watchtower } from "../ui/scene";
+import { bowl, scene, traveller, watchtower } from "../ui/scene";
+import { doorways } from "./doorways";
 import { gatehouse } from "./gate";
 import phoneAvif from "./img/hero-phone.avif";
 import phoneJpg from "./img/hero-phone.jpg";
@@ -53,11 +54,6 @@ const payments = tabs("pay", "Payments from the demo", [
   ["Check a receipt", slip("0.2", "Payment number 3 under mandate #1", "On the ledger", false, [["Ledger", "6420662"], ["Network fee", "0.0026142 XLM"], ["Receipt", `<a href="${receipt}">Check it against the ledger</a>`]])],
 ]);
 
-const PANEL = 300;
-const dunes = (seed: string, rest: Partial<Scene>) => scene({ seed, width: PANEL, height: 200, ...rest });
-/** A drawing with a wall in front of it, and the words on the wall. */
-const wall = (act: string, art: string, title: string, text: string) => `<li class="walled" data-act="${act}">${art}<div class="stone"><h3>${title}</h3><p>${text}</p></div></li>`;
-
 const steps = (list: [string, string][], proof: string) => `<div class="steps"><ol>${list.map(([lead, rest]) => `<li><b>${lead}</b><p>${rest}</p></li>`).join("")}</ol><div class="stage">${proof}</div></div>`;
 const shot = (src: string, alt: string) => `<img class="screen" src="${src}" alt="${alt}" width="1140" height="855" loading="lazy" />`;
 const aiRun = `<figure class="run"><pre class="code" tabindex="0" aria-label="Output of the AI demo"><code>AI wants the full network report, 6 XLM
@@ -70,7 +66,7 @@ proof ready for payment #2 of mandate 1
 
 AI wants the fee data, 0.2 XLM
 proof ready for payment #3 of mandate 1
-<b>paid on chain, tx ${FEES_TX.slice(0, 8)}</b></code></pre><figcaption>Shortened from the testnet run on 24 December 2026.</figcaption></figure>`;
+<b>paid on chain, tx ${FEES_TX.slice(0, 8)}</b></code></pre><figcaption>Shortened from a real testnet run.</figcaption></figure>`;
 const how = tabs("flow", "How it works", [
   ["Set a mandate", steps([["Write the rules", "Approved merchants, a limit per payment, a total budget and an end time."], ["Keep them", "The rules stay in a file with you and your prover. Only a commitment goes on chain."], ["Sign once", "The mandate names one agent. You can pause or revoke it later."]], shot(mandateShot, "Mandate #1 in the dashboard: active, 0.6 XLM spent in 4 payments, and the agent's address"))],
   ["Agent pays", steps([["The agent picks", "A shop answers with an x402 price. In the demo an AI model decides what to buy."], ["Your prover answers", "It returns a proof if the payment fits the rules. If not, it says refused."], ["The contract checks", "It verifies the proof against its own record of spending, then pays. Each proof works once."]], aiRun)],
@@ -145,16 +141,12 @@ const page = `
 
   <section class="pay" aria-label="Real payments from the demo">
     ${payments}
-    <p class="note">Real results from the testnet demo on 24 December 2026.</p>
+    <p class="note">Real results from Stellar testnet.</p>
   </section>
 
   <section id="ways">
     ${title("Three things", "your agent's wallet needs")}
-    <ul class="trio">
-      ${wall("terms", dunes("terms", { prop: (g) => tablet(PANEL * 0.5, g(PANEL * 0.5) + 8, 1.5) }), "Private limits", "Your approved merchants, limit per payment and budget stay with you. The agent and the public see only the payments it makes.")}
-      ${wall("proofs", dunes("proofs", { gate: "open", gateAt: 0.68, prop: () => key(PANEL * 0.2, 62, 1.3) }), "Proven payments", "Every payment carries a zero-knowledge proof that it fits your rules. No proof, no payment.")}
-      ${wall("stop", dunes("stop", { gate: "shut", gateAt: 0.66, walker: 1 }), "Owner control", "Pause, revoke or withdraw at any time. Set a recovery address in case you lose your key.")}
-    </ul>
+    ${doorways}
   </section>
 
   <section id="how" class="band">
@@ -188,7 +180,7 @@ const page = `
   <section id="faq" class="split">
     <div>
       ${title("Common", "questions")}
-      <div class="faq-art">${dunes("faq", { height: 200, prop: (g) => watchtower(PANEL * 0.3, g(PANEL * 0.3) + 6, 1.15) + traveller(PANEL * 0.62, g(PANEL * 0.62) + 14, 62) })}</div>
+      <div class="faq-art">${scene({ seed: "faq", width: 300, height: 200, prop: (g) => watchtower(90, g(90) + 6, 1.15) + traveller(186, g(186) + 14, 62) })}</div>
     </div>
     <div class="faq">${faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div>
   </section>

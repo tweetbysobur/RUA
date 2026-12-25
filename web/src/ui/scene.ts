@@ -19,6 +19,8 @@ export interface Scene {
   prop?: (ground: (x: number) => number) => string;
   /** Leaves the sky clear so the scene can sit on any surface. */
   sky?: boolean;
+  /** Draws the nearest dune alone: sand to stand something in. */
+  near?: boolean;
 }
 
 const INK = "#16140f";
@@ -95,7 +97,7 @@ export function scene(s: Scene): string {
       const y = ((a - b) * pitch) / Math.SQRT2;
       if (x < 0 || x > w || y < 0 || y > h) continue;
       let ink = 0;
-      const nearest = y > ground(x) ? 2 : wall(x, y) ? 3 : y > top(1, x) ? 1 : y > top(0, x) ? 0 : -1;
+      const nearest = y > ground(x) ? 2 : s.near ? -1 : wall(x, y) ? 3 : y > top(1, x) ? 1 : y > top(0, x) ? 0 : -1;
       if (nearest === 3) {
         // The sun is on the left, so each tower shades the wall to its right.
         const shade = x - gx - door - tower;
@@ -140,7 +142,7 @@ export function scene(s: Scene): string {
       person = `<g class="walker">${traveller(x, y + 1 - h * 0.02 * at, h * 0.3)}</g>`;
     }
   }
-  const sky = s.sky === false ? "" : `<rect width="${w}" height="${h}" fill="${PAPER}"/>`;
+  const sky = s.sky === false || s.near ? "" : `<rect width="${w}" height="${h}" fill="${PAPER}"/>`;
   // Wall in one flat tone behind the dots.
   const stone = s.gate
     ? `<path d="M0 ${n(wallTop)}H${n(gx - door - tower)}V${n(towerTop)}H${n(gx - door)}V${n(towerTop + h * 0.05)}H${n(gx + door)}V${n(towerTop)}H${n(gx + door + tower)}V${n(wallTop)}H${w}V${h}H0Z" fill="#e6cb80"/>`
@@ -157,7 +159,7 @@ export function scene(s: Scene): string {
     }
     courses = `<path d="${courses}" stroke="${INK}" stroke-width=".6" opacity=".5" fill="none"/>`;
   }
-  return `<svg class="scene" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${sky}${area(0)}${area(1)}${stone}${courses}${area(2)}<g stroke="${INK}" stroke-linecap="round" fill="none">${dots}</g>${path}${gate}${s.prop?.(ground) ?? ""}${person}</svg>`;
+  return `<svg class="scene" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${sky}${s.near ? "" : area(0) + area(1)}${stone}${courses}${area(2)}<g stroke="${INK}" stroke-linecap="round" fill="none">${dots}</g>${path}${gate}${s.prop?.(ground) ?? ""}${person}</svg>`;
 }
 
 /** The hooded traveller from the landing artwork. (x, y) is between the feet. */
@@ -171,9 +173,9 @@ export function traveller(x: number, y: number, size: number): string {
 export const tablet = (x: number, y: number, k = 1) =>
   `<g transform="translate(${n(x)} ${n(y)}) scale(${k})"><path d="M24 2 74-10 82-4 26 5Z" fill="${INK}" opacity=".45"/><path d="M-26 4V-60a26 22 0 0 1 52 0V4Z" fill="${PAPER}" stroke="${INK}" stroke-width="2"/>${["-56h30", "-46h22", "-36h27"].map((d) => `<path class="rule" d="M-15${d}" stroke="${INK}" stroke-width="5"/>`).join("")}<g class="seal"><circle cy="-14" r="10" fill="${GOLD}" stroke="${INK}" stroke-width="2"/><path d="M-4.5-17.5h9M-4-13a4 4 0 0 0 8 0" stroke="${INK}" stroke-width="1.8" fill="none" stroke-linecap="round"/></g></g>`;
 
-/** A key. A proof opens the gate once. */
+/** A key, with a white edge so it reads on any ground. A proof opens the gate once. */
 export const key = (x: number, y: number, k = 1) =>
-  `<g class="key"><g transform="translate(${n(x)} ${n(y)}) scale(${k})" fill="none" stroke="${INK}"><path d="M0 0h44M30 0v11M40 0v9" stroke-width="6"/><circle cx="-11" r="11" stroke-width="6"/><path d="M0 0h44M30 0v11M40 0v9" stroke="${GOLD}" stroke-width="2.5"/><circle cx="-11" r="11" stroke="${GOLD}" stroke-width="2.5"/></g></g>`;
+  `<g transform="translate(${n(x)} ${n(y)}) scale(${k})" fill="none" stroke="${INK}"><path d="M0 0h46M30 0v13M40 0v11" stroke="${PAPER}" stroke-width="11"/><circle cx="-11" r="11" fill="${PAPER}" stroke="${PAPER}" stroke-width="11"/><path d="M0 0h44M30 0v11M40 0v9" stroke-width="6"/><circle cx="-11" r="11" stroke-width="6"/><path d="M0 0h44M30 0v11M40 0v9" stroke="${GOLD}" stroke-width="2.5"/><circle cx="-11" r="11" stroke="${GOLD}" stroke-width="2.5"/></g>`;
 
 export const coin = (x: number, y: number, r: number) =>
   `<g transform="translate(${n(x)} ${n(y)})"><circle r="${n(r)}" fill="${GOLD}" stroke="${INK}" stroke-width="1.5"/><circle r="${n(r * 0.68)}" fill="none" stroke="${INK}" stroke-width=".8"/></g>`;

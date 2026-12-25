@@ -4,8 +4,15 @@
   --wide: 1120px;
   --display: clamp(2.25rem, 1.3rem + 3.7vw, 4.25rem);
   /* Joints between blocks, drawn on every wall. */
+  /* Light stones, long and short in turn, down a corner of the tower. */
+  --corner-l: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='48'%3E%3Cpath d='M0 0h22v24H14v24H0z' fill='%23e6cb80'/%3E%3Cpath d='M0 .5h21.5v24H0M13.5 24.5V48' fill='none' stroke='%2316140f'/%3E%3C/svg%3E");
+  --corner-r: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='48'%3E%3Cpath d='M22 0H0v24h8v24h14z' fill='%23e6cb80'/%3E%3Cpath d='M22 .5H.5v24H22M8.5 24.5V48' fill='none' stroke='%2316140f'/%3E%3C/svg%3E");
   --blocks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='48'%3E%3Cpath d='M0 .5h72M0 24.5h72M18.5 0v24M54.5 24v24' stroke='%23000' stroke-opacity='.13'/%3E%3C/svg%3E");
   background: var(--surface);
+}
+/* Sentences do not need figures that line up, and those widen every hyphen. */
+#landing p {
+  font-variant-numeric: normal;
 }
 /* The dashboard's main column does not apply here. */
 #landing main {
@@ -279,56 +286,176 @@
   color: var(--red);
 }
 
-/* A wall in front of a drawing. The words are on the wall. */
+/* The three things: one gatehouse standing in the dunes, with the words on its wall. */
+#landing #ways {
+  padding-inline: 0;
+  padding-bottom: 0;
+  text-align: center;
+}
+#ways h2 {
+  padding-inline: var(--gutter);
+  text-wrap: balance;
+}
+#ways h2 > span:not(.word) {
+  display: block;
+}
+.keep {
+  /* One unit of the sand, and one of a doorway. */
+  --u: max(1.25px, 100vw / 1200);
+  --d: clamp(1.5px, 0.16vw, 2px);
+  position: relative;
+  overflow: clip;
+  isolation: isolate;
+  padding: 20px var(--gutter) calc(var(--u) * 30);
+}
+/* Far dunes behind the building, and sand in front of it. */
+.keep > .scene {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 calc(var(--u) * 24);
+  height: calc(var(--u) * 150);
+}
+.keep > .trio + .scene {
+  z-index: 2;
+  bottom: 0;
+  height: calc(var(--u) * 280);
+  pointer-events: none;
+}
 .trio,
 .tries {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: clamp(16px, 2vw, 24px);
 }
 .trio {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr) minmax(0, 1fr);
+  max-width: var(--wide);
+  margin-inline: auto;
 }
-.walled {
-  --side: clamp(20px, 2.2vw, 28px);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--gold);
-  border: 1px solid var(--accent);
-  border-radius: 24px;
+.trio > li {
+  position: relative;
+  margin-top: 72px;
 }
-/* One pixel wider than the card, so a part pixel never shows as a line at the edge. */
-.walled .scene {
-  width: calc(100% + 1px);
-  aspect-ratio: 1.5;
+/* The tower in the middle is taller and has the large gate. */
+.trio > :nth-child(2) {
+  --d: clamp(1.7px, 0.205vw, 2.6px);
+  margin-top: 0;
 }
 .stone {
+  --side: clamp(18px, 2.6vw, 36px);
   position: relative;
-  flex: 1;
+  height: 100%;
   display: flex;
   flex-direction: column;
+  align-items: center;
   color: var(--on-action);
+  background: var(--blocks), var(--action);
 }
 .stone::before,
 #landing .end::before {
   content: "";
   position: absolute;
   inset: auto 0 calc(100% - 1px);
-  height: 14px;
-  background: linear-gradient(90deg, transparent 25%, var(--gold-wall) 25% 75%, transparent 75%) 0 0 / 36px 100% round;
+  height: 18px;
+  background: linear-gradient(90deg, var(--gold-wall) 25%, transparent 25% 75%, var(--gold-wall) 75%) 0 0 / 40px 100% round;
 }
 .stone h3 {
-  padding: 24px var(--side) 18px;
+  align-self: stretch;
+  padding: 24px var(--side) 20px;
   background: var(--blocks), var(--gold-wall);
 }
 .stone p {
-  flex: 1;
-  padding: 18px var(--side) 34px;
+  padding: 20px var(--side) 28px;
   font-size: 1rem;
-  background: var(--blocks), var(--action);
+  text-wrap: balance;
+}
+.whole {
+  white-space: nowrap;
+}
+/* The tower has cut corners. The sun is on the left, so it shades the wall to its right. */
+.trio > :nth-child(2) .stone::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--corner-l) 0 0 repeat-y, var(--corner-r) 100% 0 repeat-y;
+}
+.trio > :nth-child(3) .stone::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: clamp(14px, 1.9vw, 26px);
+  background: radial-gradient(#16140f 1.5px, transparent 1.8px) 0 0 / 6px 6px;
+  mask: linear-gradient(90deg, #000, transparent);
+}
+.doorway {
+  position: relative;
+  width: calc(var(--d) * 126);
+  margin-top: auto;
+}
+.doorway svg {
+  display: block;
+}
+/* The stones sit over the edges of what is behind them. */
+.ring {
+  position: relative;
+}
+.way {
+  position: absolute;
+  inset: calc(var(--d) * 13) calc(var(--d) * 13) 0;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 999px 999px 0 0;
+  perspective: calc(var(--d) * 180);
+}
+.way .scene {
+  height: 100%;
+}
+/* The leaves overlap by a pixel, so no light shows where they meet. */
+.way .leaf {
+  position: absolute;
+  inset: 0 calc(50% - 0.5px) 0 0;
+  height: 100%;
+  transform-origin: 0 50%;
+  clip-path: inset(0 round 98% 0 0 / 41.5% 0 0);
+}
+.way .leaf.r {
+  inset: 0 0 0 calc(50% - 0.5px);
+  transform-origin: 100% 50%;
+  clip-path: inset(0 round 0 98% 0 0 / 0 41.5% 0 0);
+}
+.open .leaf {
+  transform: rotateY(76deg);
+}
+.open .leaf.r {
+  transform: rotateY(-76deg);
+}
+.way .beam {
+  position: absolute;
+  top: 56%;
+  left: 0;
+  width: 100%;
+}
+.open .beam {
+  opacity: 0;
+}
+.token {
+  position: absolute;
+  top: 28%;
+  left: 50%;
+  width: 38%;
+  translate: -50% 0;
+}
+/* In front of the sand, where the road would be. */
+.doorway .walker {
+  position: absolute;
+  z-index: 3;
+  bottom: 3%;
+  left: -2%;
+  width: 45%;
+}
+.tries {
+  gap: clamp(16px, 2vw, 24px);
 }
 
 /* How it works: the steps, and the real thing beside them. */
@@ -717,7 +844,11 @@
   }
 }
 @media print {
-  .walled,
+  #landing h2 {
+    break-inside: avoid;
+    break-after: avoid;
+  }
+  .trio > li,
   .steps,
   .tries li,
   .drawing,
@@ -725,18 +856,45 @@
     break-inside: avoid;
   }
 }
-/* Three cards side by side: the names stay on one line. */
-@media (min-width: 801px) and (max-width: 960px) {
-  #landing .stone h3 {
-    font-size: 1.5rem;
-  }
-}
+/* One tower with three floors. Each doorway stands on the ledge of the floor below. */
 @media (max-width: 800px) {
+  .keep {
+    --d: min(1.9px, 0.53vw);
+    padding-top: 0;
+  }
   .trio {
     grid-template-columns: minmax(0, 1fr);
+    max-width: 420px;
   }
-  .walled {
-    --side: 28px;
+  .trio > li,
+  .trio > :nth-child(2) {
+    --d: inherit;
+    margin-top: 0;
+    overflow: clip;
+  }
+  .trio > :first-child {
+    padding-top: 18px;
+  }
+  .stone {
+    --side: 34px;
+  }
+  .trio > :not(:first-child) .stone::before {
+    z-index: 1;
+    inset: 0 0 auto;
+    height: 10px;
+    background: #e6cb80;
+    border-block: 1px solid #16140f;
+  }
+  .trio > :not(:first-child) h3 {
+    padding-top: 34px;
+  }
+  .trio > :nth-child(n) .stone::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: auto;
+    background: var(--corner-l) 0 0 repeat-y, var(--corner-r) 100% 0 repeat-y;
+    mask: none;
   }
 }
 @media (max-width: 640px) {
@@ -835,11 +993,21 @@
   .moving h2.seen .word {
     clip-path: inset(-0.1em -0.1em -0.25em);
   }
+  /* The gatehouse comes up out of the sand, the tower first. */
   .moving .stone {
-    transition: transform 560ms var(--ease);
+    transition: transform 640ms var(--ease) 90ms;
   }
-  .moving .walled:not(.seen) .stone {
+  .moving .trio > :nth-child(2) .stone {
+    transition-delay: 0ms;
+  }
+  .moving .trio > :not(.seen) .stone {
     transform: translateY(100%);
+  }
+  /* On a phone the lower floors already stand, and the top one goes up on them. */
+  @media (max-width: 800px) {
+    .moving .trio > :nth-child(n + 2) .stone {
+      transform: none;
+    }
   }
   .moving .rise {
     transition: transform 560ms var(--ease);
@@ -847,22 +1015,19 @@
   .moving .rise:not(.seen) {
     transform: translateY(40px);
   }
-  .moving .trio > :nth-child(2) .stone,
   .moving .rise:nth-child(2) {
     transition-delay: 80ms;
   }
-  .moving .trio > :nth-child(3) .stone,
   .moving .rise:nth-child(3) {
     transition-delay: 160ms;
   }
 }
 /* Parts of the drawings turn about their own centre. */
-.walled :is(.key, .seal),
-.walled .rule {
+.doorway :is(.seal, .rule) {
   transform-box: fill-box;
   transform-origin: center;
 }
-.walled .rule {
+.doorway .rule {
   transform-origin: 0 50%;
 }
 

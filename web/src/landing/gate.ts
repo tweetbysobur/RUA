@@ -3,9 +3,9 @@
  * you can see, its doors fill the screen, and they open once the dashboard is
  * ready behind them. The download hides behind shut doors.
  */
-const INK = "#16140f";
+export const INK = "#16140f";
 const WOOD = "#b5841a";
-const STONE = "#e6cb80";
+export const STONE = "#e6cb80";
 
 type Side = "l" | "r";
 
@@ -16,11 +16,13 @@ function print(x: number, y: number, w: number, h: number, pitch: number, size: 
   return `<path d="${d}" stroke="${INK}" stroke-width="${size}" stroke-linecap="round"/>`;
 }
 
-/** Half of the gate in the artwork. The pair is 100 wide and 98 tall. */
-function leaf(side: Side, bar: string) {
+/** Half of the gate in the artwork. The pair is 100 wide and 98 tall, or taller, with the extra planks at the top. */
+export function leaf(side: Side, bar?: string, tall = 98) {
   const x = side === "l" ? 0 : 50;
-  const planks = (side === "l" ? [9, 19.5, 29.5, 40] : [60, 70, 80.5, 90]).map((at) => `M${at} 0V98`).join("");
-  return `<rect x="${x}" width="50" height="98" fill="${WOOD}"/><g opacity=".4">${print(x, 0, 50, 98, 2.5, 2.1)}</g><path d="${planks}" stroke="${INK}"/><path d="M${x} 20.5h50M${x} 82h50" stroke="${INK}" stroke-width="7"/><path d="M${x} 46h50v10.5h-50Z" fill="${bar}"/><path d="M${x} 46h50" stroke="#d4a537"/><path d="M50 0V98" stroke="${INK}" stroke-width="3.4"/>`;
+  const from = tall - 98;
+  const planks = (side === "l" ? [9, 19.5, 29.5, 40] : [60, 70, 80.5, 90]).map((at) => `M${at} 0V${tall}`).join("");
+  const beam = bar ? `<path d="M${x} ${from + 46}h50v10.5h-50Z" fill="${bar}"/><path d="M${x} ${from + 46}h50" stroke="#d4a537"/>` : "";
+  return `<rect x="${x}" width="50" height="${tall}" fill="${WOOD}"/><g opacity=".4">${print(x, 0, 50, tall, 2.5, 2.1)}</g><path d="${planks}" stroke="${INK}"/><path d="M${x} ${from + 20.5}h50M${x} ${from + 82}h50" stroke="${INK}" stroke-width="7"/>${beam}<path d="M50 0V${tall}" stroke="${INK}" stroke-width="3.4"/>`;
 }
 
 /** Stone blocks: rows of joints, every other row shifted by half a block. */
