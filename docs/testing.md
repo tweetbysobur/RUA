@@ -16,17 +16,39 @@ That is 121 tests. CI runs all of them on every push, plus formatting, lints, bu
 
 ## On testnet
 
-Current wallet `CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS`, verifier `CCJW2HF23A6KYIJAGFIFYOY643POHHD4KFFNDTBOPSUWWWACVFEFQRXO`, deployed on 24 December 2026. Transaction links are in the [main README](../README.md#on-testnet).
+### The live wallet, 24 December 2026
+
+The website opens this wallet. The [main README](../README.md#real-payments-you-can-check) links each of its payments and owner actions.
+
+| What | Value |
+| --- | --- |
+| Wallet | `CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS` |
+| Verifier | `CCJW2HF23A6KYIJAGFIFYOY643POHHD4KFFNDTBOPSUWWWACVFEFQRXO` |
+| Wallet code, wasm hash | `0de35e2fac438cece7671bea4b45a3764a02a3c79b62529adc3bd7ee4ab2c1fb` |
+| Verifier code, wasm hash | `8ba5c89c9602f5aac8eeb1b247d68723cabd2c295ec9f24afab17766a8c20e5f` |
+| Mandate 1, commitment | `260efb63475f24f34f773e30e7f081d39968e266dd08360a4ef541612c6d52d6` |
+| Mandate 1, end | 22 February 2027 |
 
 - `scripts/start.sh --fresh`: two payments land, four refusals send nothing
 - `scripts/start.sh --ai`: an AI model buys two items and is refused the third
 - `web/scripts/owner.mjs`: pause, resume, create a mandate, revoke it and withdraw from the dashboard, signed with the owner's key and confirmed by the ledger. A stand-in replaces the wallet extension
 
-**The same code in testnet USDC**, workflow `testnet acceptance` with its asset set to USDC, [run 51746338838](https://github.com/tweetbysobur/RUA/actions/runs/51746338838), 25 December 2026: 32 of 32 checks passed. On a clean Linux machine with the tools installed, building, deploying and the demo took 274 seconds.
+### The same code in testnet USDC, 25 December 2026
 
-The two runs below used an earlier deployment of the same contract code, wallet `CBXABL5PVK6TZO7PLEVBRGQSUUAWFTOIGU2OCK35G2OBCAGRGDZCKGMW`.
+Workflow `testnet acceptance` with its asset set to USDC, [run 51746338838](https://github.com/tweetbysobur/RUA/actions/runs/51746338838): 32 of 32 checks passed. It ran the demo and the whole mandate lifecycle. On a clean Linux machine with the tools installed, building, deploying and the demo took 274 seconds.
 
-**Acceptance run**, workflow `testnet acceptance`, [run 51142385841](https://github.com/tweetbysobur/RUA/actions/runs/51142385841), 22 December 2026, commit 4858488: 32 of 32 checks passed with real transactions.
+| What | On the ledger |
+| --- | --- |
+| Wallet | [`CCKV5R2QQXFOAHKKBWZPYQK2PV3YTM2NV74CIQEYHF53ZLHGQVXGDGJP`](https://stellar.expert/explorer/testnet/contract/CCKV5R2QQXFOAHKKBWZPYQK2PV3YTM2NV74CIQEYHF53ZLHGQVXGDGJP) |
+| Asset contract | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
+| Payment #0, 0.1 USDC | [`80c1310d...eb06c964`](https://stellar.expert/explorer/testnet/tx/80c1310d20c5e157f4bb4ceb20b810f10edbba3e48f051035b5e98e7eb06c964) |
+| Payment #1, 0.2 USDC | [`2f1c04d8...895bb1a4`](https://stellar.expert/explorer/testnet/tx/2f1c04d823f9e46926e71598ffcf882de19f8f6984a4798b9aa6db59895bb1a4) |
+
+[Open this wallet in the dashboard](https://rua.abdulsobur.xyz/?wallet=CCKV5R2QQXFOAHKKBWZPYQK2PV3YTM2NV74CIQEYHF53ZLHGQVXGDGJP#/). Its keys were not kept, so it is a record to read and verify.
+
+### The full mandate lifecycle, 22 December 2026
+
+Workflow `testnet acceptance`, [run 51142385841](https://github.com/tweetbysobur/RUA/actions/runs/51142385841), commit 4858488, with the same contract code: 32 of 32 checks passed over 30 transactions.
 
 - Payments up to a mandate's budget, then refused
 - Expiry of a short window, and a mandate that has not started
@@ -37,7 +59,25 @@ The two runs below used an earlier deployment of the same contract code, wallet 
 - The fee cap refuses before signing
 - A copied transaction hash, and a second presenter without the secret, are refused by the merchant
 
-**Read-only check of the live contracts**, workflow `verify live deployment`, [run 51147653658](https://github.com/tweetbysobur/RUA/actions/runs/51147653658), 22 December 2026: 56 of 56 passed. It read the ledger and simulated calls, so it sent nothing.
+| What | On the ledger |
+| --- | --- |
+| Wallet | [`CBXABL5PVK6TZO7PLEVBRGQSUUAWFTOIGU2OCK35G2OBCAGRGDZCKGMW`](https://stellar.expert/explorer/testnet/contract/CBXABL5PVK6TZO7PLEVBRGQSUUAWFTOIGU2OCK35G2OBCAGRGDZCKGMW) |
+| Verifier | [`CBIRMCHGCHVZBZPMRYGU7XD6BON2UB7M2IAXRJDBYQXEUV5JQEAXAAKA`](https://stellar.expert/explorer/testnet/contract/CBIRMCHGCHVZBZPMRYGU7XD6BON2UB7M2IAXRJDBYQXEUV5JQEAXAAKA) |
+| Payment #0, 0.1 XLM | [`f9a8d3f2...ece47645`](https://stellar.expert/explorer/testnet/tx/f9a8d3f2d996e86cdf052ec36523e27de6d4defa6a9bde729663686cece47645) |
+| Payment #1, 0.2 XLM | [`f39e4fa0...db61a084`](https://stellar.expert/explorer/testnet/tx/f39e4fa0894a17f0a3ba86e77e99b735ace817c5c271efb6843da1a0db61a084) |
+| A mandate reaches its 0.3 XLM budget. The next payment cannot be proven | [`8be8618f...797841bb`](https://stellar.expert/explorer/testnet/tx/8be8618fa2ce9a720ad667f33fced3c3ab00a8f9a20ae104107da1f9797841bb) |
+| Owner pauses the wallet. Payments are refused until it resumes | [`45ff1bbe...c76acaca`](https://stellar.expert/explorer/testnet/tx/45ff1bbec64b770dee8c9081106ea39cfe3aecc7e970669d22e9998ec76acaca) |
+| Owner revokes a mandate. Payments under it are refused | [`6db4e1f5...537eadbc`](https://stellar.expert/explorer/testnet/tx/6db4e1f589c2167e405e017805342a7e3a655054bc33292b3267bf35537eadbc) |
+| Payment inside a 90 second window. Later ones are refused | [`e80f97c1...2ab917f6`](https://stellar.expert/explorer/testnet/tx/e80f97c1f312e9b7c2e79a3e624357d458a07bb493bfa483da9343f72ab917f6) |
+| Owner replaces the rules. Proofs under the old ones are rejected | [`3b400344...9938f0d7`](https://stellar.expert/explorer/testnet/tx/3b4003447a1d802bc773a91fa45f47ca37c3869de1acd15ee36e692c9938f0d7) |
+| Payment the shop serves only to its payer | [`3f2516d1...e17f3440`](https://stellar.expert/explorer/testnet/tx/3f2516d1d53daad43d0507a10fffe88e1670bb46c8533bee22a1a26be17f3440) |
+| Recovery finishes only after its 10 minute delay | [`9e4e39f9...de694fb8`](https://stellar.expert/explorer/testnet/tx/9e4e39f990abf2a075fb304ace5e04813d0c6b4b108d1504fb24ded1de694fb8) |
+
+The keys of this wallet were not kept, so it is a record to read and verify.
+
+### Read-only check of the live contracts, 22 December 2026
+
+Workflow `verify live deployment`, [run 51147653658](https://github.com/tweetbysobur/RUA/actions/runs/51147653658), on the lifecycle wallet above: 56 of 56 passed. It read the ledger and simulated calls, so it sent nothing.
 
 - On-chain code matches a build from source, byte for byte, and the verifier holds the key in `keys/vk.json`
 - Payment events, token transfers and running totals agree

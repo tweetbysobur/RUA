@@ -4,54 +4,82 @@
 
 # RUA
 
-**A wallet your AI agent can pay from, inside limits only you can see.**
+**RUA is a wallet for AI agents. You set the spending rules. Your agent pays on its own, but it cannot break your rules. And nobody else can see what they are.**
 
-You choose which shops the agent may pay, how much per payment, how much in total and until when. Every payment must carry a zero-knowledge proof that it fits those rules. A smart contract on Stellar checks the proof before any money moves. Your shop list, your limit and your budget never go on the public ledger.
+- **Website:** https://rua.abdulsobur.xyz
+- **See it live:** [open a real wallet on the test network](https://rua.abdulsobur.xyz/?wallet=CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS#/)
+- **Code:** https://github.com/tweetbysobur/RUA
+- **Talk to us:** [X](https://x.com/tweetbysobur), [Telegram](https://t.me/tweetbysobur) or [email](mailto:tweetbysobur@gmail.com)
 
-[Website](https://rua.abdulsobur.xyz) | [Live testnet wallet](https://rua.abdulsobur.xyz/?wallet=CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS#/) | [Run it yourself](#run-it-yourself) | [Docs](docs/README.md)
+> RUA runs on Stellar testnet. This is a test network, and its money has no value. Do not use RUA with real money.
 
-> RUA runs on Stellar testnet, where money has no value. Do not use it with real funds.
+**On this page**
 
-## The problem
+1. [What we are building](#what-we-are-building)
+2. [How we got the idea](#how-we-got-the-idea)
+3. [How RUA solves it](#how-rua-solves-it)
+4. [Who it is for](#who-it-is-for)
+5. [How to use it](#how-to-use-it)
+6. [Words to know](#words-to-know)
+7. [Real payments you can check](#real-payments-you-can-check)
+8. [Good to know](#good-to-know)
+9. [For developers](#for-developers)
+10. [Contact the team](#contact-the-team)
 
-An AI agent that buys data or services needs money it can spend without asking you each time. The usual options each have a cost:
+## What we are building
 
-- **A normal wallet.** A bug, a hostile website or a tricked model can spend all of it.
-- **A wallet with public spending limits.** The limits hold, but anyone can read them. Shops see your top price. Competitors see your approved suppliers and your budget.
+An AI agent is a program that does a job for you by itself. You tell it what you want, and it works out the steps.
 
-RUA keeps the limits private and still enforces them on chain.
+Some steps cost money. The agent may need to buy data, a report or an online service. So it needs a wallet.
 
-## Who it is for
+RUA is that wallet. Before the agent starts, you set three rules:
 
-| If you | RUA gives you |
+1. **Which shops it can pay.** A shop is any website or service that sells to your agent.
+2. **The most it can pay at one time.**
+3. **The most it can spend in total.**
+
+You also choose the day it must stop.
+
+Then the agent works alone. RUA checks every payment before any money moves. If a payment fits your rules, it goes through. If it does not, nothing is paid.
+
+## How we got the idea
+
+AI agents are starting to do real work for people. Some of that work costs money.
+
+Paying is now easy for a program. With a standard called [x402](https://www.x402.org), a website can say "this costs 0.1". The program pays and gets what it asked for. There is no sign-up, no card and no form.
+
+So we asked a simple question: **how do you give an agent money without giving it all your money?**
+
+We looked at the usual ways. Each one has a problem.
+
+| The usual way | The problem |
 | --- | --- |
-| Run an AI agent that buys data, API calls or services | Limits that hold whatever the model decides, and a pause button |
-| Give budgets to several agents or tasks | A separate mandate for each, with its own shops, limit, budget and end date |
-| Sell an API | Payment before you serve, and certainty that the caller is the one who paid |
-| Need to check a payment | A receipt you can compare with the ledger yourself, with no account |
+| Give the agent your own wallet | It can spend everything. An AI can make a mistake, and a bad website can trick it |
+| Say yes to every payment yourself | It is safe, but you have to sit there. The agent no longer saves you time |
+| Put spending limits on a blockchain | The limits work, but a blockchain is public. A shop can see the most you would pay and ask for that much. Other businesses can see which shops you approved and how much you plan to spend |
 
-## See it without installing anything
+The third way is close. What is missing is privacy. You need limits that always work, and that nobody else can read.
 
-1. Open the [live testnet wallet](https://rua.abdulsobur.xyz/?wallet=CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS#/). The page reads the balance, the mandate and the payments straight from the ledger.
-2. Press **Check receipt** next to a payment. The page compares that payment with the ledger, line by line.
-3. Look for the limit, the budget and the list of approved shops. They are not there.
+That is what we built.
 
-| A mandate in the dashboard | The receipt of one payment |
-| --- | --- |
-| <img src="web/src/landing/img/mandate.jpg" alt="Mandate 1 in the dashboard: active, 0.6 XLM spent in 4 payments, and the agent's address."> | <img src="web/src/landing/img/receipt.jpg" alt="Receipt of a testnet payment: network, fee, transaction, ledger, mandate and the total spent so far."> |
+## How RUA solves it
 
-Public testnet servers keep payment details for about 7 days. Older transactions stay on the explorer, linked under [On testnet](#on-testnet).
+RUA keeps your rules and your money in two different places.
 
-## How it works
+- **Your rules stay on your computer.** A small program there knows them. We call it the **prover**.
+- **Your money sits in a smart contract.** This is a program on the Stellar network that holds the money and pays it out. Nobody can change its code, and that includes us.
 
-Four parts take part in a payment: your agent, a shop, your prover and the wallet contract. Your prover is a small program on your own machine. It holds your rules and makes the proofs.
+This is what happens when your agent wants to buy something:
 
-1. **You write the rules.** They stay in a file with you. The chain gets only a commitment, a fingerprint that does not reveal them.
-2. **You open a mandate.** One transaction names the agent, the commitment, and a start and end time.
-3. **The agent finds something to buy.** The shop answers with a price, using [x402](https://www.x402.org), a standard for payments over HTTP.
-4. **Your prover checks the payment against your rules.** If it fits, the agent gets a proof. If it does not, the agent is told only that it was refused.
-5. **The contract checks the proof** against its own record of what the mandate has spent, then pays the shop. Each proof works once.
-6. **The shop checks the ledger**, then sends the data and a receipt.
+1. The shop tells the agent the price.
+2. The agent asks your prover. The prover checks the shop and the price against your rules.
+3. If the payment fits, the prover makes a **proof**. A proof is a small piece of data that says "this payment fits the rules". It does not say what the rules are.
+4. The agent sends the payment and the proof to the smart contract. The contract checks the proof, then pays the shop.
+5. The shop sees the payment and sends the data, with a receipt.
+
+If a payment breaks a rule, your prover says no and makes no proof. Without a proof, the contract does not pay. This is true whatever the agent wants, and whoever tricked it.
+
+Here is the same thing as a picture:
 
 ```mermaid
 %%{init: {"theme": "base", "sequence": {"noteMargin": 22}, "themeVariables": {"actorBkg": "#a06b00", "actorBorder": "#a06b00", "actorTextColor": "#ffffff", "actorLineColor": "#b5841a", "signalColor": "#a06b00", "signalTextColor": "#a06b00", "noteBkgColor": "#fbf3dc", "noteBorderColor": "#b5841a", "noteTextColor": "#16140f", "sequenceNumberColor": "#ffffff"}}}%%
@@ -60,64 +88,98 @@ sequenceDiagram
   participant A as Your agent
   participant S as Shop
   participant P as Your prover
-  participant W as RUA wallet on Stellar
-  A->>S: Ask for the data
-  S-->>A: Price and a one-time challenge
-  A->>P: Which shop, how much, which mandate
+  participant W as Smart contract
+  A->>S: I want this data
+  S-->>A: It costs 0.1 XLM
+  A->>P: Can I pay this shop 0.1 XLM?
   Note over P: Checks your private rules
-  P-->>A: A proof, or "refused"
-  A->>W: Pay, with the proof
-  Note over W: Checks the proof, the mandate<br/>and what is already spent
-  W->>S: Money moves on the ledger
-  A->>S: Transaction and the payment's secret
-  Note over S: Checks the ledger and the secret
-  S-->>A: The data and a receipt
+  P-->>A: Yes. Here is the proof
+  A->>W: Pay the shop. Here is the proof
+  Note over W: Checks the proof
+  W->>S: 0.1 XLM
+  A->>S: I paid
+  Note over S: Checks the payment
+  S-->>A: Here is the data and a receipt
 ```
 
-An AI model can drive the agent. It only picks what to buy. It never sees a key, a proof or your rules, and nothing it says can raise a limit.
+Making a proof takes less than a second. The network fee for a payment is about 0.003 XLM. XLM is the coin of the Stellar network.
 
-### What is public and what is private
+### A real example
 
-| Anyone can see | Only you and your prover can see |
+This is our own demo on the test network. The rules were: two approved shops, up to 5 XLM for each payment, up to 12 XLM in total.
+
+| What was tried | What happened |
 | --- | --- |
-| Each payment: shop, amount and time | The list of approved shops |
-| The agent's address | The limit per payment |
-| The mandate's start, end and status | The total budget |
-| What the mandate has spent so far | What the task is |
+| The agent buys network data for 0.1 XLM | Paid |
+| The agent buys fee data for 0.2 XLM | Paid |
+| The agent asks for a report that costs 6 XLM | Refused. It is more than 5 XLM |
+| The agent asks to pay a shop that is not approved | Refused |
+| The agent asks for data from a website it does not know | Refused |
+| Someone else copies the first payment to get the same data | Refused by the shop |
 
-### What stops a bad payment
+No money moved for the refused ones.
 
-| What goes wrong | What happens |
+### What other people can see
+
+| Everyone can see | Only you can see |
 | --- | --- |
-| The agent or its AI model tries to spend too much | Your prover refuses. Without a proof, no payment can pass |
-| It picks a shop you did not approve | Your prover refuses |
-| A website the agent does not know asks for money | The agent stops before it asks for a proof |
-| Someone sends an old proof again | The contract rejects it. A proof fits one payment, under one mandate, in one wallet |
-| Someone copies a public transaction hash to get the data | The shop refuses. Only the payer knows the secret behind the payment |
-| The agent's key leaks | The key alone cannot pay. Each payment also needs a proof from your prover |
-| The network fee jumps | The agent stops above 1 XLM, or above the cap you set |
-| You want it to stop | Pause or revoke one mandate, pause the whole wallet, or withdraw the money |
-| You lose your owner key | A recovery address you set earlier can take over after a delay |
+| Each payment: the shop, the amount and the time | Which shops you approved |
+| The address of your agent | The most it can pay at one time |
+| When it can start and when it must stop | The most it can spend in total |
+| How much it has spent so far | What the job is |
 
-The threat model is in [Security design](docs/security.md). The test behind each rule is in [Testing](docs/testing.md).
+### What if something goes wrong?
 
-## Run it yourself
+| If this happens | This is what RUA does |
+| --- | --- |
+| The AI makes a mistake, or someone tricks it | The payment still has to fit your rules |
+| Someone steals the agent's key | The key alone cannot pay. Every payment also needs a proof from your prover |
+| Someone uses an old proof again | The contract refuses it. A proof works one time |
+| Someone copies a payment to get the data for free | The shop refuses. Only your agent has the secret of that payment |
+| You want to stop | You can pause one agent, pause all of them, or take your money out |
+| You lose your own key | A second address can take over after a waiting time, if you set one before |
 
-One script deploys your own wallet on testnet and runs the whole story: two payments that pass and four attempts that are refused. It costs nothing. Stellar's test faucet funds the accounts.
+## Who it is for
 
-### 1. Get the tools
+- **People who use AI agents.** Your agent can buy data, reports or online services while you do something else. It can never spend more than you allowed.
+- **Teams with many agents.** Give each agent its own shops, its own budget and its own end date. Stop one, and the others keep working.
+- **Businesses that keep their plans private.** You get strong limits without showing your budget or your list of approved shops.
+- **People who sell data or an online service.** You get paid before you send anything, and you know that the one who asks is the one who paid.
+- **Anyone who needs to check a payment.** Every payment has a receipt. You can compare it with the public record yourself, without an account.
 
-You need macOS or Linux. On Windows, use [WSL](https://learn.microsoft.com/windows/wsl/install).
+## How to use it
+
+Start with step 1. It needs no setup. Go further when you want your own wallet.
+
+### Step 1. Look at a live wallet
+
+You only need a web browser.
+
+1. Open the [live wallet](https://rua.abdulsobur.xyz/?wallet=CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS#/). You see the money in it, the open mandates and the last payments. A **mandate** is the permission you give to one agent.
+2. Click mandate 1. You see when it ends and how much the agent has spent. Next to the budget and the shops it says **Private**.
+3. Go back and press **Check receipt** next to a payment. The page compares that payment with the public record, line by line.
+
+| A mandate | A receipt |
+| --- | --- |
+| <img src="web/src/landing/img/mandate.jpg" alt="Mandate 1 in the dashboard: active, 0.6 XLM spent in 4 payments, and the agent's address."> | <img src="web/src/landing/img/receipt.jpg" alt="Receipt of a testnet payment: network, fee, transaction, ledger, mandate and the total spent so far."> |
+
+The servers of the test network keep payment details for about 7 days. If the list is empty, use the links in [Real payments you can check](#real-payments-you-can-check).
+
+### Step 2. Run your own wallet
+
+It is free, because the test network gives you test money. You need a Mac or a Linux computer. On Windows, use [WSL](https://learn.microsoft.com/windows/wsl/install).
+
+**First, get these tools:**
 
 | Tool | Version | How to get it |
 | --- | --- | --- |
-| Rust | 1.93 or later | [rustup.rs](https://rustup.rs), then `rustup target add wasm32v1-none` |
-| Node.js | 22.12 or later | [nodejs.org](https://nodejs.org) |
-| Stellar CLI | 30 or later | `brew install stellar-cli`, or the [install page](https://developers.stellar.org/docs/tools/cli/install-cli) |
-| C compiler | any | macOS: `xcode-select --install`. Ubuntu: `sudo apt install build-essential` |
-| curl and coreutils | any | Most Linux systems have both. macOS: `brew install coreutils` |
+| Rust | 1.93 or newer | [rustup.rs](https://rustup.rs), then run `rustup target add wasm32v1-none` |
+| Node.js | 22.12 or newer | [nodejs.org](https://nodejs.org) |
+| Stellar CLI | 30 or newer | `brew install stellar-cli`, or the [install page](https://developers.stellar.org/docs/tools/cli/install-cli) |
+| C compiler | any | Mac: `xcode-select --install`. Ubuntu: `sudo apt install build-essential` |
+| curl and coreutils | any | Most Linux computers have both. Mac: `brew install coreutils` |
 
-### 2. Start it
+**Then run this:**
 
 ```bash
 git clone https://github.com/tweetbysobur/RUA.git
@@ -125,25 +187,20 @@ cd RUA
 scripts/start.sh
 ```
 
-The script checks your tools first and says how to get anything that is missing. It stops if a setting points anywhere but testnet. The first run took under five minutes on a clean Linux machine, about half of it building. Later runs reuse your wallet and go straight to the demo.
+This does everything for you. It checks your tools, makes your own wallet on the test network, puts test money in it, and sends a demo agent to shop. You will see the agent pay two times and get refused when it breaks a rule. The first run took about 5 minutes on a clean Linux computer. After that it uses the same wallet again.
 
-This is what you see, shortened from a real run:
+You will see lines like these:
 
 ```text
 == buy live network snapshot from approved shop (0.1 XLM)
 agent: proof ready for payment #0 of mandate 1, sending pay() to the wallet contract
 agent: paid on chain, tx ab9b309ceebe...
 
-== someone copies that payment's tx hash from the ledger and tries to use it
-observer presented tx ab9b309ceebe...: merchant answered 402
-
 == try a 6 XLM report: above the mandate's private 5 XLM limit
 agent: the owner's policy refused this payment. No transaction sent.
 ```
 
-### 3. Open your dashboard
-
-The script ends by printing one command with your own values filled in. It looks like this:
+**Now open your dashboard.** At the end, the script prints one command for you. It looks like this:
 
 ```bash
 cd web && npm install && VITE_WALLET_ID=C... \
@@ -151,69 +208,75 @@ cd web && npm install && VITE_WALLET_ID=C... \
   VITE_TRUSTED_WALLET_WASM_HASHES=... npm run dev
 ```
 
-Copy it, run it from the top folder of the repo and open http://localhost:5173.
+Copy yours, run it from the RUA folder, and open http://localhost:5173. You see the same pages as in step 1, now with your own wallet.
 
-You see your wallet, its mandate and its payments, and you can check each receipt. To pause, withdraw or create mandates here, first [move ownership to your browser wallet](docs/operations.md#manage-it-from-the-dashboard).
+Do you want to pay with digital dollars? `scripts/start.sh --usdc` does the same with test USDC. [See all the options](docs/demo-runbook.md).
 
-### Options
+### Step 3. Take control
 
-| Command | What it does |
-| --- | --- |
-| `scripts/start.sh --ai` | An AI model gets a task and decides what to buy |
-| `scripts/start.sh --usdc` | The same demo in Circle's testnet USDC |
-| `scripts/start.sh --no-demo` | Starts your prover and two demo shops and keeps them running |
-| `scripts/start.sh --fresh` | Deploys a new wallet even if you have one |
+So far you can only look. The script made a first owner for you, called `rua-owner`. To use the buttons in the dashboard, make your browser wallet the owner. A browser wallet holds your key and signs for you.
 
-Ctrl+C stops only what that run started.
+1. Get a browser wallet for Stellar, for example [Freighter](https://www.freighter.app). Switch it to the test network. Then [get free test money](https://lab.stellar.org/account/fund) for your address.
+2. Tell your RUA wallet who the new owner is. After `--id`, put your wallet ID. It starts with C, and the script printed it. After `--new_owner`, put your own address. It starts with G.
 
-### Let an AI model do the shopping
+   ```bash
+   stellar contract invoke --id C... --source-account rua-owner \
+     --network testnet --send=yes -- propose_owner --new_owner G...
+   ```
+
+3. In your dashboard, press **Connect owner wallet** and choose your browser wallet. Then press **Accept ownership**.
+
+Now you can use everything:
+
+| What you want to do | Go to | Press |
+| --- | --- | --- |
+| Stop all payments now | Overview | **Pause all agent payments** |
+| Start them again | Overview | **Resume agent payments** |
+| Pause one agent's permission | Mandates, then the mandate | **Pause mandate** |
+| End one agent's permission for good | Mandates, then the mandate | **Revoke** |
+| Give an agent more or less time | Mandates, then the mandate | **Change end time** |
+| Change an agent's rules | Mandates, then the mandate | **Replace policy**. [How to write new rules](docs/your-own-agent.md#change-the-rules-later) |
+| Let a new agent pay | Mandates | **New mandate**. [How to write its rules](docs/your-own-agent.md#1-write-your-rules) |
+| Take your money out | Security | **Withdraw to my wallet** |
+| Prepare for a lost key | Security | **Set recovery** |
+| See where the money went | Spending | |
+| See warnings about strange payments | Alerts | |
+
+Each button first shows you what will happen. Then you press **Confirm in wallet**, and your browser wallet asks you to sign. Nothing changes before you sign.
+
+### Step 4. Let an AI model do the shopping
+
+You need an API key for an AI model. Any service that works like OpenAI chat and supports tool calls is fine.
+
+First make your settings file. Then open `agent/ai.env` and write your model's address, name and API key in it:
 
 ```bash
-cp agent/ai.env.example agent/ai.env   # then add your model's address, name and API key
+cp agent/ai.env.example agent/ai.env
+```
+
+Then start:
+
+```bash
 scripts/start.sh --ai
 ```
 
-The task needs three items and your rules cover two. The model asks for the third, is refused, and answers with what it could get. Any service with OpenAI-style chat completions and tool calls works.
+The AI gets a job that needs three things. Your rules allow two of them. It asks for the third, gets refused, and tells you what it could not get.
 
-To give it your own task, keep the services running with `scripts/start.sh --no-demo` and use a second terminal:
+To give it your own job, leave this running in one terminal. Ctrl+C stops it.
+
+```bash
+scripts/start.sh --no-demo
+```
+
+Then ask in a second terminal:
 
 ```bash
 cd agent && npm run ai -- "What is the latest testnet ledger number?"
 ```
 
-### Files it creates
+### Step 5. Use your own agent
 
-Git ignores every one of these, so they stay on your machine. Do not share them.
-
-| File | What is in it |
-| --- | --- |
-| `agent/.env` | The agent's testnet key and its token for your prover |
-| `agent/agent-policy.json` | The sites the agent will pay, their addresses and its own price ceilings |
-| `agent/ai.env` | Your model's API key, if you use one |
-| `agent/owner.env` | Settings for your prover, and your admin token |
-| `prover.json` and `mandates/` | Your private rules |
-| `deployments/testnet.local.json` | Your contract IDs. Public values only |
-| `.rua/` and `.run/` | Logs and records of the running services |
-
-The Stellar CLI keeps the account keys in its own folder, outside this repo. The names start with `rua-`.
-
-The files in [`keys/`](keys/README.md) are different. They are public parts of the proof system and hold no private key.
-
-### If something goes wrong
-
-| You see | Do this |
-| --- | --- |
-| `missing ...` or `... is too old` | Get the tool it names, then run the script again |
-| ``linker `cc` not found`` | Install a C compiler, from the table above |
-| `port 4021 is taken by something ...` | Stop the program on that port, or your other RUA run. RUA uses 4021, 4022 and 4030 |
-| `cannot reach RPC`, or an error from the test faucet | Wait a minute and run it again. It keeps the accounts it already made |
-| `the testnet exchange did not sell USDC` | Get some from the faucet it names, or run without `--usdc` |
-| `policy prover answered 423: locked` | Five refusals in an hour lock the agent out for an hour. Restart your prover to clear it |
-| `settings.dotenv_parent_resolution is not set` | A notice from the Stellar CLI. You can ignore it |
-
-## Use it with your own agent
-
-[Use RUA with your own agent](docs/your-own-agent.md) walks through it: write your rules, open a mandate, tell your prover, then pay from your code.
+This part is for developers. Your code asks for a page. RUA pays for it if your rules allow it.
 
 ```ts
 import { payAndFetch } from "./src/agent.js";
@@ -223,87 +286,100 @@ if (result.refused) console.log("Not paid:", result.refused);
 else console.log(result.status, result.body);
 ```
 
-Keep `scripts/start.sh --no-demo` running, save this in `agent/` and run it with `npx tsx`. The same page shows how a shop can accept RUA payments.
+Leave `scripts/start.sh --no-demo` running, save this file in the `agent/` folder and run it with `npx tsx`.
 
-## On testnet
+[Use RUA with your own agent](docs/your-own-agent.md) shows every step: write your own rules, give your agent its permission, and pay from your code. It also shows how a shop can take RUA payments.
 
-Every contract and transaction links to the public ledger, so you can check it yourself. The site opens this wallet, deployed on 24 December 2026. Mandate 1 runs until 22 February 2027.
+### If something does not work
 
-| What | On the ledger |
+| You see | Do this |
 | --- | --- |
-| Wallet | [`CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS`](https://stellar.expert/explorer/testnet/contract/CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS) |
-| Verifier | [`CCJW2HF23A6KYIJAGFIFYOY643POHHD4KFFNDTBOPSUWWWACVFEFQRXO`](https://stellar.expert/explorer/testnet/contract/CCJW2HF23A6KYIJAGFIFYOY643POHHD4KFFNDTBOPSUWWWACVFEFQRXO) |
-| Payment #0, 0.1 XLM | [`ab9b309c...3ee84c3b`](https://stellar.expert/explorer/testnet/tx/ab9b309ceebe514104e9fdb5110c88277465006bdabef94c50c04af83ee84c3b) |
-| Payment #1, 0.2 XLM | [`d2b6dce6...2c605810`](https://stellar.expert/explorer/testnet/tx/d2b6dce6cb50efb34accfcaa3b0d0f31522de745eb34c5b7525e60c72c605810) |
-| Payment #2, 0.1 XLM, chosen by an AI model | [`81d58827...d36f6c8b`](https://stellar.expert/explorer/testnet/tx/81d58827d36c36e0116be05c00b5780c6f88b972bedb086724b6cd08d36f6c8b) |
-| Payment #3, 0.2 XLM, chosen by an AI model | [`51564d5f...8a75bdd3`](https://stellar.expert/explorer/testnet/tx/51564d5f7127c1dd0b6beab803d76c74888d25726e56232326c2ab498a75bdd3) |
-| Owner pauses all payments | [`2bc4365d...ebc6e44a`](https://stellar.expert/explorer/testnet/tx/2bc4365dae334f59f5acdb8c8ce6540a7779250aee1556bd7774b0b7ebc6e44a) |
-| Owner resumes them | [`07252423...1d477691`](https://stellar.expert/explorer/testnet/tx/072524232d7f9cc6664e4afca05d5cc638d2db92f28f7a64e3d940e61d477691) |
-| Owner creates mandate 2 | [`c29459c7...5114ce86`](https://stellar.expert/explorer/testnet/tx/c29459c73d29728e4c51e0613ad61861e2430c42bba81739aad88d805114ce86) |
-| Owner revokes it | [`83b41e8d...b704a50c`](https://stellar.expert/explorer/testnet/tx/83b41e8d204ab7f2bdebb7ffaad7cba6c97497b7835c3006919fd2fcb704a50c) |
-| Owner withdraws 1 XLM | [`412b91d3...e7ab30eb`](https://stellar.expert/explorer/testnet/tx/412b91d3cfe4f49cc2a98f17610f24e04ca22c39b679c34a885d9735e7ab30eb) |
-| Wallet code, wasm hash | `0de35e2fac438cece7671bea4b45a3764a02a3c79b62529adc3bd7ee4ab2c1fb` |
-| Verifier code, wasm hash | `8ba5c89c9602f5aac8eeb1b247d68723cabd2c295ec9f24afab17766a8c20e5f` |
-| Mandate 1, commitment | `260efb63475f24f34f773e30e7f081d39968e266dd08360a4ef541612c6d52d6` |
+| `missing ...` or `... is too old` | Get the tool it names, then run the script again |
+| ``linker `cc` not found`` | Get a C compiler, from the table in step 2 |
+| `port 4021 is taken by something ...` | Close the program that uses this port, or your other RUA run. RUA uses 4021, 4022 and 4030 |
+| `cannot reach RPC`, or an error about test money | Wait a minute and run it again. It keeps what it already made |
+| `the testnet exchange did not sell USDC` | Get some from the page it names, or run it without `--usdc` |
+| `policy prover answered 423: locked` | The agent was refused five times in an hour, so it is locked out for an hour. To unlock it now, stop the script and start it again |
+| `settings.dotenv_parent_resolution is not set` | You can ignore this. It is a note from the Stellar CLI |
 
-- **The AI run.** A model (GLM-5.3) got a task and the shop's price list. It asked for the 6 XLM report first and the prover refused, because the private limit is 5 XLM. It then bought the two items it could, and its answer said what it could not get.
-- **The refusals.** The shop refused the copied hash of payment #0. The prover refused the 6 XLM item and a shop outside the mandate. The agent refused a site outside its own list. None of them sent a transaction.
-- **The owner's actions** went through the dashboard. A script with the owner's testnet key signed them in place of a browser wallet.
+Still stuck? [Ask us](#contact-the-team).
 
-<details>
-<summary><b>The same code in testnet USDC, 25 December 2026: 32 of 32 checks passed</b></summary>
+### Keep these files private
 
-The `testnet acceptance` workflow ran with its asset set to USDC, so the wallet held Circle's testnet USDC. It ran the demo and the whole mandate lifecycle.
+The script saves your keys and your rules in files on your computer. Git skips these files, so they do not go to GitHub. Do not share them. Here is [the full list](docs/demo-runbook.md#files-it-creates).
 
-| What | On the ledger |
+The [`keys/`](keys/README.md) folder in this repo is different. Its files are public on purpose, and there is no secret in them.
+
+## Words to know
+
+| Word | What it means |
 | --- | --- |
-| Wallet | [`CCKV5R2QQXFOAHKKBWZPYQK2PV3YTM2NV74CIQEYHF53ZLHGQVXGDGJP`](https://stellar.expert/explorer/testnet/contract/CCKV5R2QQXFOAHKKBWZPYQK2PV3YTM2NV74CIQEYHF53ZLHGQVXGDGJP) |
-| Asset contract | [`CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`](https://stellar.expert/explorer/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
-| Payment #0, 0.1 USDC | [`80c1310d...eb06c964`](https://stellar.expert/explorer/testnet/tx/80c1310d20c5e157f4bb4ceb20b810f10edbba3e48f051035b5e98e7eb06c964) |
-| Payment #1, 0.2 USDC | [`2f1c04d8...895bb1a4`](https://stellar.expert/explorer/testnet/tx/2f1c04d823f9e46926e71598ffcf882de19f8f6984a4798b9aa6db59895bb1a4) |
+| AI agent | A program that does a job for you by itself, with the help of an AI model |
+| Shop | Any website or service that sells to your agent. The dashboard says merchant |
+| Rules | Which shops your agent can pay, the most for each payment and the most in total. The dashboard says policy |
+| Mandate | The permission you give to one agent. It has your rules, a start and an end |
+| Prover | The small program on your computer that knows your rules and makes proofs |
+| Proof | A small piece of data that shows a payment fits your rules, without showing the rules. The full name is zero-knowledge proof |
+| Commitment | A code made from your rules. It is public, and nobody can turn it back into the rules |
+| Smart contract | A program on a blockchain. In RUA it holds the money |
+| Ledger | The public record of everything that happens on Stellar |
+| x402 | A standard that lets a website ask a program to pay |
+| XLM and USDC | XLM is the coin of the Stellar network. USDC is a digital dollar. On the test network they have no value |
+| Testnet | A copy of the Stellar network, made for testing |
 
-[Open this wallet in the dashboard](https://rua.abdulsobur.xyz/?wallet=CCKV5R2QQXFOAHKKBWZPYQK2PV3YTM2NV74CIQEYHF53ZLHGQVXGDGJP#/). Its keys were not kept, so it is a record to read and verify.
+## Real payments you can check
 
-</details>
+Everything here is on the public record of the test network. Each link opens on Stellar Expert, a public website that is not ours.
 
-<details>
-<summary><b>The full mandate lifecycle, 22 December 2026: 32 of 32 checks passed over 30 transactions</b></summary>
-
-The `testnet acceptance` workflow deployed the same contract code from commit 4858488 and used real transactions for every step.
-
-| What | On the ledger |
+| What happened | See it |
 | --- | --- |
-| Wallet | [`CBXABL5PVK6TZO7PLEVBRGQSUUAWFTOIGU2OCK35G2OBCAGRGDZCKGMW`](https://stellar.expert/explorer/testnet/contract/CBXABL5PVK6TZO7PLEVBRGQSUUAWFTOIGU2OCK35G2OBCAGRGDZCKGMW) |
-| Verifier | [`CBIRMCHGCHVZBZPMRYGU7XD6BON2UB7M2IAXRJDBYQXEUV5JQEAXAAKA`](https://stellar.expert/explorer/testnet/contract/CBIRMCHGCHVZBZPMRYGU7XD6BON2UB7M2IAXRJDBYQXEUV5JQEAXAAKA) |
-| Payment #0, 0.1 XLM | [`f9a8d3f2...ece47645`](https://stellar.expert/explorer/testnet/tx/f9a8d3f2d996e86cdf052ec36523e27de6d4defa6a9bde729663686cece47645) |
-| Payment #1, 0.2 XLM | [`f39e4fa0...db61a084`](https://stellar.expert/explorer/testnet/tx/f39e4fa0894a17f0a3ba86e77e99b735ace817c5c271efb6843da1a0db61a084) |
-| A mandate reaches its 0.3 XLM budget. The next payment cannot be proven | [`8be8618f...797841bb`](https://stellar.expert/explorer/testnet/tx/8be8618fa2ce9a720ad667f33fced3c3ab00a8f9a20ae104107da1f9797841bb) |
-| Owner pauses the wallet. Payments are refused until it resumes | [`45ff1bbe...c76acaca`](https://stellar.expert/explorer/testnet/tx/45ff1bbec64b770dee8c9081106ea39cfe3aecc7e970669d22e9998ec76acaca) |
-| Owner revokes a mandate. Payments under it are refused | [`6db4e1f5...537eadbc`](https://stellar.expert/explorer/testnet/tx/6db4e1f589c2167e405e017805342a7e3a655054bc33292b3267bf35537eadbc) |
-| Payment inside a 90 second window. Later ones are refused | [`e80f97c1...2ab917f6`](https://stellar.expert/explorer/testnet/tx/e80f97c1f312e9b7c2e79a3e624357d458a07bb493bfa483da9343f72ab917f6) |
-| Owner replaces the rules. Proofs under the old ones are rejected | [`3b400344...9938f0d7`](https://stellar.expert/explorer/testnet/tx/3b4003447a1d802bc773a91fa45f47ca37c3869de1acd15ee36e692c9938f0d7) |
-| Payment the shop serves only to its payer | [`3f2516d1...e17f3440`](https://stellar.expert/explorer/testnet/tx/3f2516d1d53daad43d0507a10fffe88e1670bb46c8533bee22a1a26be17f3440) |
-| Recovery finishes only after its 10 minute delay | [`9e4e39f9...de694fb8`](https://stellar.expert/explorer/testnet/tx/9e4e39f990abf2a075fb304ace5e04813d0c6b4b108d1504fb24ded1de694fb8) |
+| Our live wallet | [`CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS`](https://stellar.expert/explorer/testnet/contract/CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS) |
+| The contract that checks the proofs | [`CCJW2HF23A6KYIJAGFIFYOY643POHHD4KFFNDTBOPSUWWWACVFEFQRXO`](https://stellar.expert/explorer/testnet/contract/CCJW2HF23A6KYIJAGFIFYOY643POHHD4KFFNDTBOPSUWWWACVFEFQRXO) |
+| The agent pays 0.1 XLM | [`ab9b309c...3ee84c3b`](https://stellar.expert/explorer/testnet/tx/ab9b309ceebe514104e9fdb5110c88277465006bdabef94c50c04af83ee84c3b) |
+| The agent pays 0.2 XLM | [`d2b6dce6...2c605810`](https://stellar.expert/explorer/testnet/tx/d2b6dce6cb50efb34accfcaa3b0d0f31522de745eb34c5b7525e60c72c605810) |
+| An AI model chooses to buy, 0.1 XLM | [`81d58827...d36f6c8b`](https://stellar.expert/explorer/testnet/tx/81d58827d36c36e0116be05c00b5780c6f88b972bedb086724b6cd08d36f6c8b) |
+| An AI model chooses to buy, 0.2 XLM | [`51564d5f...8a75bdd3`](https://stellar.expert/explorer/testnet/tx/51564d5f7127c1dd0b6beab803d76c74888d25726e56232326c2ab498a75bdd3) |
+| The owner pauses all payments | [`2bc4365d...ebc6e44a`](https://stellar.expert/explorer/testnet/tx/2bc4365dae334f59f5acdb8c8ce6540a7779250aee1556bd7774b0b7ebc6e44a) |
+| The owner starts them again | [`07252423...1d477691`](https://stellar.expert/explorer/testnet/tx/072524232d7f9cc6664e4afca05d5cc638d2db92f28f7a64e3d940e61d477691) |
+| The owner opens a second mandate | [`c29459c7...5114ce86`](https://stellar.expert/explorer/testnet/tx/c29459c73d29728e4c51e0613ad61861e2430c42bba81739aad88d805114ce86) |
+| The owner ends that mandate | [`83b41e8d...b704a50c`](https://stellar.expert/explorer/testnet/tx/83b41e8d204ab7f2bdebb7ffaad7cba6c97497b7835c3006919fd2fcb704a50c) |
+| The owner takes out 1 XLM | [`412b91d3...e7ab30eb`](https://stellar.expert/explorer/testnet/tx/412b91d3cfe4f49cc2a98f17610f24e04ca22c39b679c34a885d9735e7ab30eb) |
 
-The keys of this wallet were not kept, so it is a record to read and verify.
+**What the AI did.** The AI model (GLM-5.3) got a job and a price list. First it asked for the 6 XLM report and got refused, because the private limit was 5 XLM. Then it bought the two things it could, and said what it could not get.
 
-</details>
+**More tests.** We ran the full list of checks two times on the test network, once with XLM and once with USDC. Both times, 32 of 32 checks passed. [See every step and every payment](docs/testing.md#on-testnet).
 
-## Inside the repo
+## Good to know
 
-| Path | What it is | Built with |
+- **Test money only.** Do not use RUA with real money.
+- **Payments are public.** Your rules are private, but anyone can see each payment and how much an agent has spent.
+- **An agent can guess.** It never sees your rules, but it can learn a little if it tries many payments. After a few refusals, your prover locks it out for a while.
+- **We made the proof keys ourselves.** The proof system needs a setup that is done one time. Both parts of it came from us. Before real money, other people must take part too. [More about the keys](keys/README.md).
+- **Keep the prover token safe.** The agent uses it to ask for proofs. A thief could ask too, but only for payments that fit your rules. Change it when you change the agent.
+- **Do not lose both keys.** If you lose your owner key and your recovery key, you cannot take the money out any more. Recovery helps when a key is lost. It does not help when the owner key is stolen.
+- **Two computers are safer than one.** In the demo, your prover and the agent run on the same computer. You can [run the agent on another machine](docs/your-own-agent.md#run-the-agent-on-another-machine).
+- **Shops must support RUA.** RUA uses x402 messages with its own payment type, `rua-zk`. A shop that does not know it cannot take the payment.
+- **A wallet needs a little care.** Stellar puts old data away when nobody pays to keep it. The script pays for 30 days. Before they end, run `scripts/extend-ttl.sh`. [More about upkeep](docs/operations.md#upkeep).
+- **The dashboard shows about 7 days.** Older payments stay on the public record.
+- **One mandate can have up to 8 shops.**
+
+## For developers
+
+The code is open, under the Apache License 2.0.
+
+| Folder | What is in it | Made with |
 | --- | --- | --- |
-| [`zk/`](zk) | The circuit that proves a payment fits the rules, and `zkpay`, the command line tool that writes rules and makes proofs | Rust, arkworks, Groth16 on BN254 |
-| [`contracts/`](contracts) | The wallet contract (mandates, payments, pause, withdraw, recovery) and the verifier that checks proofs | Rust, Soroban, Stellar's built-in BN254 functions |
-| [`agent/`](agent) | The agent that pays, the AI shopper, your prover, a demo shop that sells live testnet data, and receipts | TypeScript, Stellar SDK, x402 v2 messages |
-| [`web/`](web) | The website and the owner's dashboard | TypeScript, Vite, Stellar Wallets Kit |
-| [`keys/`](keys/README.md) | Public proving and verification keys. No private keys | |
-| [`scripts/`](scripts) | `start.sh` and the scripts it uses, and `extend-ttl.sh` to keep your contracts live | Bash |
-| [`docs/`](docs/README.md) | Architecture, protocol, circuit, security, testing and operations | |
+| [`zk/`](zk) | The proof system, and `zkpay`, the tool that writes rules and makes proofs | Rust, arkworks, Groth16 on BN254 |
+| [`contracts/`](contracts) | The wallet contract, and the contract that checks proofs | Rust, Soroban |
+| [`agent/`](agent) | The agent, the AI shopper, the prover, a demo shop and the receipts | TypeScript, Stellar SDK, x402 v2 messages |
+| [`web/`](web) | The website and the dashboard | TypeScript, Vite, Stellar Wallets Kit |
+| [`keys/`](keys/README.md) | The public keys of the proof system. No secrets | |
+| [`scripts/`](scripts) | `start.sh` and the scripts it uses | Bash |
+| [`docs/`](docs/README.md) | How each part works, in detail | |
 
-The circuit has 2,474 constraints. A proof takes about a third of a second, and a payment costs about 0.003 XLM in network fees.
+Good pages to read next: [how the parts fit together](docs/architecture.md), [how the proof works](docs/circuit.md), [how it stays safe](docs/security.md), and [why we made each choice](docs/decisions.md).
 
-## Tests
+Run all the tests:
 
 ```bash
 cargo test --release --locked --manifest-path zk/Cargo.toml
@@ -313,27 +389,20 @@ cargo test --release --locked --manifest-path contracts/Cargo.toml
 scripts/test-start.sh
 ```
 
-That is 121 tests: the circuit and its keys, the contracts with real proofs, the agent with its prover, shop and receipts, the dashboard's rules, and the start script. CI runs them on every push, with format and lint checks, builds, and a check of the public keys. [Testing](docs/testing.md) lists what each one shows.
+That is 121 tests. They also run on GitHub after every change. [What each test shows](docs/testing.md).
 
-## Limits
+Want to change something? Run the tests first, then open a pull request.
 
-- **Testnet only.** Do not use RUA with real money.
-- **The key setup was not independent.** Both contributions came from the builder, so these keys suit testnet only. [`keys/README.md`](keys/README.md) explains it.
-- **An agent can guess.** It never sees your rules, but it can learn something by trying many payments. Your prover locks it out after too many refusals. That slows guessing and does not end it.
-- **Spending is public.** Anyone can see each payment and how much a mandate has spent.
-- **The prover token is a key.** Whoever holds it can ask for proofs, though only for payments the mandate allows. Change it when you change the agent.
-- **One owner key.** Recovery covers a lost key and does not cover a stolen one. If the owner key and the recovery key are both lost, the funds are stuck.
-- **The demo runs on one machine.** The owner and the agent are separate programs with separate files. For real separation, run them on different machines.
-- **Shops need RUA's x402 scheme.** The messages follow x402 v2, but the scheme is `rua-zk`. A shop that takes only other schemes will not work.
-- **Contracts need upkeep.** Stellar archives contract data that nobody extends. `start.sh` pays for 30 days. After that, run `scripts/extend-ttl.sh`.
-- **History is short.** The dashboard reads the last 7 days or so of events, which is what public servers keep. Alerts inform you and never stop a payment.
-- **Sizes.** Up to 8 shops per mandate. Amounts up to 2^64 - 1 in the token's smallest unit.
+## Contact the team
 
-## Contributing
+Do you have a question, an idea or a problem? Write to us.
 
-Found a bug or have a question? Open an issue. Sending a change? Run the tests first.
+- **X:** [@tweetbysobur](https://x.com/tweetbysobur)
+- **Telegram:** [@tweetbysobur](https://t.me/tweetbysobur)
+- **Email:** [tweetbysobur@gmail.com](mailto:tweetbysobur@gmail.com)
+- **Found a bug?** [Open an issue on GitHub](https://github.com/tweetbysobur/RUA/issues)
 
-Never put a secret key, a token, an `.env` file or a policy file in an issue or a pull request.
+Never send anyone your secret key, your recovery words or your `.env` files. We will never ask for them.
 
 ## License
 

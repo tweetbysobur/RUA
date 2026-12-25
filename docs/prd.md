@@ -41,7 +41,7 @@ P0 is core, P1 supports it. Test IDs are listed in [testing.md](testing.md).
 | FR-14 | Dashboard: overview, agents, mandates, payments, receipts, spending, alerts, security | P0 | [Interface checks](testing.md#interface) |
 | FR-15 | Risk alerts from public events, plus owner-only prover alerts on localhost | P1 | Tests D-01 to D-04 |
 | FR-16 | scripts/start.sh runs the full testnet demo in one command and refuses non-testnet | P0 | Tests S-01 to S-05 |
-| FR-17 | README and docs state the limits, including who made the keys | P0 | [Limits](../README.md#limits) |
+| FR-17 | README and docs state the limits, including who made the keys | P0 | [Good to know](../README.md#good-to-know) |
 
 ## How well it must do it
 

@@ -49,7 +49,7 @@ Your prover answers yes or no, so an agent can learn from the answers. `prover.j
 - Before it proves, the prover checks that the policy file matches the commitment on chain. A mismatch is logged for you and not explained to the agent.
 - You see the reasons in the prover's log, in `.rua/prover-events.jsonl` (readable only by you) and in the dashboard's Alerts, behind your admin token. The prover answers only on 127.0.0.1.
 
-What remains: inside its refusal budget an agent can still learn a little each hour, for example whether one shop is approved. The [README](../README.md#limits) says so too.
+What remains: inside its refusal budget an agent can still learn a little each hour, for example whether one shop is approved. The [README](../README.md#good-to-know) says so too.
 
 ## A new owner, or a lost owner key
 

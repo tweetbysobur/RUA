@@ -127,6 +127,34 @@ It throws an error when something is broken, such as a prover that is not runnin
 
 To hand this to a language model, see [`agent/src/ai.ts`](../agent/src/ai.ts). The model gets two tools, one that reads the price list and one that buys an item. Everything else stays out of its reach.
 
+## Change the rules later
+
+You can give a mandate new rules at any time while it is open. Here you change mandate 2.
+
+1. Write the new rules to a new file, as in step 1. It prints the new commitment.
+
+   ```bash
+   zk/target/release/zkpay new-policy \
+     --merchant "$SHOP" \
+     --per-payment-limit 30000000 \
+     --budget 150000000 \
+     --task "research data" \
+     --out mandates/research-2.json
+   ```
+
+2. In `prover.json`, change the file of mandate 2 to `mandates/research-2.json`.
+3. Put the new commitment on chain. If your browser wallet is the owner, open the mandate in the dashboard, paste the commitment and press **Replace policy**. If `rua-owner` is still the owner, run this:
+
+   ```bash
+   stellar contract invoke --id "$WALLET" --source-account rua-owner \
+     --network testnet --send=yes -- replace_mandate_policy --id 2 \
+     --commitment "$(zk/target/release/zkpay commitment --policy mandates/research-2.json)"
+   ```
+
+4. Stop your prover and start it again.
+
+What the agent has spent so far still counts toward the new budget. Proofs made under the old rules stop working. If the new limit per payment is higher, raise `maxAmount` and `maxAmountPerRequest` in `agent/agent-policy.json` too.
+
 ## What your prover can answer
 
 | Answer | What it means | What to do |

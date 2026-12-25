@@ -1,6 +1,6 @@
 # One-command demo
 
-`scripts/start.sh` deploys your own wallet on Stellar testnet and runs the whole story against it. [Run it yourself](../README.md#run-it-yourself) in the main README covers the tools you need.
+`scripts/start.sh` deploys your own wallet on Stellar testnet and runs the whole story against it. [Run it yourself](../README.md#step-2-run-your-own-wallet) in the main README covers the tools you need.
 
 ```text
 scripts/start.sh [--fresh] [--ai] [--usdc] [--no-demo]
@@ -55,4 +55,18 @@ They count when the script deploys, so use them on the first run or with `--fres
 MANDATE_DAYS=30 scripts/start.sh --fresh
 ```
 
-Secrets go to files that git ignores and only you can read. [Files it creates](../README.md#files-it-creates) lists them.
+## Files it creates
+
+Git ignores every one of these, so they stay on your machine. Do not share them.
+
+| File | What is in it |
+| --- | --- |
+| `agent/.env` | The agent's testnet key and its token for your prover |
+| `agent/agent-policy.json` | The sites the agent will pay, their addresses and its own price ceilings |
+| `agent/ai.env` | Your model's API key, if you use one |
+| `agent/owner.env` | Settings for your prover, and your admin token |
+| `prover.json` and `mandates/` | Your private rules |
+| `deployments/testnet.local.json` | Your contract IDs. Public values only |
+| `.rua/` and `.run/` | Logs and records of the running services |
+
+Only you can read the ones that hold a secret. The Stellar CLI keeps the account keys in its own folder, outside this repo. Their names start with `rua-`.

@@ -43,4 +43,4 @@ This changes `vk.json`, so deploy again with `scripts/start.sh --fresh` afterwar
 
 ## Where the real secrets are
 
-They are never in this repo. [Files it creates](../README.md#files-it-creates) lists each one and where it stays on your machine.
+They are never in this repo. [Files it creates](../docs/demo-runbook.md#files-it-creates) lists each one and where it stays on your machine.
