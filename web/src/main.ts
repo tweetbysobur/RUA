@@ -12,6 +12,9 @@ import { isLanding } from "./app/logic";
 import { twice } from "./app/reach";
 import type { Gate } from "./landing/gate";
 
+/** Tells the script in index.html that this file arrived. Without it, the page says that it did not load. */
+document.documentElement.dataset.started = "";
+
 /** After this long, say the download is slow and offer a reload. */
 const SLOW_MS = 12_000;
 /** The gate waits this long for the wallet's figures, then opens without them. */
@@ -118,7 +121,6 @@ async function enter(ev: MouseEvent) {
 const moved = () => void (location.href !== address && show());
 
 $("landing").addEventListener("click", (ev) => void enter(ev));
-$("boot-reload").addEventListener("click", () => location.reload());
 window.addEventListener("hashchange", moved);
 // Going back over the gate also changes the wallet in the address, and a browser does not call that a hash change.
 window.addEventListener("popstate", moved);

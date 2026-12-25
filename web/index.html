@@ -15,17 +15,59 @@
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <title>RUA: agent payments inside private limits</title>
+    <style>
+      /* Enough to draw the message in #boot when the stylesheet is missing. The stylesheet comes after this and wins. */
+      [hidden] { display: none !important; }
+      body { margin: 0; font: 0.9375rem/1.5 system-ui, sans-serif; color: #16140f; background: #fbfaf7; }
+      .boot { display: grid; align-content: center; justify-items: center; gap: 16px; box-sizing: border-box; min-height: 100vh; padding: 32px 24px; text-align: center; }
+      .boot h1 { margin: 0; font-size: 1.5rem; line-height: 1.2; }
+      .boot p { margin: 8px 0 0; }
+      button { min-height: 40px; padding: 8px 16px; font: 600 0.9375rem/1.2 system-ui, sans-serif; color: #fff; background: #a06b00; border: 1px solid #a06b00; border-radius: 10px; cursor: pointer; }
+    </style>
+    <noscript>
+      <style>
+        #boot { display: grid !important; }
+        #boot-reload { display: none; }
+      </style>
+    </noscript>
   </head>
   <body>
     <div id="landing" hidden></div>
 
+    <!-- The words here are for a browser with JavaScript off. The scripts put in their own. -->
     <main id="boot" class="boot" hidden>
+      <svg width="48" height="48" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#b5841a" /><path d="M9.5 15.5v1.5a6.5 6.5 0 0 0 13 0v-1.5M8.5 9.5h15" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" /></svg>
       <div role="status">
-        <h1 id="boot-title"></h1>
-        <p id="boot-body"></p>
+        <h1 id="boot-title">RUA needs JavaScript</h1>
+        <p id="boot-body">Turn it on for this site, then reload the page.</p>
       </div>
       <button id="boot-reload" type="button">Reload</button>
     </main>
+    <script>
+      // Runs without any other file, so a visitor who cannot get the site's own script sees a message and not an empty page.
+      (function () {
+        var part = function (id) {
+          return document.getElementById(id);
+        };
+        var say = function (title, body) {
+          if (document.documentElement.hasAttribute("data-started")) return;
+          part("boot-title").textContent = title;
+          part("boot-body").textContent = body;
+          part("boot").hidden = false;
+        };
+        part("boot-reload").onclick = function () {
+          location.reload();
+        };
+        var slow = setTimeout(function () {
+          say("Still loading the page", "The connection is slow. You can wait or reload.");
+        }, 12000);
+        // By now main.ts has run, or it never will.
+        addEventListener("load", function () {
+          clearTimeout(slow);
+          say("The page did not load", "Check your connection, then reload. If that does not help, try another browser.");
+        });
+      })();
+    </script>
 
     <div id="app" class="app" hidden>
       <a class="skip" href="#main">Skip to content</a>

@@ -36,6 +36,8 @@ Hash routing and plain TypeScript, no framework. Agents, Spending and Security s
 | Loading | Row placeholders with a dash, no fake values |
 | Empty | One sentence on the next step, for example "No mandates yet. Create one with zkpay mandate new, then paste its commitment here." |
 | Error | Plain message with the failed step and a retry |
+| Site files blocked, missing or slow | "The page did not load" or "Still loading the page", with a Reload button. `web/index.html` draws it alone, so it needs no other file |
+| JavaScript off | "RUA needs JavaScript" and what to do |
 | Awaiting signature | "Confirm in your wallet" with the action named |
 | Submitted | "Sent, waiting for the ledger" with tx hash |
 | Confirmed | "Done" only after getTransaction is SUCCESS, then data reloads |

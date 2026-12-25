@@ -593,6 +593,57 @@ if (runs("failures")) {
   check((await place(outside)).gates === 1 && (await outside.locator("#boot-title").textContent()) === "The dashboard did not load", "dashboard download fails behind the gate: it opens on the message");
   await outside.context().close();
 
+  // The first files of the site, index-<hash>.js and index-<hash>.css, do not arrive. index.html has to cope alone.
+  const SCRIPT = /\/assets\/index-[^/]+\.js/;
+  const FIRST = /\/assets\/index-[^/]+\.(js|css)/;
+  const said = (page) => page.locator("#boot-title").textContent();
+
+  const fine = await newPage();
+  await fine.addInitScript(() => new MutationObserver((list) => list.forEach((m) => m.target.id === "boot" && !m.target.hidden && (window.__said = true))).observe(document, { subtree: true, attributeFilter: ["hidden"] }));
+  await fine.goto(url);
+  await fine.waitForSelector("#landing h1");
+  check(!(await fine.evaluate(() => window.__said)), "a normal visit never flashes the message");
+  await fine.context().close();
+
+  const blocked = await newPage(375, 812);
+  await blocked.context().route(SCRIPT, (r) => r.abort());
+  await blocked.goto(`${url}?wallet=${wallet}#/mandates/1`);
+  await blocked.waitForSelector("#boot-reload", { state: "visible" });
+  check((await said(blocked)) === "The page did not load", "main script blocked: the page says so");
+  await blocked.context().unroute(SCRIPT);
+  await blocked.locator("#boot-reload").click();
+  await blocked.waitForSelector("#wallet-line:not([hidden])", { timeout: 90_000 });
+  check(blocked.url().endsWith("#/mandates/1") && (await blocked.locator("#boot").isHidden()), "Reload opens the same screen once the script arrives");
+  await blocked.context().close();
+
+  const missing = await newPage(375, 812);
+  await missing.context().route(FIRST, (r) => r.fulfill({ status: 404 }));
+  await missing.goto(url);
+  await missing.waitForSelector("#boot-reload", { state: "visible" });
+  const look = await missing.locator("#boot-reload").evaluate((b) => [getComputedStyle(b).color, getComputedStyle(b).backgroundColor]);
+  check(look.join() === ["white", "gold-deep"].map((name) => `rgb(${rgb(hex[name]).join(", ")})`).join(), "script and styles missing: the message keeps its look", look.join(" on "));
+  await scan(missing, "message without script and styles");
+  await missing.context().close();
+
+  const late = await newPage(375, 812);
+  await late.clock.install();
+  let send;
+  const held = new Promise((r) => (send = r));
+  await late.context().route(SCRIPT, (r) => held.then(() => r.continue()));
+  await late.goto(url, { waitUntil: "commit" });
+  await late.waitForSelector("#boot-reload", { state: "attached" });
+  await late.clock.runFor(12_500);
+  check((await said(late)) === "Still loading the page" && (await late.locator("#boot-reload").isVisible()), "main script is slow: the page offers a reload");
+  send();
+  await late.waitForSelector("#landing h1");
+  check(await late.locator("#boot").isHidden(), "the slow script arrives: the page opens by itself");
+  await late.context().close();
+
+  const off = await newPage(375, 812, { javaScriptEnabled: false });
+  await off.goto(url);
+  check((await said(off)) === "RUA needs JavaScript" && (await off.locator("#boot-title").isVisible()) && (await off.locator("#boot-reload").isHidden()), "JavaScript off: the page says what it needs");
+  await off.context().close();
+
   // Testnet accepts the request and never answers. The clock is moved by hand.
   const hung = await newPage();
   await hung.clock.install();

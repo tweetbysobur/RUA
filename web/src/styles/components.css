@@ -464,15 +464,16 @@ ul.checks .badge {
   padding: var(--s6) var(--s5);
   text-align: center;
 }
-.boot h1,
 .boot p {
-  margin: 0;
+  margin-top: var(--s2);
 }
-/* Quick loads finish before the words show, so nothing flashes */
+/* Quick loads finish before the panel shows, so nothing flashes */
+.boot.quiet > * {
+  animation: boot-in 1ms 400ms both;
+}
 .boot.quiet h1 {
   font-size: var(--text-md);
   color: var(--text-muted);
-  animation: boot-in 1ms 400ms both;
 }
 @keyframes boot-in {
   from {
