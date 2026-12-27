@@ -1,22 +1,27 @@
 /** Dashboard shell: loading, routing, the sidebar and drawing screens. */
+import { StrKey } from "@stellar/stellar-sdk";
 import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
 import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils";
-import { Networks as KitNetworks } from "@creit.tech/stellar-wallets-kit/types";
-import { client, readMandates, scanEvents, tokenName } from "../chain";
-import { DEMO_WALLET } from "../config";
+import { Networks as KitNetworks, SwkAppLightTheme } from "@creit.tech/stellar-wallets-kit/types";
+import { PASSPHRASE, client, findSiteWallet, readMandates, scanEvents, tokenName } from "../chain";
 import { banner, failure } from "../ui/components";
 import { esc, isContractId, setAssetUnit, short, unitFor } from "../ui/format";
 import { hydrateIcons, icon } from "../ui/icons";
 import { mark } from "../ui/brand";
 import { closeReview, wire } from "./actions";
+import { siteWallet } from "./home";
 import { parseRoute, routeEntity } from "./logic";
 import { matchCut } from "./motion";
-import { readChain } from "./reach";
+import { readChain, within } from "./reach";
 import { receiptLoading, receiptResult } from "./receipt-view";
 import { resetWallet, state } from "./state";
 import * as views from "./views";
 
-StellarWalletsKit.init({ modules: defaultModules(), network: KitNetworks.TESTNET });
+StellarWalletsKit.init({
+  modules: defaultModules(),
+  network: KitNetworks.TESTNET,
+  theme: { ...SwkAppLightTheme, primary: "#a06b00", "border-radius": "10px", "font-family": '"Geist Variable", ui-sans-serif, system-ui, sans-serif' },
+});
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const STALE_MS = 5 * 60_000;
@@ -55,7 +60,8 @@ async function load(): Promise<void> {
     if (run !== loads) return;
     setAssetUnit(unitFor(token));
     Object.assign(state, { status, mandates, events, eventsError, loadedAt: Date.now() });
-    say("");
+    rememberHome();
+    say(state.otherNetwork ? OTHER_NETWORK : "", state.otherNetwork);
   } catch (err) {
     if (run !== loads) return;
     state.loadError = (err as Error).message;
@@ -63,6 +69,137 @@ async function load(): Promise<void> {
   }
   state.loading = false;
   render();
+}
+
+// ----- Signing in: the browser wallet is the account, and its address leads to its RUA wallet -----
+
+const OTHER_NETWORK = "Your browser wallet is not on Testnet. Switch its network to Testnet before you sign.";
+/** Where an account keeps a wallet that was not made on the site, in this browser. */
+const homeKey = (account: string) => `rua.wallet.${account}`;
+/** Set when the site was built for one wallet, as scripts/start.sh prints it. */
+const FIXED_WALLET = import.meta.env.VITE_WALLET_ID as string | undefined;
+let finds = 0;
+
+/** An owner comes back to the wallet they opened last. */
+function rememberHome() {
+  const { ownerAddress: account, status, walletId } = state;
+  if (!account || !status) return;
+  if (status.owner === account && walletId !== siteWallet(account)) localStorage.setItem(homeKey(account), walletId);
+  // The site wallet needs no note. A wallet that changed hands is no longer home.
+  else if (status.owner === account || localStorage.getItem(homeKey(account)) === walletId) localStorage.removeItem(homeKey(account));
+}
+
+/** Closes the open wallet, so the sign in screen shows. */
+function leaveWallet() {
+  loads++;
+  finds++;
+  state.loading = false;
+  state.finding = "";
+  closeReview();
+  resetWallet("");
+  say("");
+}
+
+function openWallet(id: string): Promise<void> {
+  leaveWallet();
+  resetWallet(id);
+  $<HTMLInputElement>("wallet-id").value = id;
+  nameWallet();
+  return load();
+}
+
+/** Finds the signed in account's own wallet and opens it, or offers to make one. */
+async function openHome(): Promise<void> {
+  const account = state.ownerAddress!;
+  const run = ++finds;
+  state.finding = "looking";
+  render();
+  try {
+    const known = localStorage.getItem(homeKey(account));
+    const id = known && isContractId(known) ? known : await readChain(() => findSiteWallet(account));
+    if (run !== finds) return;
+    if (id) return await openWallet(id);
+    state.finding = "none";
+    say(state.otherNetwork ? OTHER_NETWORK : "", state.otherNetwork);
+  } catch (err) {
+    if (run !== finds) return;
+    state.finding = "failed";
+    state.loadError = (err as Error).message;
+  }
+  render();
+}
+
+let signingIn = false;
+
+async function signIn(): Promise<void> {
+  if (signingIn) return;
+  signingIn = true;
+  closeDrawer(false);
+  closeReview();
+  say("");
+  try {
+    const { address } = await StellarWalletsKit.authModal();
+    state.ownerAddress = address;
+    state.otherNetwork = await onOtherNetwork();
+    walletButton();
+    const s = state.status;
+    const theirs = s && (address === s.owner || address === s.pending_owner);
+    if (state.walletId && (theirs || !s || FIXED_WALLET)) {
+      rememberHome();
+      render();
+      if (state.otherNetwork) say(OTHER_NETWORK, true);
+      else if (s && !theirs) say("This account is not the owner, so owner controls stay hidden.");
+    } else goHome();
+  } catch (err) {
+    const message = (err as Error).message ?? "";
+    say(/closed the modal/i.test(message) ? "No wallet was connected." : message || "No wallet was connected.", !/closed the modal/i.test(message));
+  } finally {
+    signingIn = false;
+  }
+}
+
+/** Only Varial says which network it is on without asking the person anything. */
+async function onOtherNetwork(): Promise<boolean> {
+  try {
+    if (StellarWalletsKit.selectedModule.productId !== "varial") return false;
+    const { networkPassphrase } = await within(StellarWalletsKit.getNetwork(), 3000, "slow");
+    return Boolean(networkPassphrase) && networkPassphrase !== PASSPHRASE;
+  } catch {
+    return false;
+  }
+}
+
+/** The dashboard's address without a wallet in it: the person's own wallet, or the sign in screen. */
+function goHome() {
+  // From the sign in screen the address stays, so going back does not return to it.
+  if (location.search) history.pushState({ i: ++position }, "", `${location.pathname}#/`);
+  else history.replaceState(history.state, "", `${location.pathname}#/`);
+  shown = location.hash;
+  const opening = followAddress();
+  if (!opening) render();
+  void (opening ?? Promise.resolve()).then(() => document.querySelector<HTMLElement>("#view h1")?.focus({ preventScroll: true }));
+}
+
+function signOut() {
+  void StellarWalletsKit.disconnect();
+  state.ownerAddress = null;
+  state.otherNetwork = false;
+  closeDrawer(false);
+  closeReview();
+  walletButton();
+  goHome();
+  say("You are signed out.");
+}
+
+/** The account from the last visit. The kit keeps its address and its wallet in this browser. */
+async function lastAccount(): Promise<string | null> {
+  try {
+    if (!StellarWalletsKit.selectedModule) return null;
+    const { address } = await StellarWalletsKit.getAddress();
+    return StrKey.isValidEd25519PublicKey(address) ? address : null;
+  } catch {
+    return null;
+  }
 }
 
 // ----- Drawing -----
@@ -79,9 +216,16 @@ function chrome() {
     if (here) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
+  // Without an open wallet only the sign in screen shows, and no part of the dashboard.
+  $("app").classList.toggle("signed-out", !walletId);
   $("wallet-line").hidden = !status;
-  if (status) $("lookup").hidden = !$("change").dataset.open;
-  else $("lookup").hidden = false;
+  // Someone reading a public wallet signs in to open others.
+  $("change").hidden = !state.ownerAddress;
+  if (status) $("lookup").hidden = !state.ownerAddress || !$("change").dataset.open;
+  else $("lookup").hidden = !walletId || !state.ownerAddress;
+  const own = $<HTMLAnchorElement>("my-wallet");
+  own.href = `${location.pathname}#/`;
+  own.hidden = !state.ownerAddress || !status || status.owner === state.ownerAddress || Boolean(FIXED_WALLET);
   $("wallet-shown").textContent = walletId;
   freshness();
 }
@@ -101,7 +245,8 @@ function freshness() {
 
 function screen(): string {
   const { page, arg } = parseRoute(location.hash);
-  if (!state.status) return views.pendingView(DEMO_WALLET);
+  if (!state.walletId) return views.gateView();
+  if (!state.status) return views.pendingView();
   if (page === "agents") return arg ? views.agentView(arg) : views.agentsView();
   if (page === "mandates") return arg === "new" ? views.newMandateView() : arg ? views.mandateView(Number(arg)) : views.mandatesView();
   if (page === "activity") return views.activityView();
@@ -136,7 +281,7 @@ function render() {
       },
     );
   } else view.innerHTML = screen();
-  wire({ say, render, load }, page, arg);
+  wire({ say, render, load, signIn, signOut, open: openWallet, find: openHome }, page, arg);
   document.getElementById("retry")?.addEventListener("click", () => void load());
   wireTabs();
 }
@@ -173,14 +318,19 @@ const scrolls = new Map<string, number>();
 let shown = "";
 let position = 0;
 
-/** The address names the wallet on screen. Opens another one if it changed, and fills it in if it is missing. */
+/** The address names the wallet on screen. Without one, it is the signed in account's own, or the sign in screen. */
 function followAddress(): Promise<void> | null {
-  const id = new URLSearchParams(location.search).get("wallet") ?? import.meta.env.VITE_WALLET_ID;
-  if (!id && state.walletId) nameWallet();
-  if (!id || id === state.walletId) return null;
-  $<HTMLInputElement>("wallet-id").value = id;
-  resetWallet(id);
-  return load();
+  const id = new URLSearchParams(location.search).get("wallet") ?? FIXED_WALLET;
+  if (id && id === state.walletId) return null;
+  leaveWallet();
+  if (id) {
+    $<HTMLInputElement>("wallet-id").value = id;
+    resetWallet(id);
+    return load();
+  }
+  if (state.ownerAddress) return openHome();
+  render();
+  return null;
 }
 const nameWallet = () => history.replaceState(history.state, "", `?wallet=${encodeURIComponent(state.walletId)}${location.hash}`);
 
@@ -233,9 +383,11 @@ function setCollapsed(on: boolean) {
 function walletButton() {
   const a = state.ownerAddress;
   const button = $("connect");
-  button.querySelector(".label")!.textContent = a ? short(a) : "Connect owner wallet";
+  button.querySelector(".label")!.textContent = a ? short(a) : "Sign in";
+  button.dataset.tip = a ? short(a) : "Sign in";
   button.classList.toggle("ghost", Boolean(a));
-  button.setAttribute("aria-label", a ? `Connected account ${a}. Change wallet` : "Connect owner wallet");
+  button.setAttribute("aria-label", a ? `Signed in as ${a}. Change account` : "Sign in");
+  $("leave").hidden = !a;
 }
 
 /** Settles once the first screen has its figures, or has said why not. */
@@ -269,10 +421,7 @@ export async function start(): Promise<void> {
     const id = $<HTMLInputElement>("wallet-id").value.trim();
     if (!isContractId(id)) return say("A wallet contract ID starts with C and has 56 characters.", true);
     delete $("change").dataset.open;
-    closeReview();
-    resetWallet(id);
-    nameWallet();
-    void load();
+    void openWallet(id);
   });
   $("change").addEventListener("click", () => {
     const open = !$("change").dataset.open;
@@ -286,19 +435,9 @@ export async function start(): Promise<void> {
   $("refresh").addEventListener("click", () => void load());
   setInterval(freshness, 30_000);
 
-  $("connect").addEventListener("click", async () => {
-    closeDrawer(false);
-    try {
-      const { address } = await StellarWalletsKit.authModal();
-      state.ownerAddress = address;
-      walletButton();
-      render();
-      const s = state.status;
-      if (s && address !== s.owner && address !== s.pending_owner) say("This account is not the owner, so owner controls stay hidden.");
-    } catch (err) {
-      say((err as Error).message || "No wallet was connected.", true);
-    }
-  });
+  $("connect").addEventListener("click", () => void signIn());
+  $("leave").addEventListener("click", signOut);
+  state.ownerAddress = await lastAccount();
   walletButton();
 
   shown = location.hash;

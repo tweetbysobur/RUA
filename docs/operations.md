@@ -57,7 +57,7 @@ stellar contract invoke --id C... --source-account rua-owner \
   --network testnet --send=yes -- propose_owner --new_owner G...
 ```
 
-Then open the dashboard, connect that account on testnet, check the contract ID and press **Accept ownership**. Nothing changes until you accept. After that, only the new owner can move ownership, and `rua-owner` can no longer create mandates or withdraw.
+Then open the dashboard, press **Sign in** with that account on testnet, check the contract ID and press **Accept ownership**. Nothing changes until you accept. After that, only the new owner can move ownership, and `rua-owner` can no longer create mandates or withdraw.
 
 ## Upkeep
 

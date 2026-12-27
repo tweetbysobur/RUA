@@ -127,6 +127,31 @@ It throws an error when something is broken, such as a prover that is not runnin
 
 To hand this to a language model, see [`agent/src/ai.ts`](../agent/src/ai.ts). The model gets two tools, one that reads the price list and one that buys an item. Everything else stays out of its reach.
 
+## Use the wallet you made on the website
+
+You signed in on the site and created a wallet there. This lets the demo agent on your computer pay from it. Run `scripts/start.sh` once before, so the tools, the agent and the demo shop are here.
+
+1. Write the rules, as in step 1 above, but with `--out mandates/website.json`. Copy the commitment it prints.
+2. Print your agent's address with `stellar keys address rua-agent`.
+3. On the site, open **New mandate**. Paste the address and the commitment, choose the start and the end, and sign. This is mandate 1 of that wallet.
+4. Change these lines. Your wallet ID starts with C, and the site shows it at the top.
+
+   | File | Line | New value |
+   | --- | --- | --- |
+   | `prover.json` | `"wallet"` | Your wallet ID |
+   | `prover.json` | `"mandates"`, number 1 | `mandates/website.json` |
+   | `agent/.env` | `WALLET_ID` | Your wallet ID |
+   | `agent/.env` | `RUA_MANDATE_ID` | `1` |
+   | `agent/.env` | `TRUSTED_VERIFIERS` | `CCJW2HF23A6KYIJAGFIFYOY643POHHD4KFFNDTBOPSUWWWACVFEFQRXO`, the verifier that wallets from the site use |
+
+5. Start the demo against it:
+
+   ```bash
+   scripts/demo.sh
+   ```
+
+The payments appear on the site under **Payments**. Use `scripts/demo.sh` from now on, not `scripts/start.sh`, which would deploy a new wallet and write these files again. With `DEMO_STEPS=0 scripts/demo.sh` the prover and the shop stay running for your own code.
+
 ## Change the rules later
 
 You can give a mandate new rules at any time while it is open. Here you change mandate 2.

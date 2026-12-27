@@ -2,11 +2,13 @@
  * Everything the dashboard reads from or sends to Stellar. Values on screen
  * come from here, from the owner's own local file, or from local settings.
  */
-import { Account, Contract, Networks, TransactionBuilder, contract, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Account, Asset, Contract, Networks, TransactionBuilder, contract, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
 import { toHex } from "@agent/constants";
 import type { PaidEvent, WalletEvent } from "./alerts";
+import { SALT, siteWallet } from "./app/home";
 import { eventWindows } from "./app/logic";
+import { DEMO_VERIFIER, DEMO_WALLET_WASM } from "./config";
 
 export const RPC_URL = import.meta.env.VITE_RPC_URL ?? "https://soroban-testnet.stellar.org";
 export const PASSPHRASE = Networks.TESTNET;
@@ -63,21 +65,61 @@ export interface WalletMethods {
 
 export type WalletClient = contract.Client & WalletMethods;
 
+const connection = { rpcUrl: RPC_URL, networkPassphrase: PASSPHRASE };
+/** Signs in the browser wallet of the connected account. */
+const signing = (signer: string) => ({
+  publicKey: signer,
+  signTransaction: async (txXdr: string) => {
+    const { signedTxXdr, signerAddress } = await StellarWalletsKit.signTransaction(txXdr, { networkPassphrase: PASSPHRASE, address: signer });
+    return { signedTxXdr, signerAddress };
+  },
+});
+
 export async function client(walletId: string, signer?: string): Promise<WalletClient> {
-  return (await contract.Client.from<WalletMethods>({
-    contractId: walletId,
-    rpcUrl: RPC_URL,
-    networkPassphrase: PASSPHRASE,
-    ...(signer
-      ? {
-          publicKey: signer,
-          signTransaction: async (txXdr: string) => {
-            const { signedTxXdr, signerAddress } = await StellarWalletsKit.signTransaction(txXdr, { networkPassphrase: PASSPHRASE, address: signer });
-            return { signedTxXdr, signerAddress };
-          },
-        }
-      : {}),
-  })) as WalletClient;
+  return (await contract.Client.from<WalletMethods>({ contractId: walletId, ...connection, ...(signer ? signing(signer) : {}) })) as WalletClient;
+}
+
+/** The wallet `account` made on the site, or null if it has none. */
+export async function findSiteWallet(account: string): Promise<string | null> {
+  const id = siteWallet(account);
+  const { entries } = await server.getLedgerEntries(new Contract(id).getFootprint());
+  return entries.length ? id : null;
+}
+
+/** A new account does not exist until it holds XLM. Friendbot gives it testnet XLM. */
+async function ensureAccount(account: string) {
+  try {
+    await server.getAccount(account);
+    return;
+  } catch (err) {
+    if (!/not found/i.test((err as Error).message)) throw err;
+  }
+  const res = await fetch(`https://friendbot.stellar.org/?addr=${encodeURIComponent(account)}`).catch(() => null);
+  if (!res?.ok) throw new Error("Friendbot, the testnet faucet, did not give this account test XLM. Try again in a minute.");
+}
+
+/** A new wallet owned by `owner`: the published wallet code and verifier, holding testnet XLM. */
+export async function createWallet(owner: string): Promise<contract.AssembledTransaction<unknown>> {
+  await ensureAccount(owner);
+  return contract.Client.deploy(
+    { owner, token: Asset.native().contractId(PASSPHRASE), verifier: DEMO_VERIFIER },
+    { ...connection, ...signing(owner), wasmHash: DEMO_WALLET_WASM, salt: SALT, simulate: true },
+  );
+}
+
+/** Moves the wallet's token from the connected account into the wallet. */
+export async function addMoney(token: string, from: string, walletId: string, amount: bigint): Promise<contract.AssembledTransaction<unknown>> {
+  const tx = await contract.AssembledTransaction.build<unknown>({
+    ...connection,
+    ...signing(from),
+    contractId: token,
+    method: "transfer",
+    args: [nativeToScVal(from, { type: "address" }), nativeToScVal(walletId, { type: "address" }), nativeToScVal(amount, { type: "i128" })],
+    parseResultXdr: () => null,
+    simulate: true,
+  });
+  if (tx.simulation && rpc.Api.isSimulationError(tx.simulation)) throw new Error("The transfer was refused. Check that your account holds that much.");
+  return tx;
 }
 
 /** What the wallet's token calls itself: "native" for XLM, "CODE:ISSUER" for an issued asset. */

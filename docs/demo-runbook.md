@@ -1,6 +1,6 @@
 # One-command demo
 
-`scripts/start.sh` deploys your own wallet on Stellar testnet and runs the whole story against it. [Run it yourself](../README.md#step-2-run-your-own-wallet) in the main README covers the tools you need.
+`scripts/start.sh` deploys your own wallet on Stellar testnet and runs the whole story against it. [Run it yourself](../README.md#step-3-run-an-agent-on-your-computer) in the main README covers the tools you need.
 
 ```text
 scripts/start.sh [--fresh] [--ai] [--usdc] [--no-demo]

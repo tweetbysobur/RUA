@@ -13,10 +13,10 @@ const listed = (value: string | undefined) => (value ?? "").split(",").filter(Bo
 const ownWasm = listed(import.meta.env.VITE_TRUSTED_WALLET_WASM_HASHES);
 const ownVerifiers = listed(import.meta.env.VITE_TRUSTED_VERIFIERS);
 
-/** The deployment's own list if it has one. Otherwise only the published testnet wallet can be compared. */
+/** The deployment's own list if it has one. Otherwise the published code, for the wallets that use its verifier. */
 function trusted() {
   if (ownWasm.length && ownVerifiers.length) return { wasm: ownWasm, verifiers: ownVerifiers };
-  return state.walletId === DEMO_WALLET ? { wasm: [DEMO_WALLET_WASM], verifiers: [DEMO_VERIFIER] } : null;
+  return state.walletId === DEMO_WALLET || state.status?.verifier === DEMO_VERIFIER ? { wasm: [DEMO_WALLET_WASM], verifiers: [DEMO_VERIFIER] } : null;
 }
 
 export interface ReceiptResult {

@@ -8,6 +8,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { Keypair } from "@stellar/stellar-sdk";
 import { chromium } from "playwright";
 
 const [url, wallet, only] = process.argv.slice(2);
@@ -100,6 +101,25 @@ async function newPage(width = 1280, height = 800, options = {}) {
   return page;
 }
 
+/** A wallet extension that shares this address and declines every signature. */
+const standIn = (page, account) =>
+  page.addInitScript((address) => {
+    window.freighter = true;
+    window.addEventListener("message", (e) => {
+      if (e.data?.source !== "FREIGHTER_EXTERNAL_MSG_REQUEST") return;
+      const networkDetails = { network: "TESTNET", networkPassphrase: "Test SDF Network ; September 2015" };
+      const reply = { source: "FREIGHTER_EXTERNAL_MSG_RESPONSE", messagedId: e.data.messageId, isConnected: true, isAllowed: true, publicKey: address, networkDetails };
+      if (e.data.type === "SUBMIT_TRANSACTION") reply.apiError = { code: -4, message: "User declined access" };
+      window.postMessage(reply, window.location.origin);
+    });
+  }, account);
+
+/** The kit lists Freighter under its current name, Varial. The sign in card also links to it. */
+async function connect(page, button) {
+  await page.locator(button).click();
+  await page.getByText("Varial", { exact: true }).and(page.locator(":not(a)")).last().click();
+}
+
 const go = async (page, hash) => {
   await page.goto(`${url}?wallet=${wallet}#/${hash}`);
   await page.waitForSelector("#wallet-line:not([hidden])", { timeout: 90_000 });
@@ -187,11 +207,16 @@ if (runs("pages")) {
   const page = await newPage(1280, 800, { reducedMotion: "reduce" });
   await go(page, "activity");
   const wrong = [];
-  for (const target of ['.sidebar nav a[href="#/agents"]', ".sidebar nav a.here", '[role="tab"][aria-selected="false"]', "button.ghost", ".sidebar button:not(.icon-btn)"]) {
+  for (const target of ['.sidebar nav a[href="#/agents"]', ".sidebar nav a.here", '[role="tab"][aria-selected="false"]', ".sidebar button:not(.icon-btn)"]) {
     await page.locator(`${target}:visible`).first().hover();
     await page.waitForTimeout(50);
     wrong.push(...(await wordsOnGold(page)));
   }
+  await go(page, "alerts");
+  await page.locator("button.ghost:visible").first().hover();
+  await page.waitForTimeout(50);
+  wrong.push(...(await wordsOnGold(page)));
+  await go(page, "activity");
   check(wrong.length === 0, "no black words on gold under the pointer", wrong.slice(0, 4).join(", "));
   await page.addStyleTag({ content: "th { color: #16140f !important }" });
   await page.waitForTimeout(50);
@@ -449,21 +474,11 @@ if (runs("owner")) {
   const page = await newPage(1280, 900, { reducedMotion: "reduce" });
   await go(page, "security");
   const owner = (await page.locator("#view dl.doc dd .mono").first().textContent()).trim();
-  await page.addInitScript((address) => {
-    window.freighter = true;
-    window.addEventListener("message", (e) => {
-      if (e.data?.source !== "FREIGHTER_EXTERNAL_MSG_REQUEST") return;
-      const reply = { source: "FREIGHTER_EXTERNAL_MSG_RESPONSE", messagedId: e.data.messageId, isConnected: true, isAllowed: true, publicKey: address, network: "TESTNET", networkPassphrase: "Test SDF Network ; September 2015" };
-      if (e.data.type === "SUBMIT_TRANSACTION") reply.apiError = { code: -4, message: "User declined access" };
-      window.postMessage(reply, window.location.origin);
-    });
-  }, owner);
+  await standIn(page, owner);
   await go(page, "");
   await page.reload();
   await page.waitForSelector("#wallet-line:not([hidden])", { timeout: 90_000 });
-  await page.locator("#connect").click();
-  // The kit lists the Freighter module under its current name, Varial.
-  await page.getByText("Varial", { exact: true }).click();
+  await connect(page, "#connect");
   await page.waitForSelector("#toggle-pause", { timeout: 30_000 });
   check(true, "connecting the owner account shows the owner controls");
 
@@ -539,15 +554,30 @@ if (runs("owner")) {
 // ----- Error and empty states -----
 
 if (runs("failures")) {
+  // An account nobody uses, so it has no wallet on testnet.
+  const nobody = Keypair.random().publicKey();
+  for (const width of [375, 1280]) {
+    const page = await newPage(width, 800, { reducedMotion: "reduce" });
+    await standIn(page, nobody);
+    await page.goto(`${url}#/`);
+    await page.waitForSelector("#sign-in");
+    check(!(await page.locator("#sidebar").isVisible()), `signed out: only the sign in card at ${width}`);
+    await scan(page, `sign in at ${width}`);
+    await connect(page, "#sign-in");
+    await page.waitForSelector("#create-wallet", { timeout: 60_000 });
+    await scan(page, `create a wallet at ${width}`);
+    await page.context().close();
+  }
   const page = await newPage();
+  await standIn(page, nobody);
   await page.goto(`${url}#/`);
-  await page.waitForSelector("#view .state");
-  check((await page.locator("#view").textContent()).includes("No wallet open"), "no wallet: says what to do next");
-  await page.fill("#wallet-id", "abc");
-  await page.locator("#lookup button").click();
+  await connect(page, "#sign-in");
+  await page.locator("#view summary").click();
+  await page.fill("#own-wallet-id", "abc");
+  await page.locator("#open-wallet button").click();
   check((await page.locator("#message").textContent()).includes("starts with C"), "a malformed wallet ID is explained");
-  await page.fill("#wallet-id", `C${"A".repeat(55)}`);
-  await page.locator("#lookup button").click();
+  await page.fill("#own-wallet-id", `C${"A".repeat(55)}`);
+  await page.locator("#open-wallet button").click();
   await page.waitForSelector("#view .state.error", { timeout: 60_000 });
   check((await page.locator("#retry").count()) === 1, "an unreadable wallet shows an error with a retry");
   await go(page, "");
@@ -588,7 +618,7 @@ if (runs("failures")) {
   await outside.goto(url);
   await outside.waitForSelector("#landing h1");
   await outside.context().route(CHUNK, (r) => r.abort());
-  await outside.locator(".hero-text .btn").click();
+  await outside.locator(".hero-text .btn.ghost").click();
   await outside.waitForSelector("#boot-reload", { state: "visible", timeout: 30_000 });
   await outside.waitForSelector(".gateway", { state: "detached" });
   check((await place(outside)).gates === 1 && (await outside.locator("#boot-title").textContent()) === "The dashboard did not load", "dashboard download fails behind the gate: it opens on the message");

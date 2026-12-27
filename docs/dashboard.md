@@ -2,7 +2,22 @@
 
 The dashboard shows a wallet, its mandates and its payments, checks receipts against the ledger and lets the owner act. It is plain TypeScript in [`web/`](../web), with no framework and no server. Your browser reads Stellar testnet itself.
 
-Anyone can open any RUA wallet and read it. Only the owner's browser wallet can change one. Colours, type and components are in the [brand guide](brand/README.md).
+## Sign in
+
+Your browser wallet is the account. There is no email, no password and no user database.
+
+| Who | What they see |
+| --- | --- |
+| Signed out | The sign in screen, at every address of the dashboard. A link that names a wallet, such as the public demo, opens it to read only |
+| Signed in, no RUA wallet yet | **Create my wallet**. It deploys the published wallet code with your account as owner. **I already have a RUA wallet** opens one by its contract ID |
+| Signed in, with a wallet | That wallet, on any device |
+
+- A wallet made here has an address that follows from your account, so the site can find it again without storing anything.
+- A wallet made with `scripts/start.sh` is remembered in your browser once you open it as its owner.
+- Connecting shares your address. It gives the site no power: every change needs your signature, and the contract checks it. What the site shows is public on the ledger.
+- Your browser keeps the address until you press **Sign out**.
+
+Only the owner's browser wallet can change a RUA wallet. Colours, type and components are in the [brand guide](brand/README.md).
 
 ## Run it
 
@@ -24,13 +39,13 @@ Then open http://localhost:5173.
 | `VITE_DEMO_WALLET_ID` | The wallet behind the landing page's links |
 | `DASHBOARD_ORIGIN` | A setting of your prover, in `agent/owner.env`. Set it if the dashboard does not run on `http://localhost:5173`, or Alerts cannot read your refusals |
 
-To act as the owner, first [move ownership to an account in your browser wallet](operations.md#manage-it-from-the-dashboard).
+A dashboard started this way always opens that wallet. To act as its owner, first [move ownership to an account in your browser wallet](operations.md#manage-it-from-the-dashboard).
 
 ## Screens
 
 | Address | Screen | What it shows | What the owner can do |
 | --- | --- | --- | --- |
-| `#/` | Overview | Balance, wallet state, open mandates, recent payments, anything that needs a look | Pause or resume all payments, accept ownership |
+| `#/` | Overview | Balance, wallet state, open mandates, recent payments, anything that needs a look. A new wallet shows its first steps | Pause or resume all payments, accept ownership, add money to a new wallet |
 | `#/agents` | Agents | Each agent address, what it spent, its active mandates | |
 | `#/agents/:address` | One agent | Its mandates and payments | |
 | `#/mandates` | Mandates | Each mandate with status, spent, payments, agent and end time | Open **New mandate** |
@@ -40,7 +55,7 @@ To act as the owner, first [move ownership to an account in your browser wallet]
 | `#/receipt/:tx` | Receipt | One payment checked against the ledger, line by line | Download the receipt |
 | `#/analytics` | Spending | Totals by merchant and by mandate | |
 | `#/alerts` | Alerts | Unusual activity, and refusals once you connect your prover | Change the thresholds |
-| `#/security` | Security | Owner, recovery address, verifier and asset contracts | Withdraw, propose an owner, set or cancel recovery |
+| `#/security` | Security | Owner, recovery address, verifier and asset contracts | Add money, withdraw, propose an owner, set or cancel recovery |
 
 Payments, spending and alerts cover the ledgers that public servers still keep, about 7 days. The screens say which ledgers those are.
 

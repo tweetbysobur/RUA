@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PaidEvent } from "../src/alerts.ts";
 import { agentsFrom, eventWindows, isLanding, mandateState, parseRoute, routeEntity, share, totalBy, windowPassed } from "../src/app/logic.ts";
+import { siteWallet } from "../src/app/home.ts";
 import { TESTNET_USDC, formatAmount, formatXlm, isContractId, parseAmount, setAssetUnit, unitFor } from "../src/ui/format.ts";
 import { scene } from "../src/ui/scene.ts";
 
@@ -81,4 +82,9 @@ test("a scene depends only on its seed and state", () => {
   assert.notEqual(draw("1bf0", "open"), draw("1bf1", "open"));
   assert.notEqual(draw("1bf0", "open"), draw("1bf0", "shut"));
   assert.doesNotMatch(draw("1bf0", "open"), /NaN|undefined|Infinity/);
+});
+
+test("an account always leads to the same site wallet, the one the network deploys", () => {
+  // Created on testnet by scripts/signin.mjs, 27 December 2026.
+  assert.equal(siteWallet("GCUWVA5ZMRBLIZIDZYE2I3RRGJWSSOK7IFMMT754YRH434HZDW6TNOR2"), "CC4VMENY4R4VMF2K2WYLI747TADQKP64NAW6SW7RAXGDSCC4CJR2C3FK");
 });

@@ -1,8 +1,9 @@
 /** Owner actions: review with the real fee, then the wallet prompt, then the ledger. */
 import { type contract, rpc } from "@stellar/stellar-sdk";
-import { type WalletClient, client, submit } from "../chain";
-import { esc, formatAmount, formatXlm, parseAmount, short, when } from "../ui/format";
+import { type WalletClient, addMoney, client, createWallet, submit } from "../chain";
+import { esc, formatAmount, formatXlm, isContractId, parseAmount, short, when } from "../ui/format";
 import { toast } from "../ui/toast";
+import { siteWallet } from "./home";
 import { state } from "./state";
 import { txLink } from "./views";
 
@@ -10,9 +11,16 @@ export interface Hooks {
   say(text: string, error?: boolean): void;
   render(): void;
   load(): Promise<void>;
+  signIn(): Promise<void>;
+  signOut(): void;
+  /** Opens a wallet by its contract ID. */
+  open(walletId: string): Promise<void>;
+  /** Looks again for the account's own wallet. */
+  find(): Promise<void>;
 }
 
-type Build = (c: WalletClient) => Promise<contract.AssembledTransaction<unknown>>;
+type Tx = contract.AssembledTransaction<unknown>;
+type Build = (c: WalletClient) => Promise<Tx>;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const value = (id: string) => $<HTMLInputElement>(id).value.trim();
@@ -30,10 +38,16 @@ export function closeReview() {
   $("review").hidden = true;
 }
 
+/** A call on the open wallet. */
 function act(hooks: Hooks, title: string, detail: string, build: Build) {
-  if (!state.ownerAddress) return hooks.say("Connect the owner wallet first.", true);
-  const run = ++sequence;
   const wallet = state.walletId;
+  review(hooks, title, detail, wallet, async (signer) => build(await client(wallet, signer)), hooks.load);
+}
+
+/** Shows a transaction and its fee, asks the browser wallet to sign it, and runs `after` once the ledger has it. */
+function review(hooks: Hooks, title: string, detail: string, wallet: string, build: (signer: string) => Promise<Tx>, after: () => Promise<void>) {
+  if (!state.ownerAddress) return hooks.say("Sign in first.", true);
+  const run = ++sequence;
   const signer = state.ownerAddress;
   const box = $("review");
   box.innerHTML = `<h2 tabindex="-1">${esc(title)}</h2><p>${esc(detail)}</p>
@@ -59,7 +73,7 @@ function act(hooks: Hooks, title: string, detail: string, build: Build) {
 
   // The transaction is built (simulated, read only) before the owner is asked to sign it.
   const prepared = (async () => {
-    const tx = await build(await client(wallet, signer));
+    const tx = await build(signer);
     if (tx.simulation && rpc.Api.isSimulationError(tx.simulation)) throw new Error(tx.simulation.error.split("\n")[0]!);
     return tx;
   })();
@@ -88,7 +102,7 @@ function act(hooks: Hooks, title: string, detail: string, build: Build) {
       });
       box.innerHTML = `<h2>${esc(title)}</h2><p role="status">Done, confirmed by the ledger. ${txLink(hash)}</p>`;
       toast(`${esc(title)}: confirmed. ${txLink(hash).replace(`>${hash}<`, `>${short(hash)}<`)}`);
-      await hooks.load();
+      await after();
     } catch (err) {
       fail((err as Error).message);
       if (sent) status.innerHTML += ` ${txLink(sent)}`;
@@ -111,7 +125,24 @@ function onSubmit(id: string, hooks: Hooks, fn: () => void | Promise<void>) {
 }
 const onClick = (id: string, fn: () => void) => document.getElementById(id)?.addEventListener("click", fn);
 
+/** The screens before a wallet is open: sign in, and make or open a wallet. */
+function wireGate(hooks: Hooks) {
+  onClick("sign-in", () => void hooks.signIn());
+  onClick("sign-out", hooks.signOut);
+  onClick("find-again", () => void hooks.find());
+  onClick("create-wallet", () => {
+    const id = siteWallet(state.ownerAddress!);
+    review(hooks, "Create your RUA wallet", "A new wallet contract on Stellar testnet. Your account is the owner, and nobody else can change it.", id, createWallet, () => hooks.open(id));
+  });
+  onSubmit("open-wallet", hooks, () => {
+    const id = value("own-wallet-id");
+    if (!isContractId(id)) throw new Error("A wallet contract ID starts with C and has 56 characters.");
+    void hooks.open(id);
+  });
+}
+
 export function wire(hooks: Hooks, page: string, arg?: string) {
+  wireGate(hooks);
   const s = state.status;
   if (!s) return;
   onClick("toggle-pause", () =>
@@ -121,6 +152,11 @@ export function wire(hooks: Hooks, page: string, arg?: string) {
   );
   onClick("cancel-recovery", () => act(hooks, "Cancel recovery", "Ownership stays with you. Payments stay paused until you resume them.", (c) => c.cancel_recovery()));
   onClick("accept-owner", () => act(hooks, "Accept ownership", `You become the owner of ${state.walletId}.`, (c) => c.accept_owner()));
+  onSubmit("add-money", hooks, () => {
+    const amount = parseAmount(value("add-amount"));
+    const wallet = state.walletId;
+    review(hooks, `Add ${formatAmount(amount)}`, "Moves from your account into this wallet. You can withdraw it again at any time.", wallet, (from) => addMoney(s.token, from, wallet, amount), hooks.load);
+  });
   onSubmit("withdraw", hooks, () => {
     const amount = parseAmount(value("withdraw-amount"));
     const to = state.ownerAddress!;

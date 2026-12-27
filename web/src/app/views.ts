@@ -3,7 +3,9 @@ import { toHex } from "@agent/constants";
 import type { Alert } from "../alerts";
 import { EXPLORER, type EventScan, type Mandate } from "../chain";
 import { badge, banner, empty, failure, skeleton } from "../ui/components";
-import { assetUnit, esc, formatAmount, formatUnits, when } from "../ui/format";
+import { DEMO_WALLET, REPOSITORY } from "../config";
+import { mark } from "../ui/brand";
+import { assetUnit, esc, formatAmount, formatUnits, short, when } from "../ui/format";
 import { coin, scene, traveller } from "../ui/scene";
 import { type AgentSummary, agentsFrom, mandateState, share, totalBy, windowPassed } from "./logic";
 import { alerts, isOwner, nowSec, state, thresholds } from "./state";
@@ -21,7 +23,7 @@ export const rangeNote = () => (state.events ? `Ledgers ${state.events.fromLedge
 /** Why the owner controls on a screen are missing. */
 function permission(): string {
   if (isOwner()) return "";
-  if (!state.ownerAddress) return `<p class="note">Connect the owner wallet to make changes.</p>`;
+  if (!state.ownerAddress) return `<p class="note">You are reading a public testnet wallet. Sign in to make changes or open your own.</p>`;
   if (state.status?.pending_owner === state.ownerAddress) return "";
   return banner("warn", "The connected account is not the owner. You can read this wallet but not change it.");
 }
@@ -73,7 +75,7 @@ export function paymentCard(tx: string, pay: Payment | undefined): string {
 export function paymentsTable(pays: Payment[], mandateColumn = true): string {
   if (state.eventsError) return failure("Payments could not be read", state.eventsError, "retry");
   if (!pays.length) {
-    return empty("No payments in the range RPC still keeps", "Run <code>scripts/start.sh</code> to have the agent buy from the demo merchant.");
+    return empty("No payments in the range RPC still keeps", "They appear here once an agent pays from this wallet.");
   }
   return `<div class="card table-card"><table class="payments ${mandateColumn ? "" : "one-mandate"}" role="table"><thead role="rowgroup"><tr role="row">
     <th role="columnheader">Amount</th><th role="columnheader">Time</th><th role="columnheader">Merchant</th>${mandateColumn ? `<th role="columnheader">Mandate</th>` : ""}<th role="columnheader">Status</th></tr></thead><tbody role="rowgroup">
@@ -101,6 +103,21 @@ export function alertList(list: Alert[]): string {
 
 // ----- Screens -----
 
+const addMoneyForm = (first: boolean) =>
+  `<form id="add-money" class="row"><label>Amount in ${assetUnit()}<input id="add-amount" inputmode="decimal" ${first ? `value="10"` : ""} required /></label><button type="submit" class="${first ? "" : "ghost"}">Add test money</button></form>`;
+
+/** For a new wallet: what is left before an agent can pay from it. */
+function firstSteps(funded: boolean): string {
+  return section(
+    "Three steps before your agent can pay",
+    `<ol class="first-steps card">
+    <li><h3>Add test money ${funded ? badge("ok", "Done") : ""}</h3>${funded ? "" : `<p class="note">It moves from your account into this wallet. Testnet money has no value.</p>${addMoneyForm(true)}`}</li>
+    <li><h3>Set up your agent</h3><p class="note">Your agent, your private rules and the program that checks them run on your computer. <a href="${REPOSITORY}/blob/main/docs/your-own-agent.md#use-the-wallet-you-made-on-the-website" target="_blank" rel="noreferrer">Follow the guide</a></p></li>
+    <li><h3>Give it a mandate</h3><p class="note">Name the agent, its rules and when they end. <a href="#/mandates/new">New mandate</a></p></li>
+  </ol>`,
+  );
+}
+
 export function overviewView(): string {
   const s = state.status!;
   const top = alerts().filter((a) => a.level === "action").slice(0, 3);
@@ -116,6 +133,7 @@ export function overviewView(): string {
     ${s.pending_owner && s.pending_owner === state.ownerAddress ? `<button id="accept-owner" type="button">Accept ownership</button>` : ""}
     ${permission()}
   </div>
+  ${isOwner() && !state.mandates.length ? firstSteps(s.balance > 0n) : ""}
   ${top.length ? section("Needs a look", `<div class="card risk">${alertList(top)}</div>`, `<a href="#/alerts">All alerts</a>`) : ""}
   ${section(
     "Open mandates",
@@ -189,7 +207,7 @@ export function mandateView(id: number): string {
 }
 
 export function newMandateView(): string {
-  if (!isOwner()) return `${title("New mandate")}${empty("Owner wallet needed", "Connect the owner wallet to create a mandate.")}`;
+  if (!isOwner()) return `${title("New mandate")}${empty("Only the owner can create a mandate", state.ownerAddress ? "The connected account does not own this wallet." : "Sign in with the account that owns this wallet.")}`;
   return `<a href="#/mandates">Mandates</a>${title("New mandate")}
   <div class="card"><p>First write the private policy on your machine. It prints the commitment to paste below.</p>
   <p><code>zkpay new-policy --merchant G... --per-payment-limit 50000000 --budget 200000000 --task "label" --out mandates/name.json</code></p>
@@ -302,7 +320,8 @@ export function securityView(): string {
   ${s.pending_owner && s.pending_owner === state.ownerAddress ? `<div class="card risk"><h2>You were proposed as owner</h2><button id="accept-owner" type="button">Accept ownership</button></div>` : ""}
   ${
     isOwner()
-      ? `<div class="card"><h2>Withdraw</h2><form id="withdraw" class="row"><label>Amount in ${assetUnit()}<input id="withdraw-amount" inputmode="decimal" required /></label><button type="submit">Withdraw to my wallet</button></form></div>
+      ? `<div class="card"><h2>Add money</h2>${addMoneyForm(false)}</div>
+  <div class="card"><h2>Withdraw</h2><form id="withdraw" class="row"><label>Amount in ${assetUnit()}<input id="withdraw-amount" inputmode="decimal" required /></label><button type="submit">Withdraw to my wallet</button></form></div>
   <div class="card risk"><h2>Ownership and recovery</h2>
     ${recovering ? `<button id="cancel-recovery" type="button">Cancel recovery</button>` : ""}
     <form id="propose" class="row"><label>New owner address<input id="propose-owner" placeholder="G..." required /></label><button type="submit" class="ghost">Propose new owner</button></form>
@@ -312,12 +331,44 @@ export function securityView(): string {
   }`;
 }
 
-/** What to show before there is data: no wallet, loading, or a failed read. */
-export function pendingView(demoWallet: string): string {
+/** Sign in, then find or make the account's own wallet. Shown whenever no wallet is open. */
+export function gateView(): string {
+  const account = state.ownerAddress;
+  const card = (open: boolean, heading: string, body: string) => `<div class="gate">
+    <a class="brand" href="#home">${mark()}RUA<span class="sr-only"> home</span></a>
+    <div class="card art head">
+      ${scene({ seed: "sign in", width: 640, height: 200, gate: open ? "open" : "shut" })}
+      <h1 tabindex="-1">${heading}</h1>
+      ${body}
+    </div>
+    <p class="note">${account ? `Signed in as <span class="mono" title="${esc(account)}">${esc(short(account))}</span>` : `Just looking? <a href="?wallet=${esc(DEMO_WALLET)}#/">Open the public demo wallet</a>`}</p>
+    ${account ? `<button id="sign-out" type="button" class="ghost">Sign out</button>` : ""}
+  </div>`;
+  if (!account) {
+    return card(
+      false,
+      "Sign in to RUA",
+      `<p>Connect your Stellar wallet. It is your account, so there is no email and no password.</p>
+      <button id="sign-in" type="button" class="full">Connect wallet</button>
+      <p class="note">No wallet yet? Get <a href="https://varialwallet.com" target="_blank" rel="noreferrer">Varial</a>, which used to be called Freighter, and switch it to Testnet. Connecting only shares your address. It cannot move money.</p>`,
+    );
+  }
+  if (state.finding === "none") {
+    return card(
+      true,
+      "Create your RUA wallet",
+      `<p>This account has no RUA wallet yet. Create one on Stellar testnet and you own it. Your agent pays from it, inside the rules you set.</p>
+      <button id="create-wallet" type="button" class="full">Create my wallet</button>
+      <p class="note">You sign once. The fee is paid in free test XLM, and a new account gets some first.</p>
+      <details><summary>I already have a RUA wallet</summary><form id="open-wallet" class="row"><label>Wallet contract ID<input id="own-wallet-id" placeholder="C..." spellcheck="false" autocomplete="off" required /></label><button type="submit" class="ghost">Open</button></form></details>`,
+    );
+  }
+  if (state.finding === "failed") return card(true, "Could not look for your wallet", failure("Could not reach Stellar testnet", state.loadError, "find-again"));
+  return card(true, "Finding your wallet", `<div aria-busy="true"><div class="skeleton big"></div></div>`);
+}
+
+/** What to show before there is data: loading, or a failed read. */
+export function pendingView(): string {
   if (state.loading) return `${title("Reading the wallet")}${skeleton("Reading the wallet from testnet")}`;
-  if (state.loadError) return `${title("Wallet not read")}${failure("Could not read this wallet", state.loadError, "retry")}`;
-  return `${title("Open a wallet")}${empty(
-    "No wallet open",
-    `Enter a RUA wallet contract ID above, or <a href="?wallet=${esc(demoWallet)}#/">read the testnet demo wallet</a>. Reading needs no account.`,
-  )}`;
+  return `${title("Wallet not read")}${failure("Could not read this wallet", state.loadError || "The wallet did not answer.", "retry")}`;
 }

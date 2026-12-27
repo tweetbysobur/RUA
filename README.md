@@ -149,7 +149,7 @@ No money moved for the refused ones.
 
 ## How to use it
 
-Start with step 1. It needs no setup. Go further when you want your own wallet.
+Steps 1 and 2 only need a web browser. Go further when you want an agent to pay.
 
 ### Step 1. Look at a live wallet
 
@@ -165,7 +165,20 @@ You only need a web browser.
 
 The servers of the test network keep payment details for about 7 days. If the list is empty, use the links in [Real payments you can check](#real-payments-you-can-check).
 
-### Step 2. Run your own wallet
+### Step 2. Sign in and make your own wallet
+
+There is no email and no password. Your browser wallet is your account.
+
+1. Get a browser wallet for Stellar, for example [Varial](https://varialwallet.com), which used to be called Freighter. Switch it to Testnet.
+2. Open [rua.abdulsobur.xyz](https://rua.abdulsobur.xyz) and press **Sign in**, then **Connect wallet**. Choose your browser wallet.
+3. Press **Create my wallet**, then **Confirm in wallet**, and sign. If your account is new, it gets free test money first.
+4. Press **Add test money** to put some in.
+
+You are the owner of this wallet, and only you can change it. When you sign in again, on any computer, it opens by itself.
+
+An agent cannot pay from it yet. The agent, your rules and the prover run on your own computer, so your rules never reach our website. That is step 3.
+
+### Step 3. Run an agent on your computer
 
 It is free, because the test network gives you test money. You need a Mac or a Linux computer. On Windows, use [WSL](https://learn.microsoft.com/windows/wsl/install).
 
@@ -187,7 +200,7 @@ cd RUA
 scripts/start.sh
 ```
 
-This does everything for you. It checks your tools, makes your own wallet on the test network, puts test money in it, and sends a demo agent to shop. You will see the agent pay two times and get refused when it breaks a rule. The first run took about 5 minutes on a clean Linux computer. After that it uses the same wallet again.
+This does everything for you. It checks your tools, makes a second wallet for the demo, puts test money in it, and sends a demo agent to shop. You will see the agent pay two times and get refused when it breaks a rule. The first run took about 5 minutes on a clean Linux computer. After that it uses the same wallet again.
 
 You will see lines like these:
 
@@ -208,25 +221,18 @@ cd web && npm install && VITE_WALLET_ID=C... \
   VITE_TRUSTED_WALLET_WASM_HASHES=... npm run dev
 ```
 
-Copy yours, run it from the RUA folder, and open http://localhost:5173. You see the same pages as in step 1, now with your own wallet.
+Copy yours, run it from the RUA folder, and open http://localhost:5173. You see the same pages as in step 1, now with the wallet of the demo.
+
+**Which wallet do you want to use?**
+
+- To let the agent pay from the wallet you made in step 2, follow [this short guide](docs/your-own-agent.md#use-the-wallet-you-made-on-the-website).
+- To control the demo wallet with the buttons, [make your browser wallet its owner](docs/operations.md#manage-it-from-the-dashboard).
 
 Do you want to pay with digital dollars? `scripts/start.sh --usdc` does the same with test USDC. [See all the options](docs/demo-runbook.md).
 
-### Step 3. Take control
+### Step 4. Stay in control
 
-So far you can only look. The script made a first owner for you, called `rua-owner`. To use the buttons in the dashboard, make your browser wallet the owner. A browser wallet holds your key and signs for you.
-
-1. Get a browser wallet for Stellar, for example [Freighter](https://www.freighter.app). Switch it to the test network. Then [get free test money](https://lab.stellar.org/account/fund) for your address.
-2. Tell your RUA wallet who the new owner is. After `--id`, put your wallet ID. It starts with C, and the script printed it. After `--new_owner`, put your own address. It starts with G.
-
-   ```bash
-   stellar contract invoke --id C... --source-account rua-owner \
-     --network testnet --send=yes -- propose_owner --new_owner G...
-   ```
-
-3. In your dashboard, press **Connect owner wallet** and choose your browser wallet. Then press **Accept ownership**.
-
-Now you can use everything:
+Open your wallet in the dashboard and sign in. As the owner you can do all of this:
 
 | What you want to do | Go to | Press |
 | --- | --- | --- |
@@ -237,6 +243,7 @@ Now you can use everything:
 | Give an agent more or less time | Mandates, then the mandate | **Change end time** |
 | Change an agent's rules | Mandates, then the mandate | **Replace policy**. [How to write new rules](docs/your-own-agent.md#change-the-rules-later) |
 | Let a new agent pay | Mandates | **New mandate**. [How to write its rules](docs/your-own-agent.md#1-write-your-rules) |
+| Put money in | Security | **Add test money** |
 | Take your money out | Security | **Withdraw to my wallet** |
 | Prepare for a lost key | Security | **Set recovery** |
 | See where the money went | Spending | |
@@ -244,7 +251,7 @@ Now you can use everything:
 
 Each button first shows you what will happen. Then you press **Confirm in wallet**, and your browser wallet asks you to sign. Nothing changes before you sign.
 
-### Step 4. Let an AI model do the shopping
+### Step 5. Let an AI model do the shopping
 
 You need an API key for an AI model. Any service that works like OpenAI chat and supports tool calls is fine.
 
@@ -274,7 +281,7 @@ Then ask in a second terminal:
 cd agent && npm run ai -- "What is the latest testnet ledger number?"
 ```
 
-### Step 5. Use your own agent
+### Step 6. Use your own agent
 
 This part is for developers. Your code asks for a page. RUA pays for it if your rules allow it.
 
@@ -295,7 +302,7 @@ Leave `scripts/start.sh --no-demo` running, save this file in the `agent/` folde
 | You see | Do this |
 | --- | --- |
 | `missing ...` or `... is too old` | Get the tool it names, then run the script again |
-| ``linker `cc` not found`` | Get a C compiler, from the table in step 2 |
+| ``linker `cc` not found`` | Get a C compiler, from the table in step 3 |
 | `port 4021 is taken by something ...` | Close the program that uses this port, or your other RUA run. RUA uses 4021, 4022 and 4030 |
 | `cannot reach RPC`, or an error about test money | Wait a minute and run it again. It keeps what it already made |
 | `the testnet exchange did not sell USDC` | Get some from the page it names, or run it without `--usdc` |
@@ -389,7 +396,7 @@ cargo test --release --locked --manifest-path contracts/Cargo.toml
 scripts/test-start.sh
 ```
 
-That is 121 tests. They also run on GitHub after every change. [What each test shows](docs/testing.md).
+That is 122 tests. They also run on GitHub after every change. [What each test shows](docs/testing.md).
 
 Want to change something? Run the tests first, then open a pull request.
 

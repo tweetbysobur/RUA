@@ -28,7 +28,7 @@ await page.addInitScript((address) => {
   window.freighter = true;
   window.addEventListener("message", async (e) => {
     if (e.data?.source !== "FREIGHTER_EXTERNAL_MSG_REQUEST") return;
-    const reply = { source: "FREIGHTER_EXTERNAL_MSG_RESPONSE", messagedId: e.data.messageId, isConnected: true, isAllowed: true, publicKey: address, network: "TESTNET", networkPassphrase: "Test SDF Network ; September 2015" };
+    const reply = { source: "FREIGHTER_EXTERNAL_MSG_RESPONSE", messagedId: e.data.messageId, isConnected: true, isAllowed: true, publicKey: address, network: "TESTNET", networkPassphrase: "Test SDF Network ; September 2015", networkDetails: { network: "TESTNET", networkPassphrase: "Test SDF Network ; September 2015" } };
     if (e.data.type === "SUBMIT_TRANSACTION") Object.assign(reply, { signedTransaction: await window.__sign(e.data.transactionXdr), signerAddress: address });
     window.postMessage(reply, window.location.origin);
   });

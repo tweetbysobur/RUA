@@ -100,6 +100,12 @@
   text-align: center;
   max-width: 1040px;
 }
+.ways-in {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s3);
+}
 .hero-text p {
   font-size: var(--text-lg);
   max-width: 34em;
@@ -964,10 +970,10 @@
     animation: wall-top 260ms steps(12, end) 480ms backwards;
   }
   .opening .hero-text > p,
-  .opening .hero-text > .btn {
+  .opening .hero-text > .ways-in {
     animation: fade-up 320ms var(--ease) 480ms backwards;
   }
-  .opening .hero-text > .btn {
+  .opening .hero-text > .ways-in {
     animation-delay: 540ms;
   }
   .opening .pay .tabset {

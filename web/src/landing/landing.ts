@@ -18,6 +18,8 @@ import receiptShot from "./img/receipt.jpg";
 import { pan, stage } from "./motion";
 
 const demo = `?wallet=${DEMO_WALLET}#/`;
+/** The dashboard without a wallet in the address: sign in, or the signed in person's own wallet. */
+const signIn = `${location.pathname}#/`;
 const explorer = "https://stellar.expert/explorer/testnet";
 const contract = (id: string) => `<a class="mono" href="${explorer}/contract/${id}" rel="noreferrer">${id}</a>`;
 const tx = (hash: string) => `<a class="mono" href="${explorer}/tx/${hash}" rel="noreferrer">${hash.slice(0, 8)}...${hash.slice(-8)}</a>`;
@@ -120,14 +122,14 @@ const page = `
 <header class="nav">
   <a class="brand" href="#home">${mark()}RUA</a>
   <nav aria-label="Page"><a href="#how">How it works</a><a href="#try">Try it</a><a href="#proof">On chain</a><a href="#faq">FAQ</a></nav>
-  <a class="btn" href="#/">Open dashboard</a>
+  <a class="btn" href="${signIn}">Sign in</a>
 </header>
 <main id="content" tabindex="-1">
   <section class="hero">
     <div class="hero-text">
       <h1>${headline}</h1>
       <p>Choose who it may pay, how much and until when. On Stellar testnet, the contract checks a zero-knowledge proof before money moves.</p>
-      <a class="btn" href="${demo}">See a live testnet wallet</a>
+      <div class="ways-in"><a class="btn" href="${signIn}">Create your wallet</a><a class="btn ghost" href="${demo}">See a live testnet wallet</a></div>
     </div>
     <picture>
       <source media="(max-width: 640px)" type="image/avif" srcset="${phoneAvif}" width="780" height="1456" />

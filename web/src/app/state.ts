@@ -13,7 +13,12 @@ export interface LocalPolicy {
 
 export const state = {
   walletId: "",
+  /** The connected account, or null when signed out. It may own the open wallet or not. */
   ownerAddress: null as string | null,
+  /** The search for the connected account's own wallet, while none is open. */
+  finding: "" as "" | "looking" | "none" | "failed",
+  /** Set when the browser wallet is on another network than testnet. */
+  otherNetwork: false,
   status: null as Status | null,
   mandates: [] as Mandate[],
   events: null as EventScan | null,

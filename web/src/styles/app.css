@@ -71,6 +71,11 @@
   font-weight: 600;
   color: var(--link);
 }
+.account {
+  display: grid;
+  gap: var(--s2);
+}
+.account .btn,
 .account button {
   width: 100%;
 }
@@ -99,6 +104,7 @@
     color: transparent;
     background: var(--line);
   }
+  .collapsed .account .btn,
   .collapsed .account button {
     padding-inline: 0;
   }
@@ -226,6 +232,93 @@ h2.address {
   height: 100%;
   margin: 0;
   border-left: 1px solid var(--accent);
+}
+
+/* Before a wallet is open there is nothing to navigate: only the sign in card. */
+.app.signed-out {
+  display: block;
+}
+.signed-out > .topbar,
+.signed-out > .sidebar,
+.signed-out > .scrim {
+  display: none;
+}
+.signed-out .main-col {
+  min-height: 100dvh;
+}
+.signed-out main {
+  max-width: calc(560px + 2 * var(--gutter));
+}
+.signed-out .message {
+  text-align: center;
+}
+.gate {
+  display: grid;
+  justify-items: center;
+  gap: var(--s4);
+  text-align: center;
+}
+.gate > .card {
+  width: 100%;
+  text-align: left;
+}
+.gate .full {
+  width: 100%;
+  min-height: 48px;
+}
+.gate summary {
+  cursor: pointer;
+  font-size: var(--text-sm);
+  color: var(--link);
+}
+.gate details form {
+  margin-top: var(--s3);
+}
+
+/* The review step takes the card's place until it is confirmed or cancelled */
+.signed-out #review:not([hidden]) ~ #view {
+  display: none;
+}
+
+/* First steps of a new wallet */
+.first-steps {
+  margin: var(--s3) 0 0;
+  list-style: none;
+  counter-reset: step;
+}
+.first-steps li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 44px;
+}
+.first-steps > li + li {
+  margin-top: var(--s5);
+}
+.first-steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -4px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--action);
+  color: var(--on-action);
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+.first-steps h3 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+}
+.first-steps li > * + * {
+  margin-top: var(--s2);
+}
+.first-steps form {
+  max-width: 420px;
 }
 
 /* Match cut: only the entity moves. The rest of the screen switches at once. */
