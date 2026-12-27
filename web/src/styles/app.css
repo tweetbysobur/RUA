@@ -234,50 +234,594 @@ h2.address {
   border-left: 1px solid var(--accent);
 }
 
-/* Before a wallet is open there is nothing to navigate: only the sign in card. */
+/* Before a wallet is open there is nothing to navigate: one frame, the form on the left and the story on the right. */
 .app.signed-out {
   display: block;
 }
 .signed-out > .topbar,
 .signed-out > .sidebar,
-.signed-out > .scrim {
+.signed-out > .scrim,
+.signed-out footer {
   display: none;
 }
 .signed-out .main-col {
   min-height: 100dvh;
+  padding: var(--s5);
+  justify-content: center;
 }
 .signed-out main {
-  max-width: calc(560px + 2 * var(--gutter));
+  flex: 0 1 auto;
+  display: grid;
+  grid-template: "brand art" auto "message art" auto "form art" 1fr "foot art" auto / minmax(0, 1fr) minmax(0, 1fr);
+  max-width: 1232px;
+  min-height: min(740px, 100dvh - 2 * var(--s5));
+  padding: var(--s4);
+  background: var(--surface);
+  border: var(--border);
+  border-radius: 28px;
+  box-shadow: var(--shadow-2);
+}
+.signed-out :is(#wallet-view, #view, .gate) {
+  display: contents;
+}
+.gate .brand {
+  grid-area: brand;
+  justify-self: start;
+  margin: var(--s5) var(--s7) 0;
 }
 .signed-out .message {
+  grid-area: message;
+  margin-inline: var(--s7);
   text-align: center;
 }
-.gate {
+.gate-form,
+.signed-out #review {
+  grid-area: form;
+  align-self: center;
+  justify-self: center;
+  width: calc(100% - 2 * var(--s7));
+  max-width: 400px;
+  margin-block: var(--s4);
+}
+.signed-out #review {
+  max-width: 480px;
+}
+.gate-form {
   display: grid;
-  justify-items: center;
   gap: var(--s4);
-  text-align: center;
 }
-.gate > .card {
-  width: 100%;
-  text-align: left;
+.gate-form h1 {
+  font-size: var(--text-2xl);
 }
-.gate .full {
+.gate-form > * {
+  margin: 0;
+}
+.gate-form .full {
   width: 100%;
   min-height: 48px;
 }
-.gate summary {
+.gate-form summary {
   cursor: pointer;
   font-size: var(--text-sm);
   color: var(--link);
 }
-.gate details form {
+.gate-form details form {
   margin-top: var(--s3);
 }
+.gate-form .or {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.or::before,
+.or::after {
+  content: "";
+  flex: 1;
+  border-top: var(--border);
+}
+.gate-foot {
+  grid-area: foot;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s4);
+  margin: 0 var(--s7) var(--s4);
+}
 
-/* The review step takes the card's place until it is confirmed or cancelled */
-.signed-out #review:not([hidden]) ~ #view {
+/* The review step takes the form's place until it is confirmed or cancelled */
+.signed-out #review:not([hidden]) ~ #view .gate-form {
   display: none;
+}
+
+/* The gold half. Behind the words only darker gold: a sun and two dunes. */
+.gate-art {
+  grid-area: art;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s7) var(--s5) var(--s6);
+  text-align: center;
+  color: var(--on-action);
+  background: var(--action);
+  border-radius: 18px;
+}
+.gate-art::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -70px;
+  right: -90px;
+  width: 460px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--action-hover) 2.4px, transparent 2.9px) 0 0 / 9px 9px;
+}
+.sands {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  width: 100%;
+  height: 48%;
+  fill: var(--action-hover);
+}
+.gate-art h2 {
+  margin: 0 0 var(--s3);
+  font-size: var(--text-2xl);
+  color: inherit;
+  text-wrap: balance;
+}
+.gate-art > p {
+  max-width: 44ch;
+  margin: 0;
+}
+.gate-stage {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  margin-bottom: 56px;
+}
+.gate-window {
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+}
+.gate-window dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  padding: var(--s4) 0 38px;
+  text-align: left;
+}
+.gate-window dl > div {
+  padding-inline: var(--s4);
+}
+.gate-window dl > div + div {
+  border-left: var(--border);
+}
+.gate-window dt {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.gate-window dd {
+  margin: 0;
+  font-weight: 600;
+}
+.gate-chip {
+  position: absolute;
+  display: grid;
+  justify-items: start;
+  margin: 0;
+  padding: var(--s3) var(--s4);
+  font-size: var(--text-xs);
+  text-align: left;
+  color: var(--text-muted);
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2);
+}
+.gate-chip.paid {
+  top: calc(-1 * var(--s5));
+  right: calc(-1 * var(--s4));
+}
+.gate-chip.refused {
+  bottom: calc(-1 * var(--s6));
+  left: calc(-1 * var(--s4));
+}
+.gate-art .icon-btn {
+  position: absolute;
+  right: var(--s3);
+  bottom: var(--s3);
+  color: var(--on-action);
+}
+.gate-art .icon-btn:hover {
+  color: var(--on-action);
+  background: var(--action);
+}
+
+@media (max-width: 960px) {
+  .signed-out .main-col {
+    padding: var(--s3);
+    justify-content: start;
+  }
+  .signed-out main {
+    grid-template: "brand" auto "art" auto "message" auto "form" auto "foot" auto / minmax(0, 1fr);
+    gap: var(--s3);
+    min-height: 0;
+    padding: var(--s3);
+    border-radius: 22px;
+  }
+  .gate .brand {
+    margin: var(--s2) var(--s2) 0;
+  }
+  .signed-out .message {
+    margin: 0 var(--s2);
+  }
+  .gate-form,
+  .signed-out #review {
+    width: calc(100% - 2 * var(--s2));
+    margin-block: 0 var(--s4);
+  }
+  .gate-foot {
+    margin: 0 var(--s2) var(--s2);
+  }
+  /* The picture and its two outcomes. The words are below in the form. */
+  .gate-art {
+    padding: var(--s5) var(--s5) var(--s6);
+  }
+  .gate-art > :is(h2, p),
+  .gate-chip .why,
+  .gate-window dl {
+    display: none;
+  }
+  .gate-stage {
+    max-width: 380px;
+    margin-bottom: 0;
+  }
+  .gate-chip {
+    padding: var(--s2) var(--s3);
+  }
+  .gate-chip.paid {
+    top: calc(-1 * var(--s3));
+    right: calc(-1 * var(--s3));
+  }
+  .gate-chip.refused {
+    bottom: calc(-1 * var(--s4));
+    left: calc(-1 * var(--s3));
+  }
+  .gate-art .icon-btn {
+    right: 0;
+    bottom: 0;
+  }
+}
+
+/*
+ * One 12 second loop. First half: the agent walks up, its proof lifts the bar
+ * and it goes through. Second half: the same walk, the gate stays shut, it
+ * turns back. Every part shares the clock, so the parts cannot drift.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .gate-art .icon-btn {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gate-art .walker {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+  .gate-art .token {
+    transform-box: fill-box;
+    transform-origin: 50% 50%;
+  }
+  .play :is(.walker, .token, .leaf, .bar, .gate-chip) {
+    animation-duration: 12s;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    animation-fill-mode: both;
+  }
+  .play .walker {
+    animation-name: gate-walk;
+  }
+  .play .token {
+    animation-name: gate-proof;
+  }
+  .play .bar {
+    animation-name: gate-bar;
+  }
+  .play .leaf {
+    --swing: skewY(34deg) scaleX(0.5);
+    animation-name: gate-leaf;
+    animation-timing-function: var(--ease-move);
+  }
+  .play .leaf.r {
+    --swing: skewY(-34deg) scaleX(0.5);
+  }
+  .play .gate-chip.paid {
+    animation-name: gate-paid;
+  }
+  .play .gate-chip.refused {
+    animation-name: gate-refused;
+  }
+  .play::before {
+    animation: gate-sun 1.4s var(--ease) both;
+  }
+  .play.still::before,
+  .play.still * {
+    animation-play-state: paused;
+  }
+  /* Signed in: through the open gate, once. */
+  .in .walker {
+    animation: gate-enter 2.2s linear both;
+  }
+  .in .gate-chip {
+    animation: none;
+  }
+}
+@keyframes gate-sun {
+  from {
+    transform: translateY(180px);
+    opacity: 0;
+  }
+}
+@keyframes gate-walk {
+  0% {
+    transform: translate(-270px, 0px);
+  }
+  2% {
+    transform: translate(-236.25px, -3px);
+  }
+  4% {
+    transform: translate(-202.5px, 0px);
+  }
+  6% {
+    transform: translate(-168.75px, -3px);
+  }
+  8% {
+    transform: translate(-135px, 0px);
+  }
+  10% {
+    transform: translate(-101.25px, -3px);
+  }
+  12% {
+    transform: translate(-67.5px, 0px);
+  }
+  14% {
+    transform: translate(-33.75px, -3px);
+  }
+  16% {
+    transform: translate(0px, 0px);
+  }
+  31% {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  38% {
+    transform: translate(51px, -14px) scale(0.72);
+    opacity: 1;
+  }
+  41% {
+    transform: translate(51px, -22px) scale(0.6);
+    opacity: 0;
+  }
+  50% {
+    transform: translate(-270px, 0);
+    opacity: 0;
+  }
+  50.1% {
+    transform: translate(-270px, 0);
+    opacity: 1;
+  }
+  51% {
+    transform: translate(-270px, 0px);
+  }
+  53% {
+    transform: translate(-236.25px, -3px);
+  }
+  55% {
+    transform: translate(-202.5px, 0px);
+  }
+  57% {
+    transform: translate(-168.75px, -3px);
+  }
+  59% {
+    transform: translate(-135px, 0px);
+  }
+  61% {
+    transform: translate(-101.25px, -3px);
+  }
+  63% {
+    transform: translate(-67.5px, 0px);
+  }
+  65% {
+    transform: translate(-33.75px, -3px);
+  }
+  67% {
+    transform: translate(0px, 0px);
+  }
+  83.9% {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  84% {
+    transform: translate(0px, 0px) scaleX(-1);
+    opacity: 1;
+  }
+  85.5% {
+    transform: translate(-33.75px, -3px) scaleX(-1);
+    opacity: 1;
+  }
+  87% {
+    transform: translate(-67.5px, 0px) scaleX(-1);
+    opacity: 1;
+  }
+  88.5% {
+    transform: translate(-101.25px, -3px) scaleX(-1);
+    opacity: 1;
+  }
+  90% {
+    transform: translate(-135px, 0px) scaleX(-1);
+    opacity: 1;
+  }
+  91.5% {
+    transform: translate(-168.75px, -3px) scaleX(-1);
+    opacity: 1;
+  }
+  93% {
+    transform: translate(-202.5px, 0px) scaleX(-1);
+    opacity: 1;
+  }
+  94.5% {
+    transform: translate(-236.25px, -3px) scaleX(-1);
+    opacity: 1;
+  }
+  96% {
+    transform: translate(-270px, 0px) scaleX(-1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-270px, 0);
+    opacity: 1;
+  }
+}
+@keyframes gate-proof {
+  0%,
+  14% {
+    transform: translateY(-24px);
+    opacity: 0;
+    animation-timing-function: var(--ease);
+  }
+  17% {
+    transform: none;
+    opacity: 1;
+    animation-timing-function: var(--ease-move);
+  }
+  21% {
+    transform: translateY(72px) scale(0.8);
+    animation-timing-function: var(--ease);
+  }
+  24% {
+    transform: translateY(72px) scale(0.8) rotate(90deg);
+    opacity: 1;
+  }
+  26%,
+  100% {
+    transform: translateY(72px) scale(0.8) rotate(90deg);
+    opacity: 0;
+  }
+}
+@keyframes gate-bar {
+  0%,
+  24% {
+    transform: none;
+    opacity: 1;
+  }
+  26% {
+    transform: translateY(-22px);
+    opacity: 0;
+  }
+  47% {
+    transform: translateY(-22px);
+    opacity: 0;
+  }
+  49%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes gate-leaf {
+  0%,
+  26% {
+    transform: skewY(0deg) scaleX(1);
+  }
+  31%,
+  42% {
+    transform: var(--swing);
+  }
+  47%,
+  100% {
+    transform: skewY(0deg) scaleX(1);
+  }
+}
+@keyframes gate-paid {
+  0%,
+  39% {
+    transform: translateY(10px) scale(0.95);
+    opacity: 0;
+    animation-timing-function: var(--ease);
+  }
+  42%,
+  96% {
+    transform: none;
+    opacity: 1;
+  }
+  98%,
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+@keyframes gate-refused {
+  0%,
+  69% {
+    transform: translateY(10px) scale(0.95);
+    opacity: 0;
+    animation-timing-function: var(--ease);
+  }
+  72%,
+  96% {
+    transform: none;
+    opacity: 1;
+  }
+  98%,
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+@keyframes gate-enter {
+  0% {
+    transform: translate(-270px, 0px);
+  }
+  8.75% {
+    transform: translate(-236.25px, -3px);
+  }
+  17.5% {
+    transform: translate(-202.5px, 0px);
+  }
+  26.25% {
+    transform: translate(-168.75px, -3px);
+  }
+  35% {
+    transform: translate(-135px, 0px);
+  }
+  43.75% {
+    transform: translate(-101.25px, -3px);
+  }
+  52.5% {
+    transform: translate(-67.5px, 0px);
+  }
+  61.25% {
+    transform: translate(-33.75px, -3px);
+  }
+  70% {
+    transform: translate(0px, 0px);
+  }
+  88% {
+    transform: translate(51px, -14px) scale(0.72);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(51px, -22px) scale(0.6);
+    opacity: 0;
+  }
 }
 
 /* First steps of a new wallet */

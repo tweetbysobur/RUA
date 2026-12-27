@@ -17,6 +17,8 @@ export const state = {
   ownerAddress: null as string | null,
   /** The search for the connected account's own wallet, while none is open. */
   finding: "" as "" | "looking" | "none" | "failed",
+  /** The moving picture on the sign in screen was paused. */
+  still: false,
   /** Set when the browser wallet is on another network than testnet. */
   otherNetwork: false,
   status: null as Status | null,

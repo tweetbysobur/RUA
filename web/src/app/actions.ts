@@ -2,6 +2,7 @@
 import { type contract, rpc } from "@stellar/stellar-sdk";
 import { type WalletClient, addMoney, client, createWallet, submit } from "../chain";
 import { esc, formatAmount, formatXlm, isContractId, parseAmount, short, when } from "../ui/format";
+import { icon } from "../ui/icons";
 import { toast } from "../ui/toast";
 import { siteWallet } from "./home";
 import { state } from "./state";
@@ -129,6 +130,12 @@ const onClick = (id: string, fn: () => void) => document.getElementById(id)?.add
 function wireGate(hooks: Hooks) {
   onClick("sign-in", () => void hooks.signIn());
   onClick("sign-out", hooks.signOut);
+  onClick("still", () => {
+    state.still = !state.still;
+    $("still").closest(".gate-art")!.classList.toggle("still", state.still);
+    $("still").setAttribute("aria-pressed", String(state.still));
+    $("still").innerHTML = icon(state.still ? "play" : "pause");
+  });
   onClick("find-again", () => void hooks.find());
   onClick("create-wallet", () => {
     const id = siteWallet(state.ownerAddress!);

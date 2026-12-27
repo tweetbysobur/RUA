@@ -6,7 +6,8 @@ import { badge, banner, empty, failure, skeleton } from "../ui/components";
 import { DEMO_WALLET, REPOSITORY } from "../config";
 import { mark } from "../ui/brand";
 import { assetUnit, esc, formatAmount, formatUnits, short, when } from "../ui/format";
-import { coin, scene, traveller } from "../ui/scene";
+import { icon } from "../ui/icons";
+import { coin, key, scene, traveller } from "../ui/scene";
 import { type AgentSummary, agentsFrom, mandateState, share, totalBy, windowPassed } from "./logic";
 import { alerts, isOwner, nowSec, state, thresholds } from "./state";
 
@@ -332,30 +333,54 @@ export function securityView(): string {
 }
 
 /** Sign in, then find or make the account's own wallet. Shown whenever no wallet is open. */
+/**
+ * The moving half of the sign in screen. Signed out, it plays the two demo
+ * payments: a proof opens the gate for 0.1 XLM, and 6 XLM finds it shut. Once
+ * someone is signed in the gate stands open. The motion is in styles/app.css.
+ */
+function gateArt(signedIn: boolean): string {
+  const proof = (ground: (x: number) => number) => `<g class="token">${key(284, ground(290) - 112, 0.8)}</g>`;
+  const rule = (name: string) => `<div><dt>${name}</dt><dd>Private</dd></div>`;
+  return `<aside class="gate-art ${signedIn ? "in" : "play"}${state.still ? " still" : ""}" aria-label="How RUA works">
+    <svg class="sands" viewBox="0 0 600 320" preserveAspectRatio="none" aria-hidden="true"><path d="M0 150C90 140 170 70 232 34 246 78 284 112 340 118 430 116 490 60 548 8 556 40 574 66 600 78V320H0Z"/></svg>
+    <div class="gate-stage">
+      <div class="gate-window">
+        ${scene({ seed: "sign in", width: 440, height: 230, gate: signedIn ? "open" : "shut", gateAt: 0.66, walker: 1, prop: signedIn ? undefined : proof })}
+        <dl>${rule("Approved shops")}${rule("Payment limit")}${rule("Total budget")}</dl>
+      </div>
+      <p class="gate-chip paid"><span class="badge ok">0.1 XLM paid</span>The proof passed</p>
+      <p class="gate-chip refused"><span class="badge stop">6 XLM refused</span><span class="why">Over the private limit. No money moved.</span></p>
+    </div>
+    <h2>Your Rules Stay Private</h2>
+    <p>Your agent pays only what your rules allow. The contract checks a proof before money moves, and never sees the rules.</p>
+    ${signedIn ? "" : `<button id="still" type="button" class="icon-btn" aria-label="Pause animation" aria-pressed="${state.still}">${icon(state.still ? "play" : "pause")}</button>`}
+  </aside>`;
+}
+
 export function gateView(): string {
   const account = state.ownerAddress;
-  const card = (open: boolean, heading: string, body: string) => `<div class="gate">
+  const card = (heading: string, body: string) => `<div class="gate">
     <a class="brand" href="#home">${mark()}RUA<span class="sr-only"> home</span></a>
-    <div class="card art head">
-      ${scene({ seed: "sign in", width: 640, height: 200, gate: open ? "open" : "shut" })}
+    <div class="gate-form">
       <h1 tabindex="-1">${heading}</h1>
       ${body}
+      ${account ? `<p class="note">Signed in as <span class="mono" title="${esc(account)}">${esc(short(account))}</span></p><button id="sign-out" type="button" class="ghost full">Sign out</button>` : ""}
     </div>
-    <p class="note">${account ? `Signed in as <span class="mono" title="${esc(account)}">${esc(short(account))}</span>` : `Just looking? <a href="?wallet=${esc(DEMO_WALLET)}#/">Open the public demo wallet</a>`}</p>
-    ${account ? `<button id="sign-out" type="button" class="ghost">Sign out</button>` : ""}
+    <p class="gate-foot note"><span>Stellar testnet. Testnet keys. Setup-key contributors were not independent.</span><a href="${REPOSITORY}/tree/main/docs" rel="noreferrer">Docs</a></p>
+    ${gateArt(Boolean(account))}
   </div>`;
   if (!account) {
     return card(
-      false,
       "Sign in to RUA",
       `<p>Connect your Stellar wallet. It is your account, so there is no email and no password.</p>
-      <button id="sign-in" type="button" class="full">Connect wallet</button>
+      <button id="sign-in" type="button" class="full">${icon("wallet")}Connect wallet</button>
+      <p class="or">or</p>
+      <a class="btn ghost full" href="?wallet=${esc(DEMO_WALLET)}#/">Look at the public demo wallet</a>
       <p class="note">No wallet yet? Get <a href="https://varialwallet.com" target="_blank" rel="noreferrer">Varial</a>, which used to be called Freighter, and switch it to Testnet. Connecting only shares your address. It cannot move money.</p>`,
     );
   }
   if (state.finding === "none") {
     return card(
-      true,
       "Create your RUA wallet",
       `<p>This account has no RUA wallet yet. Create one on Stellar testnet and you own it. Your agent pays from it, inside the rules you set.</p>
       <button id="create-wallet" type="button" class="full">Create my wallet</button>
@@ -363,8 +388,8 @@ export function gateView(): string {
       <details><summary>I already have a RUA wallet</summary><form id="open-wallet" class="row"><label>Wallet contract ID<input id="own-wallet-id" placeholder="C..." spellcheck="false" autocomplete="off" required /></label><button type="submit" class="ghost">Open</button></form></details>`,
     );
   }
-  if (state.finding === "failed") return card(true, "Could not look for your wallet", failure("Could not reach Stellar testnet", state.loadError, "find-again"));
-  return card(true, "Finding your wallet", `<div aria-busy="true"><div class="skeleton big"></div></div>`);
+  if (state.finding === "failed") return card("Could not look for your wallet", failure("Could not reach Stellar testnet", state.loadError, "find-again"));
+  return card("Finding your wallet", `<div aria-busy="true"><div class="skeleton big"></div></div>`);
 }
 
 /** What to show before there is data: loading, or a failed read. */

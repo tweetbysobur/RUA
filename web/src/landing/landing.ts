@@ -121,7 +121,7 @@ const page = `
 <a class="skip" href="#content">Skip to content</a>
 <header class="nav">
   <a class="brand" href="#home">${mark()}RUA</a>
-  <nav aria-label="Page"><a href="#how">How it works</a><a href="#try">Try it</a><a href="#proof">On chain</a><a href="#faq">FAQ</a></nav>
+  <nav aria-label="Page"><a href="#how">How it works</a><a href="${REPOSITORY}/tree/main/docs" rel="noreferrer">Docs</a></nav>
   <a class="btn" href="${signIn}">Sign in</a>
 </header>
 <main id="content" tabindex="-1">

@@ -9,6 +9,8 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Pause,
+  Play,
   ReceiptText,
   RefreshCw,
   ScrollText,
@@ -37,6 +39,8 @@ const set = {
   expand: PanelLeftOpen,
   refresh: RefreshCw,
   warn: TriangleAlert,
+  pause: Pause,
+  play: Play,
 };
 
 export type IconName = keyof typeof set;

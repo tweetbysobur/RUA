@@ -554,9 +554,21 @@ if (runs("owner")) {
 // ----- Error and empty states -----
 
 if (runs("failures")) {
+  {
+    const page = await newPage(1280, 800);
+    await page.goto(`${url}#/`);
+    await page.waitForSelector("#sign-in");
+    const moving = () => page.evaluate(() => document.getAnimations().filter((a) => a.effect.target.closest(".gate-art") && a instanceof CSSAnimation && a.playState === "running").length);
+    const before = await moving();
+    await page.locator("#still").click();
+    const paused = await moving();
+    await page.locator("#still").click();
+    check(before > 0 && paused === 0 && (await moving()) > 0, "the sign in picture moves, and its button pauses and plays it", `${before}, ${paused}`);
+    await page.context().close();
+  }
   // An account nobody uses, so it has no wallet on testnet.
   const nobody = Keypair.random().publicKey();
-  for (const width of [375, 1280]) {
+  for (const width of [375, 800, 1280]) {
     const page = await newPage(width, 800, { reducedMotion: "reduce" });
     await standIn(page, nobody);
     await page.goto(`${url}#/`);
