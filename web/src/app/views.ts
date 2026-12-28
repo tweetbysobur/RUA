@@ -129,7 +129,7 @@ export function alertList(list: Alert[]): string {
 // ----- Screens -----
 
 const addMoneyForm = (first: boolean) =>
-  `<form id="add-money" class="row"><label>Amount to add, in ${assetUnit()}<input id="add-amount" inputmode="decimal" ${first ? `value="10"` : ""} required /></label><button type="submit" class="${first ? "" : "ghost"}">Add test money</button></form>`;
+  `<form id="add-money" class="row"><label>Amount to add, in ${assetUnit()}<input id="add-amount" inputmode="decimal" ${first ? `value="10"` : ""} required /></label><button type="submit" class="${first ? "" : "ghost"}">Add money</button></form>`;
 
 /** For a new wallet: what is left before an agent can pay from it. */
 function firstSteps(funded: boolean): string {
@@ -138,7 +138,7 @@ function firstSteps(funded: boolean): string {
     icon: "steps",
     title: "Three steps before your agent can pay",
     body: `<ol class="first-steps pad">
-    <li><h3>Add test money ${funded ? badge("ok", "Done") : ""}</h3>${funded ? "" : `<p class="note">It moves from your account into this wallet. Testnet money has no value.</p>${addMoneyForm(true)}`}</li>
+    <li><h3>Add money ${funded ? badge("ok", "Done") : ""}</h3>${funded ? "" : `<p class="note">It moves from your account into this wallet, on Stellar testnet.</p>${addMoneyForm(true)}`}</li>
     <li><h3>Set up your agent</h3><p class="note">Your agent, your private rules and the program that checks them run on your computer. <a href="${REPOSITORY}/blob/main/docs/your-own-agent.md#use-the-wallet-you-made-on-the-website" target="_blank" rel="noreferrer">Follow the guide</a></p></li>
     <li><h3>Give it a mandate</h3><p class="note">Name the agent, its rules and when they end. <a href="#/mandates/new">New mandate</a></p></li>
   </ol>`,
@@ -474,7 +474,7 @@ export function gateView(): string {
       "Create your RUA wallet",
       `<p>This account has no RUA wallet yet. Create one on Stellar testnet and you own it. Your agent pays from it, inside the rules you set.</p>
       <button id="create-wallet" type="button" class="full">Create my wallet</button>
-      <p class="note">You sign once. The fee is paid in free test XLM, and a new account gets some first.</p>
+      <p class="note">You sign once. The fee is paid in testnet XLM, and a new account gets some free first.</p>
       <details><summary>I already have a RUA wallet</summary><form id="open-wallet" class="row"><label>Wallet contract ID<input id="own-wallet-id" placeholder="C..." spellcheck="false" autocomplete="off" required /></label><button type="submit" class="ghost">Open</button></form></details>`,
     );
   }

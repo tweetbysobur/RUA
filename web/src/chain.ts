@@ -95,7 +95,7 @@ async function ensureAccount(account: string) {
     if (!/not found/i.test((err as Error).message)) throw err;
   }
   const res = await fetch(`https://friendbot.stellar.org/?addr=${encodeURIComponent(account)}`).catch(() => null);
-  if (!res?.ok) throw new Error("Friendbot, the testnet faucet, did not give this account test XLM. Try again in a minute.");
+  if (!res?.ok) throw new Error("Friendbot, the testnet faucet, did not give this account any XLM. Try again in a minute.");
 }
 
 /** A new wallet owned by `owner`: the published wallet code and verifier, holding testnet XLM. */

@@ -172,7 +172,7 @@ const page = `
         ["Wallet", contract(DEMO_WALLET)],
         ["Verifier", contract(DEMO_VERIFIER)],
         ["AI payments", `${tx(LEDGER_TX)}<br />${tx(FEES_TX)}`],
-        ["Lifecycle test", "32 of 32 checks passed with real transactions on 22 December, on an earlier wallet running the same contract code."],
+        ["Lifecycle checks", "32 of 32 checks passed with real transactions on 22 December, on an earlier wallet running the same contract code."],
         ["Fee", "About 0.003 XLM a payment"],
       ])}
     </div>

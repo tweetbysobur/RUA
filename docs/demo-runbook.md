@@ -11,7 +11,7 @@ scripts/start.sh [--fresh] [--ai] [--usdc] [--no-demo]
 | none | Deploys once, reuses that wallet on later runs, then runs the demo |
 | `--fresh` | Deploys a new wallet even if one exists |
 | `--ai` | An AI model gets a task and decides what to buy. Needs `agent/ai.env` |
-| `--usdc` | The wallet holds and pays in Circle's testnet USDC. The owner swaps test XLM for it |
+| `--usdc` | The wallet holds and pays in Circle's testnet USDC. The owner swaps XLM for it |
 | `--no-demo` | Starts your prover and the two demo shops and keeps them running |
 
 ## What it does, in order

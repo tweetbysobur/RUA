@@ -18,7 +18,7 @@ Add `--usdc` to hold and pay in Circle's testnet USDC.
 | --- | --- |
 | New contracts | one verifier, one wallet. Their IDs are printed |
 | Accounts, funded by friendbot | `rua-owner` (deploys, owns, pays upkeep), `rua-agent` (pays under mandate 1), `rua-shop` and `rua-cafe` (approved merchants), `rua-stranger` (not approved) |
-| Fees | about 36 XLM for deploying and 30 days of storage, about 36 XLM more for 60 days. All of it test XLM |
+| Fees | about 36 XLM for deploying and 30 days of storage, about 36 XLM more for 60 days. All of it free testnet XLM |
 | Wallet funds | 50 XLM, or 10 USDC with `--usdc`. `withdraw` returns them |
 | Fee per payment | 0.0026 to 0.0033 XLM, measured on testnet |
 

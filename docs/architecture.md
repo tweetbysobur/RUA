@@ -41,7 +41,7 @@ flowchart TB
 | Prover | `agent/src/prover-server.ts` | Holds the policies and answers the agent with a proof or a refusal |
 | Agent | `agent/src/agent.ts` | Asks a shop, gets a proof, pays and collects |
 | AI model | `agent/src/ai.ts` | Reads a price list and picks what to buy. It can be any service with OpenAI-style tool calls |
-| Shop | `agent/src/merchant.ts` | Sells live testnet data over x402 |
+| Shop | `agent/src/merchant.ts` | Sells live network data over x402 |
 | Dashboard | `web/` | Shows the wallet, checks receipts and sends owner actions to your browser wallet to sign |
 
 ## One payment

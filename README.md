@@ -171,8 +171,8 @@ There is no email and no password. Your browser wallet is your account.
 
 1. Get a browser wallet for Stellar, for example [Varial](https://varialwallet.com), which used to be called Freighter. Switch it to Testnet.
 2. Open [rua.abdulsobur.xyz](https://rua.abdulsobur.xyz) and press **Sign in**, then **Connect wallet**. Choose your browser wallet.
-3. Press **Create my wallet**, then **Confirm in wallet**, and sign. If your account is new, it gets free test money first.
-4. Press **Add test money** to put some in.
+3. Press **Create my wallet**, then **Confirm in wallet**, and sign. If your account is new, it gets free testnet XLM first.
+4. Press **Add money** to put some in.
 
 You are the owner of this wallet, and only you can change it. When you sign in again, on any computer, it opens by itself.
 
@@ -180,7 +180,7 @@ An agent cannot pay from it yet. The agent, your rules and the prover run on you
 
 ### Step 3. Run an agent on your computer
 
-It is free, because the test network gives you test money. You need a Mac or a Linux computer. On Windows, use [WSL](https://learn.microsoft.com/windows/wsl/install).
+It is free, because Stellar testnet gives you free XLM. You need a Mac or a Linux computer. On Windows, use [WSL](https://learn.microsoft.com/windows/wsl/install).
 
 **First, get these tools:**
 
@@ -200,7 +200,7 @@ cd RUA
 scripts/start.sh
 ```
 
-This does everything for you. It checks your tools, makes a second wallet for the demo, puts test money in it, and sends a demo agent to shop. You will see the agent pay two times and get refused when it breaks a rule. The first run took about 5 minutes on a clean Linux computer. After that it uses the same wallet again.
+This does everything for you. It checks your tools, makes a second wallet for the demo, puts free XLM in it, and sends a demo agent to shop. You will see the agent pay two times and get refused when it breaks a rule. The first run took about 5 minutes on a clean Linux computer. After that it uses the same wallet again.
 
 You will see lines like these:
 
@@ -243,7 +243,7 @@ Open your wallet in the dashboard and sign in. As the owner you can do all of th
 | Give an agent more or less time | Mandates, then the mandate | **Change end time** |
 | Change an agent's rules | Mandates, then the mandate | **Replace policy**. [How to write new rules](docs/your-own-agent.md#change-the-rules-later) |
 | Let a new agent pay | Mandates | **New mandate**. [How to write its rules](docs/your-own-agent.md#1-write-your-rules) |
-| Put money in | Security | **Add test money** |
+| Put money in | Security | **Add money** |
 | Take your money out | Security | **Withdraw to my wallet** |
 | Prepare for a lost key | Security | **Set recovery** |
 | See where the money went | Spending | |
@@ -304,7 +304,7 @@ Leave `scripts/start.sh --no-demo` running, save this file in the `agent/` folde
 | `missing ...` or `... is too old` | Get the tool it names, then run the script again |
 | ``linker `cc` not found`` | Get a C compiler, from the table in step 3 |
 | `port 4021 is taken by something ...` | Close the program that uses this port, or your other RUA run. RUA uses 4021, 4022 and 4030 |
-| `cannot reach RPC`, or an error about test money | Wait a minute and run it again. It keeps what it already made |
+| `cannot reach RPC`, or an error about getting XLM | Wait a minute and run it again. It keeps what it already made |
 | `the testnet exchange did not sell USDC` | Get some from the page it names, or run it without `--usdc` |
 | `policy prover answered 423: locked` | The agent was refused five times in an hour, so it is locked out for an hour. To unlock it now, stop the script and start it again |
 | `settings.dotenv_parent_resolution is not set` | You can ignore this. It is a note from the Stellar CLI |
@@ -358,7 +358,7 @@ Everything here is on the public record of the test network. Each link opens on 
 
 ## Good to know
 
-- **Test money only.** Do not use RUA with real money.
+- **Testnet only.** Do not use RUA with real money.
 - **Payments are public.** Your rules are private, but anyone can see each payment and how much an agent has spent.
 - **An agent can guess.** It never sees your rules, but it can learn a little if it tries many payments. After a few refusals, your prover locks it out for a while.
 - **We made the proof keys ourselves.** The proof system needs a setup that is done one time. Both parts of it came from us. Before real money, other people must take part too. [More about the keys](keys/README.md).

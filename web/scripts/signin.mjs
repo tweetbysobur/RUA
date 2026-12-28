@@ -100,7 +100,7 @@ check(await page.locator("#toggle-pause").isVisible(), "the person is the owner"
 
 await page.locator("#add-money button").click();
 await confirm(page, "add-money");
-check(await has(page, "Done, confirmed by the ledger", 90_000), "test money is added");
+check(await has(page, "Done, confirmed by the ledger", 90_000), "money is added");
 await page.waitForFunction(() => document.querySelector(".balance .amount")?.textContent === "10 XLM", null, { timeout: 60_000 }).catch(() => {});
 check((await text(page, ".balance .amount")) === "10 XLM", "the balance shows it");
 await shot(page, "5-funded");
