@@ -40,7 +40,7 @@ const shots =
     ? [
         // Real crops of the content column, without the app chrome.
         ["../src/landing/img/mandate.jpg", 620, 900, "mandates/1", 2, "#view .card"],
-        ["../src/landing/img/receipt.jpg", 620, 900, receipt, 2, "#receipt-body .card:nth-child(2)"],
+        ["../src/landing/img/receipt.jpg", 620, 900, receipt, 2, "#receipt-body .panel:nth-child(2)"],
       ]
     : [
         ["../../docs/brand/screenshots/hero-1440.jpg", 1440, 900, null, 1],

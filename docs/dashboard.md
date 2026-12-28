@@ -50,12 +50,14 @@ A dashboard started this way always opens that wallet. To act as its owner, firs
 | `#/agents/:address` | One agent | Its mandates and payments | |
 | `#/mandates` | Mandates | Each mandate with status, spent, payments, agent and end time | Open **New mandate** |
 | `#/mandates/new` | New mandate | A form for agent, commitment, start and end | Create a mandate |
-| `#/mandates/:id` | One mandate | Owner, window, asset, commitment and its payments. Load your policy file to see budget, limit and shops, read in your browser only | Pause, resume, complete, revoke, change the end time, replace the policy |
+| `#/mandates/:id` | One mandate | Status, spent, agent, window, commitment and its payments. Load your policy file to see budget, limit and shops, read in your browser only | Pause, resume, complete, revoke, change the end time, replace the policy |
 | `#/activity` | Payments | Payments and changes, newest first, with a filter by mandate | |
 | `#/receipt/:tx` | Receipt | One payment checked against the ledger, line by line | Download the receipt |
-| `#/analytics` | Spending | Totals by merchant and by mandate | |
+| `#/analytics` | Spending | Payments by day, and totals by merchant and by mandate | |
 | `#/alerts` | Alerts | Unusual activity, and refusals once you connect your prover | Change the thresholds |
 | `#/security` | Security | Owner, recovery address, verifier and asset contracts | Add money, withdraw, propose an owner, set or cancel recovery |
+
+Each screen is made of panels. Press a panel's header to fold or open it, or **Fold all** to do every panel at once. The groups in the sidebar fold the same way, and the sidebar itself folds to icons. Your browser remembers what you folded. Ended mandates and rarely used settings start folded.
 
 Payments, spending and alerts cover the ledgers that public servers still keep, about 7 days. The screens say which ledgers those are.
 

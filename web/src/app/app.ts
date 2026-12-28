@@ -9,6 +9,7 @@ import { esc, isContractId, setAssetUnit, short, unitFor } from "../ui/format";
 import { hydrateIcons, icon } from "../ui/icons";
 import { mark } from "../ui/brand";
 import { closeReview, wire } from "./actions";
+import { labelFoldAll, wireFolds } from "./folds";
 import { siteWallet } from "./home";
 import { parseRoute, routeEntity } from "./logic";
 import { matchCut } from "./motion";
@@ -284,6 +285,7 @@ function render() {
   wire({ say, render, load, signIn, signOut, open: openWallet, find: openHome }, page, arg);
   document.getElementById("retry")?.addEventListener("click", () => void load());
   wireTabs();
+  labelFoldAll();
 }
 
 function wireTabs() {
@@ -296,6 +298,8 @@ function wireTabs() {
       t.tabIndex = on ? 0 : -1;
       $(t.getAttribute("aria-controls")!).hidden = !on;
     }
+    const filter = document.getElementById("filter")?.closest("label");
+    if (filter) filter.hidden = state.tab === "changes";
     if (focus) tab.focus();
   };
   tabs.forEach((tab, i) => {
@@ -396,6 +400,7 @@ export async function start(): Promise<void> {
   position = (history.state?.i as number | undefined) ?? 0;
   history.replaceState({ i: position }, "");
   hydrateIcons();
+  wireFolds();
   document.querySelectorAll("[data-mark]").forEach((el) => (el.innerHTML = mark()));
   setCollapsed(localStorage.getItem("rua.sidebar") === "collapsed");
   $("collapse").addEventListener("click", () => setCollapsed(!$("app").classList.contains("collapsed")));

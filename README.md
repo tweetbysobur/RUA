@@ -157,7 +157,7 @@ You only need a web browser.
 
 1. Open the [live wallet](https://rua.abdulsobur.xyz/?wallet=CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS#/). You see the money in it, the open mandates and the last payments. A **mandate** is the permission you give to one agent.
 2. Click mandate 1. You see when it ends and how much the agent has spent. Next to the budget and the shops it says **Private**.
-3. Go back and press **Check receipt** next to a payment. The page compares that payment with the public record, line by line.
+3. Go back and press **Check** next to a payment. The page compares that payment with the public record, line by line.
 
 | A mandate | A receipt |
 | --- | --- |

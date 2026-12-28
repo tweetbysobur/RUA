@@ -63,6 +63,12 @@ button.danger:hover {
   background: var(--red-pale);
   border-color: var(--danger);
 }
+.btn.small,
+button.small {
+  min-height: 34px;
+  padding: var(--s1) var(--s3);
+  font-size: var(--text-sm);
+}
 button.icon-btn {
   width: 40px;
   padding: 0;
@@ -190,36 +196,6 @@ label {
   gap: var(--s3);
   flex-wrap: wrap;
 }
-.grid {
-  display: grid;
-  gap: var(--s4);
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-}
-/* Entity cards (agent, mandate) are links as a whole */
-.card.link {
-  position: relative;
-  transition: border-color var(--fast) var(--ease);
-}
-.card.link:hover {
-  border-color: var(--gold-dark);
-}
-.card.link .stretch {
-  color: inherit;
-  text-decoration: none;
-}
-.card.link .stretch::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-.card.link:focus-within {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.card.link .stretch:focus-visible {
-  outline: none;
-}
 /* Scene across the top of a card. It shows state that the card also says in words. */
 .scene {
   display: block;
@@ -242,20 +218,6 @@ label {
 .scene .open .bar {
   opacity: 0;
 }
-.card.art {
-  --pad: var(--s5);
-  overflow: hidden;
-}
-.card.art > .scene {
-  width: calc(100% + 2 * var(--pad));
-  max-width: none;
-  height: 116px;
-  margin: calc(-1 * var(--pad)) calc(-1 * var(--pad)) var(--s4);
-  border-bottom: 1px solid var(--accent);
-}
-.card.art.head > .scene {
-  height: 180px;
-}
 /* A receipt torn from the roll: the top edge is notched. */
 .card.ticket {
   --notch: 8px;
@@ -264,25 +226,6 @@ label {
   padding-top: calc(var(--s5) + var(--notch));
   background: linear-gradient(var(--gold) 0 0) 0 0 / 100% 14px no-repeat, var(--surface);
   mask: radial-gradient(circle at 50% 0, transparent var(--notch), #000 calc(var(--notch) + 0.5px)) 0 0 / 24px 100% repeat-x;
-}
-.card.total {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s5);
-}
-.card.total > * {
-  margin: 0;
-}
-.coins svg {
-  display: block;
-  max-width: 100%;
-  height: auto;
-}
-/* Security and risk card */
-.card.risk {
-  border-color: var(--accent);
 }
 .amount,
 td[data-label="Amount"],
@@ -308,11 +251,15 @@ td[data-label="Amount"],
   display: grid;
   grid-template-columns: minmax(120px, 180px) minmax(0, 1fr);
   gap: var(--s4);
-  padding: var(--s3) 0;
+  padding: var(--s2) 0;
   border-top: var(--border);
 }
 .doc > div:first-child {
   border-top: 0;
+  padding-top: 0;
+}
+.doc > div:last-child {
+  padding-bottom: 0;
 }
 .doc dt {
   font-size: var(--text-sm);
@@ -334,26 +281,236 @@ td[data-label="Amount"],
   font-weight: 600;
 }
 
-/* Spending rows: value bar measured against the largest value */
+/* Panels: a header strip that folds the content right under it. Parts inside are joined by hairlines. */
+.panel {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--surface);
+  border: var(--border);
+  border-radius: var(--radius-lg);
+}
+.panel summary,
+.panel-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 42px;
+  padding: var(--s1) var(--s4);
+  background: var(--strip);
+}
+.panel summary {
+  position: relative;
+  padding-right: 44px;
+  cursor: pointer;
+  list-style: none;
+  transition: background-color var(--fast) var(--ease);
+}
+.panel summary::-webkit-details-marker {
+  display: none;
+}
+.panel summary:hover {
+  background: var(--tint);
+}
+.panel summary:focus-visible {
+  outline-offset: -3px;
+  border-radius: var(--radius-lg);
+}
+.panel summary > .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+.panel summary > .icon:last-child {
+  position: absolute;
+  top: 12px;
+  right: var(--s4);
+  rotate: -90deg;
+  transition: rotate var(--fast) var(--ease);
+}
+.panel details[open] > summary > .icon:last-child {
+  rotate: 0deg;
+}
+.panel h2 {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-md);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.panel .aside {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.panel-body,
+.panel-bar + * {
+  border-top: var(--border);
+}
+/* The link beside the strip is its own control, so it sits outside the summary. */
+.linked summary {
+  padding-right: 156px;
+}
+.linked > a {
+  position: absolute;
+  top: 0;
+  right: 44px;
+  line-height: 42px;
+  font-size: var(--text-sm);
+}
+.pad {
+  padding: var(--s4);
+}
+.pad > * + * {
+  margin-top: var(--s3);
+}
+.pad.row > *,
+.doc > div {
+  margin-top: 0;
+}
+.pair {
+  display: grid;
+  gap: var(--s3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+/* Side by side panels end on one line, until one is folded. */
+.pair:not(:has(details[data-fold]:not([open]))) {
+  align-items: stretch;
+}
+.stacked > * + * {
+  margin-top: var(--s3);
+}
+.split-art {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+.split-art > .scene {
+  height: 100%;
+  min-height: 132px;
+  max-height: 260px;
+  border-right: var(--border);
+}
+.split-art > .pad {
+  align-self: center;
+}
+.card.split-art {
+  padding: 0;
+  overflow: hidden;
+}
+.card.split-art > * {
+  margin-top: 0;
+}
+/* Forms that belong together share one panel, side by side. */
+.cells {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cells > * {
+  padding: var(--s4);
+}
+.cells > * + * {
+  border-left: var(--border);
+}
+.pad + .cells {
+  border-top: var(--border);
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+}
+.fields > * {
+  margin: 0;
+}
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rows li {
+  position: relative;
+  padding: var(--s3) var(--s4);
+  transition: background-color var(--fast) var(--ease);
+}
+.rows li + li {
+  border-top: var(--border);
+}
+.rows li:hover {
+  background: var(--tint);
+}
+.rows li > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s1) var(--s3);
+}
+.rows strong {
+  margin-left: auto;
+  color: var(--money);
+}
+.rows .stretch {
+  font-weight: 600;
+  color: inherit;
+}
+.rows .stretch::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.doc.tight > div {
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: var(--s2);
+  padding: var(--s1) 0;
+  border: 0;
+}
+
+/* Spending: the filled ticks are this row's share of the total */
 .bars {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 .bars li {
-  padding: var(--s3) 0;
+  padding: var(--s3) var(--s4);
+}
+.bars li + li {
   border-top: var(--border);
 }
-.bars li:first-child {
-  border-top: 0;
+.ticks {
+  height: 14px;
+  margin-block: var(--s2);
+  background: linear-gradient(90deg, var(--accent) var(--share), var(--line) var(--share));
+  mask: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 7px);
 }
-.bars .bar {
-  height: 8px;
-  margin-top: var(--s2);
-  background: var(--gold);
-  box-shadow: inset 0 0 0 1px var(--accent);
-  border-radius: 0 4px 4px 0;
-  min-width: 2px;
+.total {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 3fr);
+  align-items: center;
+}
+.days {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--s2);
+  list-style: none;
+  margin: 0;
+  padding: var(--s4);
+  border-left: var(--border);
+  text-align: center;
+}
+.blocks {
+  display: grid;
+  gap: 3px;
+  margin-bottom: var(--s1);
+}
+.blocks i {
+  height: 9px;
+  border-radius: 2px;
+  background: var(--strip);
+}
+.blocks .on {
+  background: var(--accent);
 }
 
 /* Tables. Rows are grids so one row can move as a single shape. */
@@ -393,23 +550,20 @@ th {
   font-weight: 600;
   color: var(--on-action);
 }
-.table-card {
-  padding: 0;
-  overflow: hidden;
-}
 .payments {
-  --cols: minmax(0, 0.6fr) minmax(0, 1.2fr) minmax(0, 2.4fr) minmax(0, 0.6fr) minmax(0, 0.9fr);
+  --cols: 84px 172px minmax(0, 1fr) 64px 56px;
 }
 
 .payments.one-mandate {
-  --cols: minmax(0, 0.6fr) minmax(0, 1.2fr) minmax(0, 3fr) minmax(0, 0.9fr);
+  --cols: 84px 172px minmax(0, 1fr) 56px;
 }
 
 /* Tabs */
 .tabs {
   display: flex;
   gap: var(--s1);
-  border-bottom: var(--border);
+  flex: 1;
+  align-self: stretch;
   overflow-x: auto;
 }
 .tabs button {
@@ -439,9 +593,22 @@ ul.checks {
 ul.alerts li,
 ul.changes li,
 ul.checks li {
-  padding: var(--s3) 0;
+  padding: var(--s3) var(--s4);
   border-top: var(--border);
   overflow-wrap: anywhere;
+}
+ul.alerts li,
+ul.changes li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 var(--s4);
+}
+ul.changes .tx {
+  grid-column: 1 / -1;
+}
+ul.checks li {
+  padding: var(--s2) 0;
 }
 ul.alerts li:first-child,
 ul.changes li:first-child,
@@ -490,6 +657,11 @@ ul.checks .badge {
   border: 1px dashed var(--line-strong);
   border-radius: var(--radius-lg);
   color: var(--text-muted);
+}
+.panel .state {
+  padding: var(--s4);
+  border: 0;
+  border-radius: 0;
 }
 .state strong {
   color: var(--text);
@@ -614,18 +786,51 @@ dialog pre {
   }
 }
 
+@media (max-width: 960px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 @media (max-width: 640px) {
   .card {
     padding: var(--s4);
   }
-  .card.art {
-    --pad: var(--s4);
-  }
-  .card.art.head > .scene {
-    height: 128px;
-  }
-  .table-card {
+  .card.split-art {
     padding: 0;
+  }
+  .pair,
+  .cells,
+  .fields,
+  .split-art,
+  .total {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .split-art > .scene {
+    height: 104px;
+    min-height: 0;
+    border-right: 0;
+    border-bottom: var(--border);
+  }
+  .cells > * + *,
+  .days {
+    border-left: 0;
+    border-top: var(--border);
+  }
+  .panel summary {
+    flex-wrap: wrap;
+    padding-block: var(--s2);
+  }
+  .panel h2 {
+    flex-basis: 130px;
+  }
+  .panel h2:has(.mono) {
+    flex-basis: calc(100% - 26px);
+  }
+  .tabs button {
+    padding-inline: var(--s2);
+  }
+  .panel-bar select {
+    padding-inline: var(--s2);
   }
   .doc > div {
     grid-template-columns: minmax(0, 1fr);
@@ -634,7 +839,12 @@ dialog pre {
   thead {
     display: none;
   }
+  ul.alerts li,
+  ul.changes li {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .payments tr {
+    row-gap: var(--s2);
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
   td::before {

@@ -413,12 +413,42 @@ if (runs("use")) {
   check(await page.evaluate(() => document.activeElement.id === "menu"), "phone: Escape closes the drawer and returns focus");
   await page.locator("#menu").click();
   await page.locator('#sidebar a[href="#/mandates"]').click();
-  await page.waitForSelector("#view .card.link");
+  await page.waitForSelector("#view .panel");
   await page.waitForTimeout(400);
   check(!(await page.locator("#sidebar").isVisible()), "phone: choosing a page closes the drawer");
   await page.locator("#sidebar .brand").evaluate((a) => a.click());
   await page.waitForSelector("#landing h1", { state: "visible" });
   check(true, "logo returns to the landing page");
+  await page.context().close();
+}
+
+// ----- Folding: panels, all panels at once, and the sidebar groups -----
+
+if (runs("use")) {
+  const page = await newPage(1280, 800, { reducedMotion: "reduce" });
+  await go(page, "alerts");
+  const panel = page.locator('[data-fold="refusals"]');
+  const open = () => panel.evaluate((d) => d.open);
+  const label = () => page.locator("#fold-all").textContent();
+  check((await open()) && (await label()) === "Fold all", "fold: a panel starts open");
+  await panel.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  check(!(await open()) && !(await page.locator("#prover").isVisible()), "fold: Enter folds a panel");
+  await go(page, "alerts");
+  check(!(await open()), "fold: it is still folded after a reload");
+  await page.locator("#fold-all").click();
+  check((await page.locator("#view details[data-fold][open]").count()) === 0 && (await label()) === "Unfold all", "fold: one button folds every panel");
+  await page.locator("#fold-all").click();
+  check((await page.locator("#view details[data-fold]:not([open])").count()) === 0 && (await label()) === "Fold all", "fold: the same button opens them again");
+  const group = page.locator('[data-group="nav-safety"]');
+  const link = (name) => page.locator(`#sidebar a[href="#/${name}"]`).isVisible();
+  await group.click();
+  check((await group.getAttribute("aria-expanded")) === "false" && !(await link("security")) && (await link("alerts")), "fold: a sidebar group folds and keeps the current page in view");
+  await page.locator("#collapse").click();
+  check(await link("security"), "fold: the narrow sidebar shows every page");
+  await page.locator("#collapse").click();
+  await go(page, "");
+  check(!(await link("security")) && !(await link("alerts")), "fold: the sidebar group is still folded after a reload");
   await page.context().close();
 }
 
@@ -509,6 +539,7 @@ if (runs("owner")) {
     await page.locator("#withdraw button").click();
   });
   await review("security", "propose owner", async () => {
+    await page.locator('[data-fold="ownership"] summary').click();
     await page.fill("#propose-owner", owner);
     await page.locator("#propose button").click();
   });

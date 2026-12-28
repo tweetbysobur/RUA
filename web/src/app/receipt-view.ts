@@ -4,7 +4,7 @@ import { RpcLedger } from "@agent/ledger";
 import { type Receipt, buildReceipt, verified, verifyReceipt } from "@agent/receipt";
 import { feeCharged, server } from "../chain";
 import { DEMO_VERIFIER, DEMO_WALLET, DEMO_WALLET_WASM } from "../config";
-import { badge, banner, empty, failure, skeleton } from "../ui/components";
+import { badge, banner, empty, failure, panel, skeleton } from "../ui/components";
 import { esc, formatAmount, formatXlm } from "../ui/format";
 import { state } from "./state";
 import { txLink } from "./views";
@@ -54,18 +54,26 @@ export async function receiptResult(tx: string): Promise<ReceiptResult> {
   const json = encodeURIComponent(JSON.stringify(receipt, null, 2));
   return {
     receipt,
-    html: `<div class="card">
-  <p>${ok ? badge("ok", compare ? "Every check passed against the ledger" : "Ledger checks passed") : badge("stop", "Some checks failed")}</p>
-  ${compare ? "" : banner("warn", "This site has no trusted copy of this wallet's code or verifier, so those two were not checked. The other checks below were.")}
+    html: `${panel({
+      id: "checks",
+      icon: "shield",
+      title: "Checked against the ledger",
+      aside: ok ? badge("ok", compare ? "Every check passed" : "Ledger checks passed") : badge("stop", "Some checks failed"),
+      body: `<div class="pad">${compare ? "" : banner("warn", "This site has no trusted copy of this wallet's code or verifier, so those two were not checked. The other checks below were.")}
   <ul class="checks">${checks
     // Without a trusted list these two compare a value with itself, so they are not shown as passed.
     .filter((c) => compare || !/wallet code is RUA|verifier is trusted/.test(c.name))
     .map((c) => `<li>${badge(c.ok ? "ok" : "stop", `${c.name[0]!.toUpperCase()}${c.name.slice(1)}: ${c.ok ? "passed" : "failed"}`)}</li>`)
-    .join("")}</ul>
-  </div>
-  <div class="card"><dl class="doc">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
+    .join("")}</ul></div>`,
+    })}
+  ${panel({
+    id: "receipt-details",
+    icon: "receipt",
+    title: "Payment details",
+    body: `<div class="pad"><dl class="doc">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
   <div class="row"><a class="btn ghost" download="rua-receipt-${esc(tx.slice(0, 8))}.json" href="data:application/json,${json}">Download receipt</a>
   <button id="show-json" type="button" class="ghost">View receipt data</button></div></div>`,
+  })}`,
   };
 }
 

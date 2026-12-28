@@ -30,6 +30,7 @@
   --focus: var(--gold-dark);
   --tint: var(--gold-pale);
   --danger: var(--red);
+  --strip: #f7f3e8; /* header strip of a panel */
   --line: #e9e4d6;
   --line-strong: #857f70;
   --scrim: rgb(22 20 15 / 0.55);
@@ -65,9 +66,9 @@
   --shadow-2: 0 8px 24px rgb(22 20 15 / 0.12);
 
   /* Layout. Breakpoints: 640px (phone), 960px (tablet). */
-  --sidebar: 248px;
+  --sidebar: 232px;
   --sidebar-collapsed: 72px;
-  --content: 1080px;
+  --content: 1200px;
   --gutter: clamp(16px, 3vw, 40px);
 
   /* Motion */
