@@ -6,7 +6,7 @@ import type { Mandate } from "../chain";
 import { badge, empty } from "../ui/components";
 import { esc, formatAmount, when } from "../ui/format";
 import { icon } from "../ui/icons";
-import { mascot, mascotHead } from "../ui/mascot";
+import { hall, mascotHead, shrine, templeOn } from "../ui/mascot";
 import { scene } from "../ui/scene";
 import { mandateState } from "./logic";
 import { canRunHere, isOwner, nowSec, shopMandate, state } from "./state";
@@ -33,8 +33,8 @@ export function shopView(arg?: string): string {
   return `<section class="chat${turns.length ? "" : " fresh"}" data-entity="mandate:${m.id}">
   <header><div class="chat-title"><h1 tabindex="-1">${NAME}</h1>${budget(m)}</div>
     <div class="chat-tools">${tool("open-shelf", "Price list", "shop")}${tool("open-chats", "Past chats", "history", chatting())}${turns.length ? tool("new-chat", "New chat", "plus", chatting()) : ""}</div></header>
-  <div id="thread" class="thread" tabindex="0" role="region" aria-label="Conversation">${turns.length ? `<div class="turns">${thread()}</div>` : welcome()}</div>
-  ${turns.length ? `<div class="chat-foot">${composer()}</div>` : ""}
+  <div class="chat-body">${turns.length ? hall() : ""}<div id="thread" class="thread" tabindex="0" role="region" aria-label="Conversation">${turns.length ? `${shrine()}<div class="turns">${thread()}</div>` : welcome()}</div>
+  ${turns.length ? `<div class="chat-foot">${composer()}</div>` : ""}</div>
   <p id="chat-said" class="sr-only" role="status"></p>
 </section>${shelf()}${chatList()}`;
 }
@@ -48,7 +48,7 @@ function budget(m: Mandate): string {
 }
 
 const welcome = () => `<div class="welcome">
-  ${scene({ seed: state.walletId, width: 1200, height: 200, prop: (ground) => mascot(600, ground(600) + 12, 128) })}
+  ${scene({ seed: state.walletId, width: 1200, height: 230, prop: () => templeOn(600, 222) })}
   <div class="welcome-body"><h2>What should your agent find out?</h2>
   <p>It reads the shop's price list, buys only what the answer needs, and pays from your wallet.</p>
   ${composer()}
