@@ -6,6 +6,7 @@ import type { RunResult } from "@agent/ai";
 import { toHex } from "@agent/constants";
 import { WEB_SHOP } from "@agent/web-shop-terms";
 import { keptAgents } from "../agent/keep";
+import { mandateState } from "./logic";
 import { setAssetUnit } from "../ui/format";
 
 export interface LocalPolicy {
@@ -53,7 +54,7 @@ export const state = {
   policies: {} as Record<number, LocalPolicy>,
   run: null as Run | null,
   /** The site has an AI model set up. */
-  aiReady: false,
+  aiReady: null as boolean | null,
   paymentFilter: "",
   tab: "payments" as "payments" | "changes",
 };
@@ -67,6 +68,11 @@ export function resetWallet(walletId: string) {
 export const isOwner = () => Boolean(state.ownerAddress && state.status && state.ownerAddress === state.status.owner);
 /** The agent this browser runs under a mandate, if its rules are still the ones in force. */
 export const keptFor = (m: Mandate) => keptAgents(state.walletId).find((a) => a.address === m.agent && a.commitment === toHex(m.commitment));
+/** The mandate the shopping page works with: the one in the address, or the newest that still runs here. */
+export function shopMandate(arg?: string): Mandate | undefined {
+  const mine = state.mandates.filter((m) => m.status < 2 && keptFor(m)).reverse();
+  return arg ? mine.find((m) => String(m.id) === arg) : (mine.find((m) => mandateState(m, nowSec()).live) ?? mine[0]);
+}
 /** The web shop takes one token, from wallets that use the site's verifier. */
 export const canRunHere = () => Boolean(state.status && state.status.token === WEB_SHOP.asset && WEB_SHOP.verifiers.includes(state.status.verifier));
 

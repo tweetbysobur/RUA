@@ -79,26 +79,30 @@ try {
   await page.locator("#start button").click();
   await confirm();
   await page.waitForSelector("[data-buy]", { timeout: 90_000 });
-  check(/#\/mandates\/1$/.test(page.url()), "one signature starts the agent and opens its mandate");
+  check(/#\/shop\/1$/.test(page.url()), "one signature starts the agent and opens its shop");
   await shot("3-agent-ready");
 
   const first = await buy("Network snapshot");
   if (!first.startsWith("Network snapshot bought")) throw new Error(first);
   check(first.startsWith("Network snapshot bought") && first.includes('"protocol"'), "the agent pays and gets the item", first.replace(/\s+/g, " ").slice(0, 160));
-  await page.waitForFunction(() => document.querySelector(".head .amount")?.textContent === "0.1 XLM").catch(() => {});
-  check((await text(".head .amount")) === "0.1 XLM", "the mandate shows what was spent");
+  const left = async (xlm) => {
+    await page.waitForFunction((x) => document.querySelector(".head .amount")?.textContent === x, `${xlm} XLM`).catch(() => {});
+    return (await text(".head .amount")) === `${xlm} XLM`;
+  };
+  check(await left(ai ? "0.6" : "0.3"), "the page shows what is left to spend");
   await shot("4-bought");
   const report = await buy("Full report");
   check(report.includes("over the per-payment limit") && report.includes("No transaction was sent"), "an item over the payment limit is refused");
   await shot("5-refused");
   check((await buy("Fee prices")).startsWith("Fee prices bought"), "it buys again after a refusal");
-  await page.waitForFunction(() => document.querySelector(".head .amount")?.textContent === "0.3 XLM").catch(() => {});
+  await left(ai ? "0.4" : "0.1");
   if (!ai) check((await buy("Fee prices")).includes("over the mandate budget"), "it stops at the total budget");
 
   if (ai) {
-    await page.waitForSelector("#ai-task");
+    await page.waitForSelector("#ai-task button:not([disabled])");
     await page.locator("#ai-task button").click();
-    await page.waitForFunction(() => /What the AI says|The AI stopped/.test(document.querySelector("#run")?.innerText ?? ""), null, { timeout: 150_000 });
+    if (shots) await page.waitForFunction(() => /bought/.test(document.querySelector("#run")?.innerText ?? ""), null, { timeout: 90_000 }).then(() => shot("7-ai-busy"), () => {});
+    await page.waitForFunction(() => /What it says|The AI stopped/.test(document.querySelector("#run")?.innerText ?? ""), null, { timeout: 150_000 });
     const said = await text("#run");
     console.log(said.replace(/^/gm, "      "));
     check(said.includes("Network snapshot bought") && said.includes("Fee prices bought"), "the AI model buys what the task needs");
@@ -108,10 +112,14 @@ try {
 
   await page.reload();
   await page.waitForSelector("[data-buy]");
-  check((await text()).includes("0.1 XLM remaining"), "after a reload the agent and its rules are still here");
+  check(await left("0.1"), "after a reload the agent and its rules are still here");
+  await page.getByRole("link", { name: "Mandate #1" }).click();
   await page.locator("#m-pause").click();
   await confirm();
   await page.locator("#m-resume").waitFor();
+  await shot("9-mandate");
+  await page.getByRole("link", { name: "Send this agent shopping" }).click();
+  await page.waitForSelector("[data-buy]");
   check((await buy("Network snapshot")).includes("paused or has ended"), "the contract refuses a paused mandate");
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -120,7 +128,7 @@ try {
   await page.goto(`${page.url().split("#")[0]}#/mandates/new`);
   await page.waitForSelector("#start");
   check(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), "the rules form fits a phone");
-  await shot("7-phone-rules");
+  await shot("10-phone-rules");
   await page.goto(`${page.url().split("#")[0]}#/activity`);
   await page.locator('a[href^="#/receipt/"]').first().click();
   check(await has("Every check passed", 30_000), "the receipt passes every check");

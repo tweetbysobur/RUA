@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { MAX_TASK } from "../src/web-shop-terms.js";
-import { brake, readConversation } from "../src/web-ai.js";
+import { brake, readConversation, settingsFrom } from "../src/web-ai.js";
 
 const task = { role: "user", content: "What is the latest ledger?" };
 
@@ -24,4 +24,12 @@ test("nobody can bring their own instructions or a long job", () => {
 test("one visitor cannot use up the model", () => {
   const ok = brake(2, 1000);
   assert.deepEqual([ok("a", 0), ok("a", 1), ok("a", 2), ok("b", 2), ok("a", 2000)], [true, true, false, true, true]);
+});
+
+test("the key alone chooses the service, and never goes to another one", () => {
+  assert.equal(settingsFrom({ AI_API_KEY: "sk-ft-v1-x" }).baseUrl, "https://api.fortytwo.network/v1");
+  assert.equal(settingsFrom({ AI_API_KEY: "other" }).baseUrl, "https://api.z.ai/api/paas/v4");
+  assert.equal(settingsFrom({ AI_API_KEY: "sk-ft-v1-x", AI_BASE_URL: "https://ai.example/v1", AI_MODEL: "m" }).baseUrl, "https://ai.example/v1");
+  assert.throws(() => settingsFrom({ AI_API_KEY: "sk-ft-v1-x", AI_BASE_URL: "https://ai.example/v1" }));
+  assert.throws(() => settingsFrom({}));
 });

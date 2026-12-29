@@ -46,11 +46,12 @@ A dashboard started this way always opens that wallet. To act as its owner, firs
 | Address | Screen | What it shows | What the owner can do |
 | --- | --- | --- | --- |
 | `#/` | Overview | Balance, wallet state, open mandates, recent payments, anything that needs a look. A new wallet shows its first steps | Pause or resume all payments, accept ownership, add money |
+| `#/shop`, `#/shop/:id` | AI shopper | What an agent started in this browser may still spend, what the demo shop sells, and how the last purchase ended | Ask an AI model to shop, or buy one item |
 | `#/agents` | Agents | Each agent address, what it spent, its active mandates | |
 | `#/agents/:address` | One agent | Its mandates and payments | |
 | `#/mandates` | Mandates | Each mandate with status, spent, payments, agent and end time | Open **New mandate** |
 | `#/mandates/new` | New mandate | A form for the rules of an agent that runs in this browser, and one for an agent on your own computer | Start an agent, create a mandate |
-| `#/mandates/:id` | One mandate | Status, spent, agent, window, commitment and its payments. Load your policy file to see budget, limit and shops, read in your browser only | Send an agent you started here to buy, let an AI model choose, pause, resume, complete, revoke, change the end time, replace the policy |
+| `#/mandates/:id` | One mandate | Status, spent, agent, window, commitment and its payments. Load your policy file to see budget, limit and shops, read in your browser only | Pause, resume, complete, revoke, change the end time, replace the policy |
 | `#/activity` | Payments | Payments and changes, newest first, with a filter by mandate | |
 | `#/receipt/:tx` | Receipt | One payment checked against the ledger, line by line | Download the receipt |
 | `#/analytics` | Spending | Payments by day, and totals by merchant and by mandate | |

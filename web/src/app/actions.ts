@@ -5,8 +5,7 @@ import { esc, formatAmount, formatXlm, isContractId, parseAmount, short, when } 
 import { icon } from "../ui/icons";
 import { toast } from "../ui/toast";
 import { siteWallet } from "./home";
-import { parseRoute } from "./logic";
-import { type Run, keptFor, nowSec, state } from "./state";
+import { type Run, keptFor, nowSec, state, shopMandate } from "./state";
 import { keepAgent } from "../agent/keep";
 import { type PolicyFile, commitmentOf, newSalt } from "../agent/prover";
 import { buy, newAgent } from "../agent/run";
@@ -232,7 +231,8 @@ export function wire(hooks: Hooks, page: string, arg?: string) {
       }
     });
   }
-  if (page === "mandates" && arg) wireAgent(hooks, Number(arg));
+  const running = page === "mandates" ? state.mandates.find((m) => String(m.id) === arg) : page === "shop" ? shopMandate(arg) : undefined;
+  if (running) wireAgent(hooks, running.id);
   onSubmit("start", hooks, async () => {
     const limit = parseAmount(value("s-limit"));
     const budget = parseAmount(value("s-budget"));
@@ -263,7 +263,7 @@ export function wire(hooks: Hooks, page: string, arg?: string) {
         async () => {
           await hooks.load();
           const made = state.walletId === wallet && state.mandates.find((m) => m.agent === agent.address);
-          if (made) location.hash = `#/mandates/${made.id}`;
+          if (made) location.hash = `#/shop/${made.id}`;
         },
       );
     } finally {
@@ -304,7 +304,8 @@ function wireAgent(hooks: Hooks, id: number) {
     askedAi = true;
     void aiReady().then((ready) => {
       state.aiReady = ready;
-      if (ready && !state.run?.busy) hooks.render();
+      // Only the shopping page shows it, and a drawing must not wipe a question being typed.
+      if (document.getElementById("ask") && !state.run?.busy) hooks.render();
     });
   }
   const mandate = state.mandates.find((m) => m.id === id);
@@ -328,7 +329,7 @@ function wireAgent(hooks: Hooks, id: number) {
       const box = document.getElementById("run");
       if (state.run !== run || !box) return;
       document.querySelectorAll<HTMLButtonElement>("[data-buy], #ai-task button").forEach((b) => (b.disabled = run.busy));
-      box.innerHTML = runResult(Number(parseRoute(location.hash).arg));
+      box.innerHTML = runResult(id);
     };
     draw();
     try {
@@ -357,7 +358,9 @@ function wireAgent(hooks: Hooks, id: number) {
     const task = value("ai-text");
     if (!task) throw new Error("Write what the AI should find out.");
     void start("AI shopper", { task }, async (run, step) => {
-      run.ai = { task, ...(await shopFor(state.walletId, id, agent, task, step)) };
+      run.ai = { task, purchases: [] };
+      const result = await shopFor(state.walletId, id, agent, task, step, (p) => run.ai!.purchases!.push(p));
+      run.ai = { task, ...result };
     });
   });
 }

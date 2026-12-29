@@ -927,12 +927,42 @@ h2.address {
   }
 }
 
-/* An agent that runs in this browser: what it can buy, and what happened. */
+/* The shopping page: the question, the shelf, and what happened. */
 .goods li > div:first-child {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
   align-items: center;
 }
-#run:not(:empty) {
-  border-top: var(--border);
+.goods small {
+  display: block;
+}
+#ai-task {
+  display: grid;
+  gap: var(--s3);
+  justify-items: start;
+}
+#ai-task label {
+  width: 100%;
+}
+#ai-task p,
+#ask p {
+  margin: 0;
+}
+#ai-text {
+  resize: vertical;
+}
+#run:empty {
+  display: none;
+}
+#run {
+  max-width: none;
+  padding: 0;
+}
+#run h2 {
+  margin: 0;
+}
+#run .bought + h2 {
+  margin-top: var(--s5);
 }
 #run p {
   margin: var(--s2) 0 0;
@@ -942,28 +972,8 @@ h2.address {
   max-height: 260px;
   overflow: auto;
 }
-#start .doc,
-#start .note,
-#start .row {
-  grid-column: 1 / -1;
-}
-#ai-task {
-  display: grid;
-  gap: var(--s2);
-  justify-items: start;
-  border-top: var(--border);
-}
-#ai-task label {
-  width: 100%;
-}
-#ai-task p {
-  margin: 0;
-}
-#ai-text {
-  width: 100%;
-  resize: vertical;
-}
 #run .answer {
+  max-width: 75ch;
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
@@ -973,4 +983,15 @@ h2.address {
   margin: var(--s3) 0 0;
   padding: 0;
   list-style: none;
+}
+#run .bought li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s3);
+  align-items: baseline;
+}
+#start .doc,
+#start .note,
+#start .row {
+  grid-column: 1 / -1;
 }

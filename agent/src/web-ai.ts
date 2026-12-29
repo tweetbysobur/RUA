@@ -10,8 +10,11 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { MAX_TURNS, type Message, type Model, SYSTEM, TOOLS, chatModel, modelSettings } from "./ai.js";
 import { MAX_TASK } from "./web-shop-terms.js";
 
-/** Used when the site sets only AI_API_KEY. */
-const DEFAULTS = { AI_BASE_URL: "https://api.z.ai/api/paas/v4", AI_MODEL: "glm-5.3" };
+/** Used when the site sets only AI_API_KEY. A Fortytwo key says so in its first letters. */
+export const defaultsFor = (key = "") =>
+  key.trim().startsWith("sk-ft-")
+    ? { AI_BASE_URL: "https://api.fortytwo.network/v1", AI_MODEL: "qwen/qwen4-35b-a3b" }
+    : { AI_BASE_URL: "https://api.z.ai/api/paas/v4", AI_MODEL: "glm-5.3" };
 const MAX_BYTES = 40_000;
 /** Steps one visitor may ask for in ten minutes: about six tasks. */
 const MAX_STEPS = 40;
@@ -48,9 +51,15 @@ export function brake(max = MAX_STEPS, windowMs = WINDOW_MS) {
   };
 }
 
+/** An address without a model, or the other way round, would mix two services. */
+export function settingsFrom(env: Record<string, string | undefined>) {
+  const own = env.AI_BASE_URL?.trim() || env.AI_MODEL?.trim();
+  return modelSettings(own ? env : { ...env, ...defaultsFor(env.AI_API_KEY) });
+}
+
 function modelFrom(env: Record<string, string | undefined>): Model | null {
   try {
-    return chatModel(modelSettings({ ...env, AI_BASE_URL: env.AI_BASE_URL || DEFAULTS.AI_BASE_URL, AI_MODEL: env.AI_MODEL || DEFAULTS.AI_MODEL }), fetch, 1_500, { maxTokens: 3_000, timeoutMs: 45_000 });
+    return chatModel(settingsFrom(env), fetch, 1_500, { maxTokens: 3_000, timeoutMs: 45_000 });
   } catch {
     return null;
   }

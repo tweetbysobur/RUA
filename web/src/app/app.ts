@@ -258,6 +258,7 @@ function screen(): string {
   if (!state.status) return views.pendingView();
   if (page === "agents") return arg ? views.agentView(arg) : views.agentsView();
   if (page === "mandates") return arg === "new" ? views.newMandateView() : arg ? views.mandateView(Number(arg)) : views.mandatesView();
+  if (page === "shop") return views.shopView(arg);
   if (page === "activity") return views.activityView();
   if (page === "analytics") return views.analyticsView();
   if (page === "alerts") return views.alertsView();

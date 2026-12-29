@@ -15,6 +15,7 @@ export function parseRoute(hash: string): Route {
 export function routeEntity(route: Route): string | null {
   if (!route.arg) return null;
   if (route.page === "mandates" && /^\d+$/.test(route.arg)) return `mandate:${route.arg}`;
+  if (route.page === "shop") return `mandate:${route.arg}`;
   if (route.page === "agents") return `agent:${route.arg}`;
   if (route.page === "receipt") return `payment:${route.arg}`;
   return null;

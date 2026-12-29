@@ -190,10 +190,10 @@ You are the owner of this wallet, and only you can change it. When you sign in a
 
 1. Press **Set the rules**. Choose the most your agent may pay at once, the most in total, and how many days it may work.
 2. Press **Start my agent**, then **Confirm in wallet**, and sign once.
-3. Press **Buy** next to **Network snapshot**. Your agent asks the shop, makes the proof and pays 0.1 XLM. It takes about 10 seconds.
+3. The **AI shopper** page opens. Press **Buy** next to **Network snapshot**. Your agent asks the shop, makes the proof and pays 0.1 XLM. It takes about 10 seconds.
 4. Press **Buy** next to **Full report**. It costs 6 XLM. If your limit is lower, your agent is refused, and no money moves.
 
-**Let an AI model choose.** Under the shop's items, write what you want to know and press **Send the AI shopping**. The model reads the price list and decides what to buy. RUA checks each purchase against your rules. At the end you see the answer, what was bought and what was refused. The model sees your question, the price list and what it buys. It never sees your rules. You see this box only when the site has an AI model set up.
+**Let an AI model choose.** On the same page, under **Ask the AI**, write what you want to know and press **Send the AI shopping**. The model reads the price list and decides what to buy. RUA checks each purchase against your rules. You see what was bought, what was refused and the answer. The model sees your question, the price list and what it buys. It never sees your rules.
 
 The agent, your rules and the prover all run inside your browser. Your rules never reach our website or the ledger. They are saved in this browser only, so open the site in the same browser next time.
 
@@ -263,6 +263,7 @@ Open your wallet in the dashboard and sign in. As the owner you can do all of th
 | End one agent's permission for good | Mandates, then the mandate | **Revoke** |
 | Give an agent more or less time | Mandates, then the mandate | **Change end time** |
 | Change an agent's rules | Mandates, then the mandate | **Replace policy**. [How to write new rules](docs/your-own-agent.md#change-the-rules-later) |
+| Send your agent shopping | AI shopper | **Send the AI shopping**, or **Buy** |
 | Let a new agent pay | Mandates | **New mandate**. [How to write its rules](docs/your-own-agent.md#1-write-your-rules) |
 | Put money in | Overview | **Add money** |
 | Take your money out | Security | **Withdraw to my wallet** |
@@ -421,7 +422,7 @@ cargo test --release --locked --manifest-path contracts/Cargo.toml
 scripts/test-start.sh
 ```
 
-That is 139 tests. They also run on GitHub after every change. [What each test shows](docs/testing.md).
+That is 140 tests. They also run on GitHub after every change. [What each test shows](docs/testing.md).
 
 Want to change something? Run the tests first, then open a pull request.
 
