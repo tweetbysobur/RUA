@@ -12,8 +12,8 @@ import { MAX_TASK } from "./web-shop-terms.js";
 
 /** Used when the site sets only AI_API_KEY. A Fortytwo key says so in its first letters. */
 export const defaultsFor = (key = "") =>
-  key.trim().startsWith("sk-ft-")
-    ? { AI_BASE_URL: "https://api.fortytwo.network/v1", AI_MODEL: "qwen/qwen4-35b-a3b" }
+  key.replace(/\s+/g, "").startsWith("sk-ft-")
+    ? { AI_BASE_URL: "https://api.fortytwo.network/v1", AI_MODEL: "qwen/qwen4-35b-a3b", AI_SPARE_MODEL: "fortytwo/laser-blue" }
     : { AI_BASE_URL: "https://api.z.ai/api/paas/v4", AI_MODEL: "glm-5.3" };
 const MAX_BYTES = 40_000;
 /** Steps one visitor may ask for in ten minutes: about six tasks. */
@@ -53,6 +53,12 @@ export function brake(max = MAX_STEPS, windowMs = WINDOW_MS) {
   };
 }
 
+/** The reason a call failed, for the log, with the key taken out however it was broken up. */
+export function reason(err: unknown, key = ""): string {
+  const text = String((err as Error)?.message ?? err).replace(/bearer[\s\S]*/i, "Bearer [hidden]");
+  return key ? text.replaceAll(key, "[hidden]").replaceAll(key.replace(/\s+/g, ""), "[hidden]") : text;
+}
+
 /** An address without a model, or the other way round, would mix two services. */
 export function settingsFrom(env: Record<string, string | undefined>) {
   const own = env.AI_BASE_URL?.trim() || env.AI_MODEL?.trim();
@@ -61,7 +67,7 @@ export function settingsFrom(env: Record<string, string | undefined>) {
 
 function modelFrom(env: Record<string, string | undefined>): Model | null {
   try {
-    return chatModel(settingsFrom(env), fetch, 1_500, { maxTokens: 3_000, timeoutMs: 45_000 });
+    return chatModel(settingsFrom(env), fetch, 1_500, { maxTokens: 3_000, timeoutMs: 25_000 });
   } catch {
     return null;
   }
@@ -107,7 +113,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     const { content, tool_calls } = await model([{ role: "system", content: SYSTEM }, ...messages], TOOLS);
     send(200, { message: { role: "assistant", content: content ?? "", ...(tool_calls?.length ? { tool_calls } : {}) } });
   } catch (err) {
-    console.error(`ai error: ${(err as Error).message}`);
+    console.error(`ai error: ${reason(err, process.env.AI_API_KEY)}`);
     send(502, { error: "The AI model did not answer. Try again in a minute." });
   }
 }

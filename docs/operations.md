@@ -68,8 +68,9 @@ You can ask questions on the **AI shopper** page only when the site has a model.
 | `AI_API_KEY` | The API key of your AI service. Needed |
 | `AI_BASE_URL` | Its address |
 | `AI_MODEL` | Its model |
+| `AI_SPARE_MODEL` | Optional. Asked when the first model is busy or silent for 25 seconds |
 
-With a [Fortytwo](https://platform.fortytwo.network) or Z.ai key, leave the last two out. The site picks the service from the key, and uses `qwen/qwen4-35b-a3b` or `glm-5.3`. For any other service, set all three.
+With a [Fortytwo](https://platform.fortytwo.network) or Z.ai key, set only the key. The site picks the service from it, and uses `qwen/qwen4-35b-a3b` with `fortytwo/laser-blue` as the spare, or `glm-5.3`. For any other service, set the address and the model too.
 
 Anyone who opens the site can use the shopper, and you pay for the model. The function takes only shopping tasks of up to 300 characters, and slows down a visitor after 40 steps in ten minutes. That is a brake, not a guarantee, so also set a spending limit at your AI service.
 

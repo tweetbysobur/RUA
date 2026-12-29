@@ -8,11 +8,11 @@ Contract tests use real Groth16 proofs. Nothing in the payment authorization pat
 | --- | --- | --- |
 | Circuit and key ceremony | `cargo test --release --locked --manifest-path zk/Cargo.toml` | 16 |
 | Wallet and verifier contracts | `cargo test --release --locked --manifest-path contracts/Cargo.toml` | 21 |
-| Agent, prover, merchant, receipts | `(cd agent && npm ci && npm test)` | 60 |
+| Agent, prover, merchant, receipts | `(cd agent && npm ci && npm test)` | 62 |
 | Dashboard rules and alerts | `(cd web && npm ci && npm test)` | 30 |
 | Start script guards | `scripts/test-start.sh` | 16 |
 
-That is 143 tests. CI runs all of them on every push, plus formatting, lints, builds and a check of the [proving keys](../keys/README.md) against the public Powers of Tau. The start script guards run on Linux and on macOS.
+That is 145 tests. CI runs all of them on every push, plus formatting, lints, builds and a check of the [proving keys](../keys/README.md) against the public Powers of Tau. The start script guards run on Linux and on macOS.
 
 ## On testnet
 

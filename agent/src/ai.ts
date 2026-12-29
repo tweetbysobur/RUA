@@ -143,6 +143,8 @@ export async function runTask(task: string, model: Model, shop: Shop, log: Log =
 export interface ModelSettings {
   baseUrl: string;
   model: string;
+  /** Asked when the first model is busy or does not answer. */
+  spare?: string;
   key?: string;
 }
 
@@ -150,28 +152,41 @@ export interface ModelSettings {
 export function modelSettings(source: Record<string, string | undefined>): ModelSettings {
   const baseUrl = source.AI_BASE_URL?.trim().replace(/\/+$/, "");
   const model = source.AI_MODEL?.trim();
-  const key = source.AI_API_KEY?.trim();
+  // A key copied from a narrow page can bring line breaks along. No key holds a space.
+  const key = source.AI_API_KEY?.replace(/\s+/g, "");
   if (!baseUrl || !model) throw new Error("the AI agent has no model. Copy agent/ai.env.example to agent/ai.env and fill it in.");
   const { protocol, hostname } = new URL(baseUrl);
   const local = hostname === "localhost" || hostname === "127.0.0.1";
   if (protocol !== "https:" && !local) throw new Error("AI_BASE_URL must use https");
   if (!key && !local) throw new Error("AI_API_KEY is not set in agent/ai.env");
-  return { baseUrl, model, ...(key ? { key } : {}) };
+  // Checked here, because a request that fails on the key prints the key.
+  if (key && !/^[\x21-\x7e]+$/.test(key)) throw new Error("AI_API_KEY holds a character that no key has. Copy it again.");
+  const spare = source.AI_SPARE_MODEL?.trim();
+  return { baseUrl, model, ...(spare ? { spare } : {}), ...(key ? { key } : {}) };
 }
 
-/** Asks the model, and once more if the service is busy. */
+/** Asks the model, and once more if the service is busy or does not answer in time. */
 export function chatModel(s: ModelSettings, request: typeof fetch = fetch, waitMs = 3_000, caps: { maxTokens?: number; timeoutMs?: number } = {}): Model {
   return async (messages, tools) => {
-    for (let attempt = 1; ; attempt++) {
-      const res = await request(`${s.baseUrl}/chat/completions`, {
+    const ask = (model: string) =>
+      request(`${s.baseUrl}/chat/completions`, {
         method: "POST",
         headers: { "content-type": "application/json", ...(s.key ? { authorization: `Bearer ${s.key}` } : {}) },
-        body: JSON.stringify({ model: s.model, messages, tools, tool_choice: "auto", ...(caps.maxTokens ? { max_tokens: caps.maxTokens } : {}) }),
+        body: JSON.stringify({ model, messages, tools, tool_choice: "auto", ...(caps.maxTokens ? { max_tokens: caps.maxTokens } : {}) }),
         redirect: "error",
         signal: AbortSignal.timeout(caps.timeoutMs ?? 90_000),
       });
+    for (let attempt = 1; ; attempt++) {
+      let res: Response;
+      let reply: Message | undefined;
+      try {
+        res = await ask(attempt === 1 ? s.model : (s.spare ?? s.model));
+        if (res.ok) reply = ((await res.json()) as { choices?: { message?: Message }[] }).choices?.[0]?.message;
+      } catch (err) {
+        if (attempt === 1) continue;
+        throw err;
+      }
       if (res.ok) {
-        const reply = ((await res.json()) as { choices?: { message?: Message }[] }).choices?.[0]?.message;
         if (!reply) throw new Error("the AI service sent an empty answer");
         return reply;
       }

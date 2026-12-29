@@ -52,7 +52,13 @@ async function confirmed(hash: string): Promise<void> {
 export async function buy(walletId: string, mandateId: number, agent: KeptAgent, path: string, step: (text: string) => void): Promise<Bought> {
   step("Asking the shop for the item");
   const url = `${location.origin}${SHOP}${path}`;
-  const first = await fetch(url);
+  // Asking for the price costs nothing, so a request that got lost is made again.
+  const ask = async () => (await fetch(url).catch(() => null)) ?? new Response(null, { status: 503 });
+  let first = await ask();
+  if (first.status >= 500 || first.status === 429) {
+    await new Promise((r) => setTimeout(r, 1500));
+    first = await ask();
+  }
   const header = first.headers.get(HEADER_REQUIRED);
   if (first.status !== 402 || !header) throw new Error("The shop did not name a price. Try again in a minute.");
   const required = decodeHeader<PaymentRequired>(header);

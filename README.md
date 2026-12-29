@@ -422,7 +422,7 @@ cargo test --release --locked --manifest-path contracts/Cargo.toml
 scripts/test-start.sh
 ```
 
-That is 143 tests. They also run on GitHub after every change. [What each test shows](docs/testing.md).
+That is 145 tests. They also run on GitHub after every change. [What each test shows](docs/testing.md).
 
 Want to change something? Run the tests first, then open a pull request.
 

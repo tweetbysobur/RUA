@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { chatModel } from "../src/ai.js";
 import { MAX_TASK } from "../src/web-shop-terms.js";
-import { brake, readConversation, settingsFrom } from "../src/web-ai.js";
+import { brake, readConversation, reason, settingsFrom } from "../src/web-ai.js";
 
 const task = { role: "user", content: "What is the latest ledger?" };
 
@@ -40,4 +41,35 @@ test("a follow-up question is taken after an answer, and only there", () => {
   assert.deepEqual(readConversation({ messages: [task, answer, task] }), [task, answer, task]);
   assert.equal(readConversation({ messages: [task, { ...answer, tool_calls: [call] }, task] }), null);
   assert.equal(readConversation({ messages: [task, answer, { role: "user", content: "x".repeat(MAX_TASK + 1) }] }), null);
+});
+
+test("a key pasted with line breaks still works, and no key reaches the log", async () => {
+  const pasted = "sk-ft-\n v2-abc.de\n  f";
+  const s = settingsFrom({ AI_API_KEY: pasted });
+  assert.equal(s.key, "sk-ft-v2-abc.def");
+  assert.match(s.baseUrl, /fortytwo/);
+  assert.throws(() => settingsFrom({ AI_API_KEY: "sk-ft-…abc" }), (e: Error) => !e.message.includes("abc"));
+  // The message a runtime gives for a broken header repeats the header.
+  const err = await fetch("https://localhost", { headers: { authorization: `Bearer ${pasted}` } }).catch((e: Error) => e);
+  for (const text of [reason(err, pasted), reason(new Error(`Headers.append: "Bearer ${pasted}" is an invalid header value.`)), reason(new Error("no sk-ft-v2-abc.def"), pasted)]) assert.ok(!text.includes("abc"), text);
+});
+
+test("when a model stalls the spare one is asked, and only once", async () => {
+  let calls = 0;
+  const asked: string[] = [];
+  const stall = (times: number) => (async (_: unknown, init: RequestInit) => {
+    asked.push(JSON.parse(String(init.body)).model);
+    if (++calls > times) return Response.json({ choices: [{ message: { role: "assistant", content: "ok" } }] });
+    return new Promise((_ok, fail) => init.signal!.addEventListener("abort", () => fail(init.signal!.reason)));
+  }) as unknown as typeof fetch;
+  const ask = (times: number) => chatModel({ baseUrl: "https://ai.example", model: "m", spare: "other", key: "k" }, stall(times), 1, { timeoutMs: 20 })([], []);
+  // Keeps the process alive: a timeout signal alone does not.
+  const alive = setInterval(() => {}, 10);
+  assert.equal((await ask(1)).content, "ok");
+  assert.deepEqual(asked, ["m", "other"]);
+  assert.equal(calls, 2);
+  calls = 0;
+  await assert.rejects(ask(9));
+  assert.equal(calls, 2);
+  clearInterval(alive);
 });
