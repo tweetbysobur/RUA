@@ -1,6 +1,6 @@
 # Owner dashboard
 
-The dashboard shows a wallet, its mandates and its payments, checks receipts against the ledger and lets the owner act. It is plain TypeScript in [`web/`](../web), with no framework and no server. Your browser reads Stellar testnet itself.
+The dashboard shows a wallet, its mandates and its payments, checks receipts against the ledger and lets the owner act. It is plain TypeScript in [`web/`](../web), with no framework. Your browser reads Stellar testnet itself, so there is no database. The site has two small web functions: the demo shop, and the AI model behind the AI shopper.
 
 ## Sign in
 
@@ -47,6 +47,7 @@ A dashboard started this way always opens that wallet. To act as its owner, firs
 | --- | --- | --- | --- |
 | `#/` | Overview | Balance, wallet state, open mandates, recent payments, anything that needs a look. A new wallet shows its first steps | Pause or resume all payments, accept ownership, add money |
 | `#/shop`, `#/shop/:id` | AI shopper | A conversation with the agent that runs in this browser: your questions, its answers, each item bought or refused, and what it may still spend | Ask a question or a follow-up, buy one item from the price list, open or delete past chats |
+| `#/guide`, `#/guide/tour` | How to use it | The steps for the browser, ticked off as you do them, where the agent and the prover run, and the commands for your own computer. The second address starts the tour | Take the tour |
 | `#/agents` | Agents | Each agent address, what it spent, its active mandates | |
 | `#/agents/:address` | One agent | Its mandates and payments | |
 | `#/mandates` | Mandates | Each mandate with status, spent, payments, agent and end time | Open **New mandate** |
@@ -62,12 +63,14 @@ Each screen is made of panels. Press a panel's header to fold or open it, or **F
 
 Payments, spending and alerts cover the ledgers that public servers still keep, about 7 days. The screens say which ledgers those are.
 
+The **tour** lights up one part of each main page and says what it is for, in eight stops. **Take the tour** is on the sign in page, on Overview and on How to use it. A visitor walks it on the public demo wallet, and an owner on their own. Escape, **Leave the tour** or the browser's back button ends it.
+
 ## What you see in each state
 
 | State | What the screen says |
 | --- | --- |
 | Loading | Grey placeholders. Never a made-up figure |
-| Nothing there yet | What to do next, for example "Write a policy with `zkpay new-policy`, then create a mandate here with its commitment." |
+| Nothing there yet | What to do next, for example "They appear here once an agent pays from this wallet." |
 | A read failed | What failed, and a button to try again |
 | Site files blocked, missing or slow | "The page did not load" or "Still loading the page", with a Reload button. `web/index.html` draws it alone, so it needs no other file |
 | JavaScript off | "RUA needs JavaScript" and what to do |

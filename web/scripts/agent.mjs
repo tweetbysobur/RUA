@@ -92,7 +92,7 @@ try {
   await page.locator("#start button").click();
   check(await has("cannot be above the total", 5000), "a limit above the total is refused before anything is sent");
   await page.fill("#s-limit", "1");
-  await page.fill("#s-budget", ai ? "0.7" : "0.4");
+  await page.fill("#s-budget", ai ? "1.5" : "0.4");
   await page.fill("#s-limit", "0.3");
   await page.locator("#start button").click();
   await confirm();
@@ -107,19 +107,28 @@ try {
     await page.waitForFunction((x) => document.querySelector(".left")?.textContent === x, `${xlm} XLM`).catch(() => {});
     return (await text(".left")) === `${xlm} XLM`;
   };
-  check(await left(ai ? "0.6" : "0.3"), "the page shows what is left to spend");
+  check(await left(ai ? "1.4" : "0.3"), "the page shows what is left to spend");
   await shot("4-bought");
   const report = await buy("Full report");
   check(report.includes("over the per-payment limit") && report.includes("No money moved"), "an item over the payment limit is refused");
   await shot("5-refused");
   await accessible("a conversation");
   check((await buy("Fee prices")).startsWith("Fee prices bought"), "it buys again after a refusal");
-  await left(ai ? "0.4" : "0.1");
+  await left(ai ? "1.2" : "0.1");
   if (!ai) check((await buy("Fee prices")).includes("over the mandate budget"), "it stops at the total budget");
 
   if (ai) {
     await page.locator("#new-chat").click();
     await shot("6-welcome");
+    // The two questions the README and the guide tell people to try.
+    await ask("What is the latest ledger number?");
+    const latest = await ended();
+    check(/Network snapshot bought/.test(latest) && !/Fee prices bought/.test(latest), "the guide's first question buys one item", latest.replace(/\s+/g, " ").slice(0, 160));
+    await page.locator("#new-chat").click();
+    await ask("What does the full network report say?");
+    const full = await ended();
+    check(/Full report refused/.test(full), "the guide's second question is refused", full.replace(/\s+/g, " ").slice(0, 160));
+    await page.locator("#new-chat").click();
     await ask("What is the latest Stellar testnet ledger number, what is the median Soroban inclusion fee, and what does the full network report say?");
     if (shots) await page.waitForFunction(() => /bought/.test(document.querySelector("#thread")?.innerText ?? ""), null, { timeout: 90_000 }).then(() => shot("7-ai-busy"), () => {});
     const said = await ended(150_000);
@@ -131,15 +140,16 @@ try {
     const more = await ended();
     check(more.includes("30") && !more.includes("bought\n"), "a follow-up is answered from what it already bought", more.replace(/\s+/g, " ").slice(0, 120));
     await page.locator("#open-chats").click();
-    check((await page.locator("[data-chat]").count()) === 2, "past chats are kept");
+    check((await page.locator("[data-chat]").count()) === 4, "past chats are kept");
     await shot("8-chats");
     await page.locator("[data-chat]").last().click();
     check((await text("#thread")).includes("Buy Full report"), "a past chat opens again");
   }
 
+  const before = (await text(".left")).split(" ")[0];
   await page.reload();
   await page.waitForSelector("#open-shelf");
-  check(await left("0.1"), "after a reload the agent and its rules are still here");
+  check(await left(before), "after a reload the agent and its rules are still here");
   await page.getByRole("link", { name: "Mandate #1" }).click();
   await page.locator("#m-pause").click();
   await confirm();
@@ -165,6 +175,19 @@ try {
   await page.waitForSelector("#start");
   check(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), "the rules form fits a phone");
   await shot("10-phone-rules");
+  await page.goto(`${page.url().split("#")[0]}#/activity`);
+  await page.goto(`${page.url().split("#")[0]}#/guide`);
+  check((await page.locator('[data-fold="guide-browser"] .badge').count()) === 5, "the guide ticks the five steps that are done");
+  await shot("11-guide");
+  await page.locator("#tour").click();
+  await page.locator("#tour-next").click();
+  await page.waitForFunction(() => location.hash === "#/mandates/new" && !document.querySelector(".tour-light")?.hidden);
+  await page.locator("#tour-next").click();
+  await page.waitForFunction(() => location.hash === "#/shop" && !document.querySelector(".tour-light")?.hidden);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await shot("12-owner-tour");
+  await page.keyboard.press("Escape");
+  check((await page.locator("dialog.tour").count()) === 0, "the owner can take the tour and leave it");
   await page.goto(`${page.url().split("#")[0]}#/activity`);
   await page.locator('a[href^="#/receipt/"]').first().click();
   check(await has("Every check passed", 30_000), "the receipt passes every check");

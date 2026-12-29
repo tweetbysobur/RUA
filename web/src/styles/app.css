@@ -1026,6 +1026,12 @@ button.plain:hover:not(:disabled) {
   height: 200px;
   margin: var(--s5) auto var(--s2);
 }
+.chat.visitor {
+  height: auto;
+}
+.chat.visitor .welcome-body {
+  padding-bottom: var(--s6);
+}
 .thread {
   flex: 1;
   min-height: 0;
@@ -1299,4 +1305,82 @@ button.plain:hover:not(:disabled) {
 #start .note,
 #start .row {
   grid-column: 1 / -1;
+}
+
+/* The guided tour. The dialog fills the screen and lets the page show through. */
+dialog.tour {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  overflow: hidden;
+}
+dialog.tour::backdrop {
+  background: none;
+}
+.tour-light {
+  position: fixed;
+  border: 2px solid var(--gold);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 200vmax var(--scrim);
+}
+.tour-card {
+  position: fixed;
+  right: var(--s5);
+  bottom: var(--s5);
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: var(--s3);
+  width: min(400px, calc(100vw - 32px));
+  padding: var(--s4);
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+}
+.tour-text > * {
+  margin: 0;
+}
+.tour-text h2 {
+  margin: 2px 0 var(--s1);
+  font-size: var(--text-lg);
+}
+.tour-card .row {
+  grid-column: 1 / -1;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.tour-card .grow {
+  flex: 1;
+}
+@media (max-width: 640px) {
+  .tour-card {
+    right: var(--s4);
+    bottom: var(--s4);
+  }
+}
+/* The guide */
+.copy {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  max-width: 560px;
+}
+.copy pre {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: var(--s3);
+  overflow-x: auto;
+  background: var(--canvas);
+  border: var(--border);
+  border-radius: var(--radius-md);
+  font: var(--text-xs) / 1.6 var(--font-mono);
+}
+.first-steps li.more::before {
+  content: none;
 }

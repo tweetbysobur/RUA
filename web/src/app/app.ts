@@ -4,6 +4,7 @@ import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
 import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils";
 import { Networks as KitNetworks, SwkAppLightTheme } from "@creit.tech/stellar-wallets-kit/types";
 import { PASSPHRASE, client, findSiteWallet, readMandates, scanEvents, tokenName } from "../chain";
+import { FIXED_WALLET } from "../config";
 import { banner, failure } from "../ui/components";
 import { esc, isContractId, setAssetUnit, short, unitFor } from "../ui/format";
 import { hydrateIcons, icon } from "../ui/icons";
@@ -17,7 +18,9 @@ import { matchCut } from "./motion";
 import { readChain, within } from "./reach";
 import { receiptLoading, receiptResult } from "./receipt-view";
 import { resetWallet, showKeptRules, state } from "./state";
+import { guideView, wireGuide } from "./guide";
 import { shopView } from "./shop";
+import { startTour } from "./tour";
 import * as views from "./views";
 
 const modules = defaultModules();
@@ -86,8 +89,6 @@ async function load(): Promise<void> {
 const OTHER_NETWORK = "Your browser wallet is not on Testnet. Switch its network to Testnet before you sign.";
 /** Where an account keeps a wallet that was not made on the site, in this browser. */
 const homeKey = (account: string) => `rua.wallet.${account}`;
-/** Set when the site was built for one wallet, as scripts/start.sh prints it. */
-const FIXED_WALLET = import.meta.env.VITE_WALLET_ID as string | undefined;
 let finds = 0;
 
 /** An owner comes back to the wallet they opened last. */
@@ -260,6 +261,7 @@ function screen(): string {
   if (page === "agents") return arg ? views.agentView(arg) : views.agentsView();
   if (page === "mandates") return arg === "new" ? views.newMandateView() : arg ? views.mandateView(Number(arg)) : views.mandatesView();
   if (page === "shop") return shopView(arg);
+  if (page === "guide") return guideView();
   if (page === "activity") return views.activityView();
   if (page === "analytics") return views.analyticsView();
   if (page === "alerts") return views.alertsView();
@@ -298,6 +300,13 @@ function render() {
   document.getElementById("retry")?.addEventListener("click", () => void load());
   wireTabs();
   labelFoldAll();
+  wireGuide(startTour);
+  // The link #/guide/tour starts the tour once the wallet is on screen.
+  if (page === "guide" && arg === "tour" && state.status) {
+    history.replaceState(history.state, "", "#/guide");
+    shown = location.hash;
+    startTour();
+  }
   const box = typing === null ? null : (document.getElementById("ai-text") as HTMLTextAreaElement | null);
   box?.focus();
   box?.setSelectionRange(typing, typing);

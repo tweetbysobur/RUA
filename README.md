@@ -7,6 +7,7 @@
 **RUA is a wallet for AI agents. You set the spending rules. Your agent pays on its own, but it cannot break your rules. And nobody else can see what they are.**
 
 - **Website:** https://rua.abdulsobur.xyz
+- **New here?** [Take the tour](https://rua.abdulsobur.xyz/?wallet=CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS#/guide/tour). Eight short stops on a real wallet, with no account
 - **See it live:** [open a real wallet on the test network](https://rua.abdulsobur.xyz/?wallet=CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS#/)
 - **Code:** https://github.com/tweetbysobur/RUA
 - **Talk to us:** [X](https://x.com/tweetbysobur), [Telegram](https://t.me/tweetbysobur) or [email](mailto:tweetbysobur@gmail.com)
@@ -18,13 +19,14 @@
 1. [What we are building](#what-we-are-building)
 2. [How we got the idea](#how-we-got-the-idea)
 3. [How RUA solves it](#how-rua-solves-it)
-4. [Who it is for](#who-it-is-for)
-5. [How to use it](#how-to-use-it)
-6. [Words to know](#words-to-know)
-7. [Real payments you can check](#real-payments-you-can-check)
-8. [Good to know](#good-to-know)
-9. [For developers](#for-developers)
-10. [Contact the team](#contact-the-team)
+4. [Our guiding principles](#our-guiding-principles)
+5. [Who it is for](#who-it-is-for)
+6. [How to use it](#how-to-use-it)
+7. [Words to know](#words-to-know)
+8. [Real payments you can check](#real-payments-you-can-check)
+9. [Good to know](#good-to-know)
+10. [For developers](#for-developers)
+11. [Contact the team](#contact-the-team)
 
 ## What we are building
 
@@ -139,6 +141,19 @@ No money moved for the refused ones.
 | You want to stop | You can pause one agent, pause all of them, or take your money out |
 | You lose your own key | A second address can take over after a waiting time, if you set one before |
 
+## Our guiding principles
+
+Six rules guide every part of RUA. For each one you can see where the product keeps it.
+
+| We believe | How RUA keeps it | See it yourself |
+| --- | --- | --- |
+| **The contract decides, not the AI** | The AI only names what it wants to buy. The contract pays only with a valid proof | Ask for the 6 XLM report in [step 3](#step-3-start-an-agent-in-your-browser) |
+| **Your rules are your business** | The rules never go on the ledger or to our website. Only a code made from them does | Open mandate 1 in the [live wallet](https://rua.abdulsobur.xyz/?wallet=CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS#/mandates/1) |
+| **When in doubt, do not pay** | If something is missing, late or unclear, no money moves | [What stops a payment](docs/security.md) |
+| **You stay the owner** | Only your key can change the rules or take the money out. We have no key to your wallet | [The wallet contract](contracts/wallet/src/lib.rs) |
+| **Do not trust us, check** | Every payment is on the public ledger, and every receipt can be compared with it | Press **Check** next to any payment |
+| **Say only what is true** | The dashboard shows figures from the ledger, never made-up ones. We write down the limits too | [Good to know](#good-to-know) |
+
 ## Who it is for
 
 - **People who use AI agents.** Your agent can buy data, reports or online services while you do something else. It can never spend more than you allowed.
@@ -154,19 +169,21 @@ There are two ways to run RUA. Both use the same rules, the same proof and the s
 | | In your browser | On your computer |
 | --- | --- | --- |
 | **You need** | A web browser and a Stellar wallet | A Mac or Linux computer, and a terminal |
-| **You do** | [Steps 1 to 3](#step-1-look-at-a-live-wallet). Click, and sign once | [Steps 4 to 7](#step-4-run-an-agent-on-your-computer). Run one script |
+| **You do** | [Steps 1 to 3](#step-1-look-at-a-live-wallet). Click. You sign three times to set up, and never for a purchase | [Steps 4 to 7](#step-4-run-an-agent-on-your-computer). Run one script |
 | **Who chooses what to buy** | You, or an AI model | An AI model, or your own code |
 | **Shops** | Our demo shop | Any shop that supports RUA |
 | **Where the rules are** | In your browser | In a file on your computer |
 
 Start in the browser. Move to your computer when you want your own agent or your own shops.
 
+**The dashboard shows you the way.** Press **Take the tour** on the sign in page or on Overview, and it walks you through every main page. Then open **How to use it** in the menu. It has these same steps for both ways, with links to the right pages, and it ticks off what you have done.
+
 ### Step 1. Look at a live wallet
 
 You only need a web browser.
 
 1. Open the [live wallet](https://rua.abdulsobur.xyz/?wallet=CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS#/). You see the money in it, the open mandates and the last payments. A **mandate** is the permission you give to one agent.
-2. Click mandate 1. You see when it ends and how much the agent has spent. Next to the budget and the shops it says **Private**.
+2. Click mandate 1. You see when it ends and how much the agent has spent. Under **Private rules** you see only a code, the **policy commitment**. The budget, the limit and the shops are not there, because only the owner has them.
 3. Go back and press **Check** next to a payment. The page compares that payment with the public record, line by line.
 
 | A mandate | A receipt |
@@ -182,18 +199,21 @@ There is no email and no password. Your browser wallet is your account.
 1. Get a wallet for Stellar. [Varial](https://varialwallet.com), which used to be called Freighter, is a browser extension. Switch it to Testnet. [Albedo](https://albedo.link) needs no extension. It opens a small window each time it asks you to sign, so allow pop-ups for our site.
 2. Open [rua.abdulsobur.xyz](https://rua.abdulsobur.xyz) and press **Sign in**, then **Connect wallet**. Choose your wallet.
 3. Press **Create my wallet**, then **Confirm in wallet**, and sign. If your account is new, it gets free testnet XLM first.
-4. Press **Add money** to put some in, then **Confirm in wallet**, and sign.
+4. Under **Add money**, leave 10 in the box. Press **Add money**, then **Confirm in wallet**, and sign.
 
 You are the owner of this wallet, and only you can change it. When you sign in again, on any computer, it opens by itself.
 
-### Step 3. Start an agent with one click
+### Step 3. Start an agent in your browser
 
-1. Press **Set the rules**. Choose the most your agent may pay at once, the most in total, and how many days it may work.
+1. Press **Set the rules**. Choose the most your agent may pay at once, the most in total, and how many days it may work. To try it, use 0.3 and 0.7. The shop is our demo shop.
 2. Press **Start my agent**, then **Confirm in wallet**, and sign once.
-3. The **AI shopper** page opens. Press **Price list**, then **Buy** next to **Network snapshot**. Your agent asks the shop, makes the proof and pays 0.1 XLM. It takes about 10 seconds.
-4. Do the same with **Full report**. It costs 6 XLM. If your limit is lower, your agent is refused, and no money moves.
+3. The **AI shopper** page opens. Ask: *What is the latest ledger number?* An AI model reads the price list and picks the **Network snapshot**. Your agent asks the shop, makes the proof and pays 0.1 XLM. Then you get the answer. You do not sign, because your rules already allow it.
+4. Now ask: *What does the full network report say?* The report costs 6 XLM. That is over your limit, so it is refused and no money moves for it. The model may buy a cheaper item instead, if your rules allow it.
+5. Open **Payments** and press **Check** next to your payment. The page compares it with the public ledger.
 
-**Let an AI model choose.** On the same page, write what you want to know in the box and send it. The model reads the price list and decides what to buy. RUA checks each purchase against your rules. You see the answer, what was bought and what was refused, and you can ask a follow-up. The model sees your question, the price list and what it buys. It never sees your rules.
+**Want to choose yourself?** Press **Price list**, then **Buy** next to an item. The rules and the proof are the same, only without the AI model.
+
+**What the AI model sees.** Your question, the price list, and what was bought or refused. It never sees your rules or a key. It can be wrong, so RUA checks every purchase, whatever the model asks for.
 
 The agent, your rules and the prover all run inside your browser. Your rules never reach our website or the ledger. They are saved in this browser only, so open the site in the same browser next time.
 
@@ -275,7 +295,7 @@ Each button first shows you what will happen. Then you press **Confirm in wallet
 
 ### Step 6. Let an AI model do the shopping
 
-This is the AI shopper on your own computer. For the one in your browser, see [step 3](#step-3-start-an-agent-with-one-click).
+This is the AI shopper on your own computer. For the one in your browser, see [step 3](#step-3-start-an-agent-in-your-browser).
 
 You need an API key for an AI model. Any service that works like OpenAI chat and supports tool calls is fine.
 
@@ -326,6 +346,8 @@ Leave `scripts/start.sh --no-demo` running, save this file in the `agent/` folde
 | You see | Do this |
 | --- | --- |
 | The wallet does not open, or the page says your browser blocked its window | Press **Confirm in wallet**, not only **Add money**. Allow pop-ups for the site: look for the blocked window sign in the address bar. Then press the button again |
+| **Set the rules** shows a form for your own computer only | The one-click agent works in wallets made on our website. Sign in there and create one, or [follow this guide](docs/your-own-agent.md) |
+| The AI shopper has no box for questions | The AI model is not set up on that site. You can still buy from the **Price list**. [How to add a model](docs/operations.md#turn-on-the-ai-shopper-on-your-site) |
 | You closed the wallet's window | Nothing was sent. Press **Confirm in wallet** again |
 | `missing ...` or `... is too old` | Get the tool it names, then run the script again |
 | ``linker `cc` not found`` | Get a C compiler, from the table in step 4 |

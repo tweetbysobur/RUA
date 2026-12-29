@@ -3,6 +3,7 @@ import { MAX_TASK, WEB_SHOP } from "@agent/web-shop-terms";
 import { type Turn, pastChats } from "../agent/chats";
 import { itemAt } from "../agent/shopper";
 import type { Mandate } from "../chain";
+import { FIXED_WALLET } from "../config";
 import { badge, empty } from "../ui/components";
 import { esc, formatAmount, when } from "../ui/format";
 import { icon } from "../ui/icons";
@@ -19,7 +20,7 @@ const EXAMPLES = ["What is the latest Stellar testnet ledger number?", "What doe
 export const chatting = () => state.chat.turns.at(-1)?.busy === true;
 
 export function shopView(arg?: string): string {
-  if (!isOwner()) return `${title(NAME)}${empty("Only the owner's agent can shop here", state.ownerAddress ? "The connected account does not own this wallet." : "Sign in with the account that owns this wallet.")}`;
+  if (!isOwner()) return visitor();
   const m = shopMandate(arg);
   if (!m) {
     return `${title(NAME)}${empty(
@@ -39,6 +40,12 @@ export function shopView(arg?: string): string {
 </section>${shelf()}${chatList()}`;
 }
 
+/** For someone reading a wallet that is not theirs. */
+const visitor = () => `${title(NAME)}<section class="chat visitor"><div class="welcome">${art()}
+  <div class="welcome-body"><h2>Only the owner's agent can shop here</h2>
+  <p>In your own wallet, you ask your agent a question here. It reads the shop's price list, buys only what the answer needs, and pays inside your rules.</p>
+  ${FIXED_WALLET ? "" : `<a class="btn" href="${location.pathname}#/">Open my own wallet</a>`}</div></div></section>`;
+
 function budget(m: Mandate): string {
   const st = mandateState(m, nowSec());
   const rules = state.policies[m.id]!;
@@ -47,8 +54,10 @@ function budget(m: Mandate): string {
   return `<p class="note">${paused ? badge("stop", "Agent payments paused") : st.live ? "" : badge(st.tone, st.label)}<span><strong class="left">${formatAmount(left > 0n ? left : 0n)}</strong> left of ${formatAmount(rules.budget)}, up to ${formatAmount(rules.limit)} at once</span><a href="#/mandates/${m.id}" data-part="title">Mandate #${m.id}</a></p>`;
 }
 
+const art = () => scene({ seed: state.walletId, width: 1200, height: 230, prop: () => templeOn(600, 222) });
+
 const welcome = () => `<div class="welcome">
-  ${scene({ seed: state.walletId, width: 1200, height: 230, prop: () => templeOn(600, 222) })}
+  ${art()}
   <div class="welcome-body"><h2>What should your agent find out?</h2>
   <p>It reads the shop's price list, buys only what the answer needs, and pays from your wallet.</p>
   ${composer()}

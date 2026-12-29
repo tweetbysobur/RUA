@@ -141,6 +141,7 @@ function firstSteps(funded: boolean): string {
     body: `<ol class="first-steps pad">
     <li><h3>Add money ${funded ? badge("ok", "Done") : ""}</h3>${funded ? "" : `<p class="note">It moves from your account into this wallet, on Stellar testnet.</p>${addMoneyForm(true)}`}</li>
     <li><h3>Set its rules and start your agent</h3><p class="note">Choose how much it may spend. Your agent and your rules stay in this browser.</p><a class="btn${funded ? "" : " ghost"}" href="#/mandates/new">Set the rules</a></li>
+    <li class="more"><a href="#/guide">See every step</a></li>
   </ol>`,
   });
 }
@@ -151,7 +152,7 @@ export function overviewView(): string {
   const live = state.mandates.filter((m) => !ENDED.includes(mandateState(m, nowSec()).label));
   const recent = [...(state.events?.paid ?? [])].reverse().slice(0, 5);
   const isNew = isOwner() && !state.mandates.length;
-  return `${title("Overview", "", FOLD_ALL)}
+  return `${title("Overview", "", `<div class="row"><button id="tour" type="button" class="ghost small">Take the tour</button>${FOLD_ALL}</div>`)}
   ${s.recovery_eta > 0n ? banner("stop", `A recovery to ${mono(s.recovery_new_owner ?? "")} can finish after ${when(s.recovery_eta)}. <a href="#/security">Review it</a>`) : ""}
   ${top.length ? panel({ id: "look", icon: "bell", title: "Needs a look", body: alertList(top), link: `<a href="#/alerts">All alerts</a>` }) : ""}
   <div class="${isNew ? "stacked" : "pair"}">
@@ -483,6 +484,7 @@ export function gateView(): string {
       <button id="sign-in" type="button" class="full">${icon("wallet")}Connect wallet</button>
       <p class="or">or</p>
       <a class="btn ghost full" href="?wallet=${esc(DEMO_WALLET)}#/">Look at the public demo wallet</a>
+      <a class="btn ghost full" href="?wallet=${esc(DEMO_WALLET)}#/guide/tour">Take the tour</a>
       <p class="note">No wallet yet? Get <a href="https://varialwallet.com" target="_blank" rel="noreferrer">Varial</a>, which used to be called Freighter, and switch it to Testnet. Connecting only shares your address. It cannot move money.</p>`,
     );
   }

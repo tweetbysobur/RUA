@@ -169,7 +169,7 @@ const agent = await (async () => {
 })();
 await probe.context().close();
 
-const routes = ["", "shop", "agents", agent, "mandates", "mandates/1", "mandates/new", "activity", receipt, "analytics", "alerts", "security"];
+const routes = ["", "shop", "guide", "agents", agent, "mandates", "mandates/1", "mandates/new", "activity", receipt, "analytics", "alerts", "security"];
 if (runs("pages")) for (const [width, height] of [[1280, 800], [820, 1180], [375, 812]]) {
   const page = await newPage(width, height, { reducedMotion: "reduce" });
   await page.goto(url);
