@@ -61,7 +61,7 @@ To keep the agent and the rules apart, run the agent [on your own computer](your
 
 - **New owner.** The owner calls `propose_owner` and the new owner calls `accept_owner`. Both must sign, so a typo cannot lock the wallet.
 - **Lost key.** The owner can set a recovery address and a delay in advance. `start_recovery`, signed by the recovery address, pauses the wallet and starts the delay. The owner can cancel until `finish_recovery` is called, which works only after the delay. Payments stay paused until the owner resumes them.
-- **Delay.** At least 10 minutes on this testnet build, so tests can show it.
+- **Delay.** At least 10 minutes.
 - The recovery address cannot pay, withdraw or change mandates.
 
 | Scenario | Outcome |

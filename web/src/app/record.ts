@@ -1,4 +1,9 @@
+/** What a payment bought. The ledger has the shop's address and the exact price, and each of its items has a price of its own. */
+export const boughtItem = (p: { merchant: string; amount: bigint }): string | undefined =>
+  p.merchant === WEB_SHOP.payTo ? WEB_SHOP.items.find((i) => i.price === p.amount)?.name : undefined;
+
 /** What the AI may know about the open wallet: only what anyone can read on the ledger. The limits are not in it. */
+import { WEB_SHOP } from "@agent/web-shop-terms";
 import type { PaidEvent } from "../alerts";
 import type { Mandate, Status } from "../chain";
 import { formatAmount } from "../ui/format";
@@ -22,6 +27,6 @@ export function walletRecord(status: Pick<Status, "balance" | "paused">, mandate
       spent_so_far: formatAmount(m.spent),
       payments: Number(m.nonce),
     })),
-    latest_payments: [...paid].sort((a, b) => b.at - a.at).slice(0, 5).map((p) => ({ time: day(p.at), amount: formatAmount(p.amount), mandate: `Mandate #${p.mandate}` })),
+    latest_payments: [...paid].sort((a, b) => b.at - a.at).slice(0, 5).map((p) => ({ time: day(p.at), amount: formatAmount(p.amount), bought: boughtItem(p) ?? "an item from another seller", mandate: `Mandate #${p.mandate}` })),
   });
 }

@@ -10,6 +10,7 @@ import { assetUnit, esc, formatAmount, formatUnits, short, when } from "../ui/fo
 import { icon } from "../ui/icons";
 import { key, scene, traveller } from "../ui/scene";
 import { type AgentSummary, agentsFrom, mandateState, share, totalBy, windowPassed } from "./logic";
+import { boughtItem } from "./record";
 import { alerts, canRunHere, isOwner, keptFor, nowSec, state, thresholds } from "./state";
 
 type Payment = EventScan["paid"][number];
@@ -93,7 +94,7 @@ export function paymentCard(tx: string, pay: Payment | undefined): string {
     ${
       pay
         ? `<div class="amount" data-part="amount">${formatAmount(pay.amount)}</div>
-    <dl class="doc"><div><dt>Paid to</dt><dd>${mono(pay.merchant)}</dd></div><div><dt>When</dt><dd>${when(pay.at)}</dd></div></dl>`
+    <dl class="doc">${boughtItem(pay) ? `<div><dt>Bought</dt><dd>${esc(boughtItem(pay))}</dd></div>` : ""}<div><dt>Paid to</dt><dd>${mono(pay.merchant)}</dd></div><div><dt>When</dt><dd>${when(pay.at)}</dd></div></dl>`
         : ""
     }
   </div>`;
@@ -105,13 +106,13 @@ export function paymentsTable(pays: Payment[], mandateColumn = true): string {
     return empty("No payments in the range RPC still keeps", "They appear here once an agent pays from this wallet.");
   }
   return `<div class="table-card"><table class="payments ${mandateColumn ? "" : "one-mandate"}" role="table"><thead role="rowgroup"><tr role="row">
-    <th role="columnheader">Amount</th><th role="columnheader">Time</th><th role="columnheader">Merchant</th>${mandateColumn ? `<th role="columnheader">Mandate</th>` : ""}<th role="columnheader">Receipt</th></tr></thead><tbody role="rowgroup">
+    <th role="columnheader">Amount</th><th role="columnheader">Time</th><th role="columnheader">Bought from</th>${mandateColumn ? `<th role="columnheader">Mandate</th>` : ""}<th role="columnheader">Receipt</th></tr></thead><tbody role="rowgroup">
   ${pays
     .map(
       (p) => `<tr role="row" data-entity="payment:${esc(p.tx)}">
       <td role="cell" data-label="Amount"><strong data-part="amount">${formatAmount(p.amount)}</strong></td>
       <td role="cell" data-label="Time">${when(p.at)}</td>
-      <td role="cell" class="wide" data-label="Merchant">${mono(p.merchant)}</td>
+      <td role="cell" class="wide" data-label="Bought from">${boughtItem(p) ? `<strong class="item">${esc(boughtItem(p))}</strong>` : ""}${mono(p.merchant)}</td>
       ${mandateColumn ? `<td role="cell" data-label="Mandate"><a href="#/mandates/${p.mandate}">#${p.mandate}</a></td>` : ""}
       <td role="cell" data-label="Receipt"><a href="#/receipt/${esc(p.tx)}" data-part="title">Check<span class="sr-only"> the receipt for ${formatAmount(p.amount)}, ${when(p.at)}</span></a></td></tr>`,
     )
@@ -405,7 +406,7 @@ export function alertsView(): string {
 export function securityView(): string {
   const s = state.status!;
   const recovering = s.recovery_eta > 0n;
-  return `${title("Security", "", isOwner() ? FOLD_ALL : "")}${permission()}
+  return `${title("Security", "", isOwner() ? FOLD_ALL : "")}${s.recovery && s.recovery === state.ownerAddress ? "" : permission()}
   ${s.pending_owner && s.pending_owner === state.ownerAddress ? panel({ id: "accept", icon: "warn", title: "You were proposed as owner", body: `<div class="pad"><button id="accept-owner" type="button">Accept ownership</button></div>` }) : ""}
   ${panel({
     id: "who",
@@ -437,7 +438,24 @@ export function securityView(): string {
     <form id="recovery" class="row"><label>Recovery address (empty to remove)<input id="recovery-address" placeholder="G..." /></label><label>Delay in minutes, 10 or more<input id="recovery-minutes" inputmode="numeric" /></label><button type="submit" class="ghost">Set recovery</button></form></div>`,
   })}`
       : ""
-  }`;
+  }
+  ${s.recovery && s.recovery === state.ownerAddress ? recoverPanel() : ""}`;
+}
+
+/** For the recovery address: the only two things it can do. */
+function recoverPanel(): string {
+  const s = state.status!;
+  const ready = BigInt(nowSec()) >= s.recovery_eta;
+  return panel({
+    id: "recover",
+    icon: "key",
+    title: "Recover this wallet",
+    body: s.recovery_eta > 0n
+      ? `<div class="pad"><p>${ready ? "The delay has passed." : `You can finish after ${when(s.recovery_eta)}. The owner can cancel until then.`} The new owner will be ${mono(s.recovery_new_owner ?? "")}</p>
+      <button id="finish-recovery" type="button"${ready ? "" : " disabled"}>Finish recovery</button></div>`
+      : `<div class="pad"><p>You are the recovery address. Use this only if the owner lost their key. It pauses all agent payments, then you wait ${Number(s.recovery_delay) / 60} minutes.</p></div>
+      <div class="cells"><form id="start-recovery" class="row"><label>New owner address<input id="recovery-owner" value="${esc(state.ownerAddress)}" required /></label><button type="submit">Start recovery</button></form></div>`,
+  });
 }
 
 /** Sign in, then find or make the account's own wallet. Shown whenever no wallet is open. */

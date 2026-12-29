@@ -287,7 +287,10 @@ Open your wallet in the dashboard and sign in. As the owner you can do all of th
 | Let a new agent pay | Mandates | **New mandate**. [How to write its rules](docs/your-own-agent.md#1-write-your-rules) |
 | Put money in | Overview | **Add money** |
 | Take your money out | Security | **Withdraw to my wallet** |
+| Give the wallet to a new owner | Security | **Propose new owner**. The new owner signs in, opens this wallet and presses **Accept ownership** |
 | Prepare for a lost key | Security | **Set recovery** |
+| Take over after a lost key | Security, signed in as the recovery address | **Start recovery**, wait for the delay, then **Finish recovery** |
+| See what your agent bought | Payments, or the page of a mandate or an agent | **Check** opens the receipt |
 | See where the money went | Spending | |
 | See warnings about strange payments | Alerts | |
 

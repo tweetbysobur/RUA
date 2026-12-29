@@ -65,7 +65,9 @@ export interface WalletMethods {
   propose_owner(args: { new_owner: string }): Promise<Tx<null>>;
   accept_owner(): Promise<Tx<unknown>>;
   set_recovery(args: { recovery: string | undefined; delay: bigint }): Promise<Tx<unknown>>;
+  start_recovery(args: { new_owner: string }): Promise<Tx<unknown>>;
   cancel_recovery(): Promise<Tx<unknown>>;
+  finish_recovery(): Promise<Tx<unknown>>;
 }
 
 export type WalletClient = contract.Client & WalletMethods;

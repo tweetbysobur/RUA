@@ -240,7 +240,7 @@ Signed out and without a wallet in the address, every dashboard route shows the 
 | `web/src/agent/` | the agent, the prover and the chats that run in the browser |
 | `web/src/landing/` | landing page, its gatehouse (`doorways.ts`), its motion (`motion.ts`), the way in (`gate.ts`) and its images |
 | `web/src/config.ts` | demo wallet, verifier and repository address |
-| `web/scripts/` | `smoke.mjs`, `qa.mjs`, `signin.mjs`, `agent.mjs`, `owner.mjs`, `tour.mjs`, `shots.mjs`, `hero.py` |
+| `web/scripts/` | `smoke.mjs`, `qa.mjs`, `signin.mjs`, `agent.mjs`, `owner.mjs`, `security.mjs`, `tour.mjs`, `shots.mjs`, `hero.py` |
 
 Every value on screen comes from testnet, from a policy file the owner loads, or from browser settings. The only fixtures are in the tests and in `qa.mjs`, where they are labelled.
 

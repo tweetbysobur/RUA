@@ -228,6 +228,12 @@ try {
 
   const kept = await page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith("rua.agents."))))[0]);
   check(kept.policy.salt.length === 64 && !sent.some((r) => r.includes(kept.policy.salt) || r.includes(kept.secret) || r.includes("per_payment_limit")), "the rules and the agent's key never left the browser", `${sent.length} requests read`);
+  await page.goto(`${page.url().split("#")[0]}#/activity`);
+  check(await has("Network snapshot", 60_000), "Payments names what was bought");
+  await shot("13-payments");
+  await page.locator('a[href^="#/receipt/"]').first().click();
+  check(await has("Bought", 60_000), "the receipt names what was bought");
+  await shot("14-receipt");
   if (!ai) check(dropped >= 7, "every transaction landed once although its first answer was lost", `${dropped} answers lost`);
   check(errors.length === 0, `no page errors ${errors.slice(0, 3).join("; ")}`);
 } catch (err) {

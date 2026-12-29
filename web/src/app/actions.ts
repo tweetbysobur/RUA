@@ -1,5 +1,5 @@
 /** Owner actions: review with the real fee, then the wallet prompt, then the ledger. */
-import { type contract, rpc } from "@stellar/stellar-sdk";
+import { StrKey, type contract, rpc } from "@stellar/stellar-sdk";
 import { isUnreachable, pause } from "./lost";
 import { type WalletClient, addMoney, client, createWallet, ensureAccount, submit } from "../chain";
 import { esc, formatAmount, formatXlm, isContractId, parseAmount, short, when } from "../ui/format";
@@ -37,6 +37,11 @@ function hex32(s: string): Buffer {
   if (!/^[0-9a-f]{64}$/i.test(s)) throw new Error("A commitment is 64 hex characters, as zkpay prints it");
   return Uint8Array.from(s.match(/../g)!.map((h) => parseInt(h, 16))) as Buffer;
 }
+function account(id: string): string {
+  const address = value(id);
+  if (!StrKey.isValidEd25519PublicKey(address)) throw new Error("A Stellar account address starts with G and has 56 characters.");
+  return address;
+}
 const cancelled = (message: string) => /reject|declin|cancel/i.test(message);
 
 let sequence = 0;
@@ -49,7 +54,10 @@ export function closeReview() {
 /** A call on the open wallet. */
 function act(hooks: Hooks, title: string, detail: string, build: Build, after = hooks.load) {
   const wallet = state.walletId;
-  review(hooks, title, detail, wallet, async (signer) => build(await client(wallet, signer)), after);
+  review(hooks, title, detail, wallet, async (signer) => {
+    await ensureAccount(signer);
+    return build(await client(wallet, signer));
+  }, after);
 }
 
 /** After money moved: reads the wallet until the new balance is there, since one of testnet's servers can be a moment behind. Then says it. */
@@ -198,6 +206,11 @@ export function wire(hooks: Hooks, page: string, arg?: string) {
     ),
   );
   onClick("cancel-recovery", () => act(hooks, "Cancel recovery", "Ownership stays with you. Payments stay paused until you resume them.", (c) => c.cancel_recovery()));
+  onSubmit("start-recovery", hooks, () => {
+    const next = account("recovery-owner");
+    act(hooks, "Start recovery", `Agent payments stop now. After the delay, ${next} can become the owner. The owner can still cancel.`, (c) => c.start_recovery({ new_owner: next }));
+  });
+  onClick("finish-recovery", () => act(hooks, "Finish recovery", `${state.status!.recovery_new_owner} becomes the owner. Agent payments stay paused until they resume them.`, (c) => c.finish_recovery()));
   onClick("accept-owner", () => act(hooks, "Accept ownership", `You become the owner of ${state.walletId}.`, (c) => c.accept_owner()));
   onSubmit("add-money", hooks, () => {
     const amount = parseAmount(value("add-amount"));
@@ -210,11 +223,11 @@ export function wire(hooks: Hooks, page: string, arg?: string) {
     act(hooks, `Withdraw ${formatAmount(amount)}`, `Sent to ${to}. Not limited by any mandate.`, (c) => c.withdraw({ to, amount }), showBalance(hooks));
   });
   onSubmit("propose", hooks, () => {
-    const next = value("propose-owner");
+    const next = account("propose-owner");
     act(hooks, "Propose a new owner", `${next} becomes owner once they accept from their own wallet.`, (c) => c.propose_owner({ new_owner: next }));
   });
   onSubmit("recovery", hooks, () => {
-    const address = value("recovery-address");
+    const address = value("recovery-address") && account("recovery-address");
     const minutes = BigInt(value("recovery-minutes") || "0");
     if (address && minutes < 10n) throw new Error("The delay must be at least 10 minutes on this testnet build");
     act(

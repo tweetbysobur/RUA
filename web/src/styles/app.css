@@ -1400,3 +1400,6 @@ dialog.tour::backdrop {
 .first-steps li.more::before {
   content: none;
 }
+td .item {
+  display: block;
+}
