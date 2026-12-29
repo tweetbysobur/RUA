@@ -26,6 +26,10 @@
   border-right: var(--border);
   z-index: 30;
 }
+/* A short window scrolls the menu. Folded to icons it is short enough, and its tooltips must reach outside it. */
+#app:not(.collapsed) .sidebar {
+  overflow: hidden auto;
+}
 .side-head {
   display: flex;
   align-items: center;

@@ -176,7 +176,7 @@ There are two ways to run RUA. Both use the same rules, the same proof and the s
 
 Start in the browser. Move to your computer when you want your own agent or your own shops.
 
-**The dashboard shows you the way.** Press **Take the tour** on the sign in page or on Overview, and it walks you through every main page. Then open **How to use it** in the menu. It has these same steps for both ways, with links to the right pages, and it ticks off what you have done.
+**The dashboard shows you the way.** Press **Take the tour** on the sign in page or on Overview, and it walks you through every main page. Then open **How to use it**, at the bottom left of the menu, above your account. It has these same steps for both ways, with links to the right pages, and it ticks off what you have done.
 
 ### Step 1. Look at a live wallet
 
