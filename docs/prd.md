@@ -51,7 +51,7 @@ P0 is core, P1 supports it. Test IDs are listed in [testing.md](testing.md).
 - NFR-1 Fail closed: any missing, stale or unverifiable state means no payment.
 - NFR-2 Exact integers: amounts in the token's smallest unit (7 decimals for XLM and USDC). i128 on chain, u64 in the circuit, bigint in TypeScript, decimal strings in JSON. No floating point in any money path. The dashboard formats with bigint only.
 - NFR-3 Privacy: merchant list, per-payment limit, budget and task label never leave the owner's machine or browser except as a Poseidon commitment.
-- NFR-4 Proving time under 2 seconds. Measured at about 0.3 seconds on 4 cores.
+- NFR-4 Proving time under 2 seconds. Measured at about 0.3 seconds with `zkpay` on 4 cores, and at about 1 second with the browser prover.
 - NFR-5 pay must stay within Soroban resource limits. On testnet a payment costs 0.0026 to 0.0033 XLM.
 - NFR-6 Testnet only. Every script and service refuses another network passphrase.
 - NFR-7 No secrets in logs, URLs, command output or the repo.

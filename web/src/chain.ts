@@ -2,7 +2,7 @@
  * Everything the dashboard reads from or sends to Stellar. Values on screen
  * come from here, from the owner's own local file, or from local settings.
  */
-import { Account, Asset, Contract, type Keypair, Networks, TransactionBuilder, contract, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Account, Asset, Contract, Keypair, Networks, TransactionBuilder, contract, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
 import { toHex } from "@agent/constants";
 import type { PaidEvent, WalletEvent } from "./alerts";
@@ -101,12 +101,9 @@ export async function findSiteWallet(account: string): Promise<string | null> {
 
 /** A new account does not exist until it holds XLM. Friendbot gives it testnet XLM. */
 export async function ensureAccount(account: string) {
-  try {
-    await server.getAccount(account);
-    return;
-  } catch (err) {
-    if (!/not found/i.test((err as Error).message)) throw err;
-  }
+  // `server.getAccount` calls every failure "not found", a lost request too. This tells them apart.
+  const key = xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId: Keypair.fromPublicKey(account).xdrPublicKey() }));
+  if ((await server.getLedgerEntries(key)).entries.length) return;
   const res = await fetch(`https://friendbot.stellar.org/?addr=${encodeURIComponent(account)}`).catch(() => null);
   if (!res?.ok) throw new Error("Friendbot, the testnet faucet, did not give this account any XLM. Try again in a minute.");
 }

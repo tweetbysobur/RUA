@@ -119,7 +119,7 @@ sequenceDiagram
   S-->>A: Here is the data and a receipt
 ```
 
-Making a proof takes less than a second. The network fee for a payment is about 0.003 XLM. XLM is the coin of the Stellar network.
+Making a proof takes about a second. The network fee for a payment is about 0.003 XLM. XLM is the coin of the Stellar network.
 
 ### A real example
 
