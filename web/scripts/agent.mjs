@@ -140,7 +140,7 @@ try {
     await ask("What is the latest ledger number?");
     const latest = await ended();
     check(/Network snapshot bought/.test(latest) && !/Fee prices bought/.test(latest), "the guide's first question buys one item", latest.replace(/\s+/g, " ").slice(0, 160));
-    await page.locator("#new-chat").click();
+    // In the same chat, so the AI must not pass off the first item as the report.
     await ask("What does the full network report say?");
     const full = await ended();
     check(/Full report refused/.test(full), "the guide's second question is refused", full.replace(/\s+/g, " ").slice(0, 160));
@@ -155,8 +155,11 @@ try {
     await ask("Which protocol version was that?");
     const more = await ended();
     check(more.includes("30") && !more.includes("bought\n"), "a follow-up is answered from what it already bought", more.replace(/\s+/g, " ").slice(0, 120));
+    await ask("what is my latest mandate");
+    const mine = await ended();
+    check(/mandate #?1/i.test(mine) && !/bought\n|refused/i.test(mine), "it answers a question about the owner's own mandate", mine.replace(/\s+/g, " ").slice(0, 200));
     await page.locator("#open-chats").click();
-    check((await page.locator("[data-chat]").count()) === 4, "past chats are kept");
+    check((await page.locator("[data-chat]").count()) === 3, "past chats are kept");
     await shot("8-chats");
     await page.locator("[data-chat]").last().click();
     check((await text("#thread")).includes("Buy Full report"), "a past chat opens again");

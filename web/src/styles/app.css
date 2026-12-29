@@ -186,7 +186,9 @@ footer {
 .wallet-tools {
   flex-wrap: wrap;
 }
-#wallet-balance {
+#wallet-balance:not([hidden]) {
+  display: inline-flex;
+  align-items: baseline;
   white-space: nowrap;
 }
 #wallet-balance strong {

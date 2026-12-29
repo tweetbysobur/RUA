@@ -31,7 +31,7 @@ The website opens this wallet. The [main README](../README.md#real-payments-you-
 
 - `scripts/start.sh --fresh`: two payments land, four refusals send nothing
 - `scripts/start.sh --ai`: an AI model buys two items and is refused the third
-- `web/scripts/agent.mjs`, 29 December 2026: a new account creates a wallet, sets rules, starts an agent in the browser, buys two items and is refused when it breaks a rule. A second mandate takes 7.25 and 123.4567891 XLM as its rules, pays 6 XLM and stops when the wallet runs low. 27 of 27 checks passed. With `--ai`, an AI model then buys two items by itself, is refused the third and answers a follow-up without buying again: 29 of 29
+- `web/scripts/agent.mjs`, 29 December 2026: a new account creates a wallet, sets rules, starts an agent in the browser, buys two items and is refused when it breaks a rule. A second mandate takes 7.25 and 123.4567891 XLM as its rules, pays 6 XLM and stops when the wallet runs low. 27 of 27 checks passed. With `--ai`, an AI model then buys two items by itself, is refused the third and answers a follow-up without buying again: 30 of 30
 - The real Albedo wallet, 29 December 2026: a new account signs in, creates a wallet and adds 10 XLM. With its window blocked or closed the page says so, and the next try goes through
 - `web/scripts/signin.mjs`, 27 December 2026: a new account signs in, creates a wallet, adds money, withdraws, signs out and finds the same wallet on another device. 24 of 24 checks passed. A stand-in that signs replaces the wallet extension, here and in `agent.mjs`
 - `web/scripts/owner.mjs`: pause, resume, create a mandate, revoke it and withdraw from the dashboard, signed with the owner's key and confirmed by the ledger. A stand-in replaces the wallet extension

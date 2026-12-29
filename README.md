@@ -213,7 +213,7 @@ You are the owner of this wallet, and only you can change it. When you sign in a
 
 **Want to choose yourself?** Press **Price list**, then **Buy** next to an item. The rules and the proof are the same, only without the AI model.
 
-**What the AI model sees.** Your question, the price list, and what was bought or refused. It never sees your rules or a key. It can be wrong, so RUA checks every purchase, whatever the model asks for.
+**What the AI model sees.** Your question, the price list, what was bought or refused, and what anyone can read about your wallet on the ledger: its balance, mandates and payments. So you can also ask *What is my latest mandate?* It never sees your rules or a key. It can be wrong, so RUA checks every purchase, whatever the model asks for.
 
 The agent, your rules and the prover all run inside your browser. Your rules never reach our website or the ledger. They are saved in this browser only, so open the site in the same browser next time.
 

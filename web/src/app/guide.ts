@@ -50,7 +50,7 @@ export function guideView(): string {
     icon: "agent",
     title: "Where the agent and the proof are",
     body: `<dl class="doc pad">
-    <div><dt>AI model</dt><dd>Reads your question and the price list, and picks what to buy. It never sees your rules or a key.</dd></div>
+    <div><dt>AI model</dt><dd>Reads your question, the price list and what the ledger shows about your wallet. It picks what to buy. It never sees your rules or a key.</dd></div>
     <div><dt>Your agent</dt><dd>Runs in this browser with a key of its own. It asks for a proof, then pays.</dd></div>
     <div><dt>Your prover</dt><dd>Also runs in this browser. It knows your rules, and makes a zero-knowledge proof only if a payment fits them.</dd></div>
     <div><dt>Wallet contract</dt><dd>Holds the money on Stellar testnet. It checks the proof before it pays, and never learns the rules.</dd></div></dl>`,

@@ -83,7 +83,7 @@ A wallet made on the site can run its agent in the browser, with nothing to inst
 | Agent | `web/src/agent/run.ts` | Same steps as `agent/src/agent.ts`, with a key made in the browser |
 | Shop | `agent/src/web-shop.ts` | The demo shop as a web function under `/api/shop`. It checks payments with the same code as the local shop |
 | AI shopper | `web/src/agent/shopper.ts` | Runs the loop of `agent/src/ai.ts` in the browser. Each purchase goes through the agent above |
-| AI model | `agent/src/web-ai.ts` | A web function under `/api/ai` that holds the model's key. It gets the question, the price list and the items bought, and returns the next step |
+| AI model | `agent/src/web-ai.ts` | A web function under `/api/ai` that holds the model's key. It gets the question, the price list, the wallet's public record and the items bought, and returns the next step |
 
 The rules, their salt and the agent's key are saved in the browser's local storage. They are never sent to the site. `scripts/build-browser-prover.sh` rebuilds the prover after a change in `zk/`, and the web tests compare it with `zkpay`.
 

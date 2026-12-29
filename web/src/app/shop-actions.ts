@@ -1,10 +1,11 @@
 /** What the AI shopper's page does: ask, buy by hand, and open past chats. */
 import { type Turn, earlier, forgetChats, keepChat, pastChats, reopened } from "../agent/chats";
 import { buy } from "../agent/run";
-import { addressOf, aiReady, shopFor } from "../agent/shopper";
+import { addressOf, aiReady, itemAt, shopFor } from "../agent/shopper";
 import type { Hooks } from "./actions";
+import { walletRecord } from "./record";
 import { chatting, thread } from "./shop";
-import { emptyChat, keptFor, shopMandate, state } from "./state";
+import { emptyChat, keptFor, nowSec, shopMandate, state } from "./state";
 
 let askedAi = false;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T | null;
@@ -110,10 +111,10 @@ export function wireShop(hooks: Hooks, arg?: string) {
       e.preventDefault();
       const question = box.value.trim();
       if (!question || chatting()) return;
-      const before = earlier(state.chat.turns);
+      const before = earlier(state.chat.turns, (url) => itemAt(url)?.name ?? "");
       state.draft = "";
       void start(question, true, async (turn, step) => {
-        const result = await shopFor(state.walletId, mandate.id, agent, question, step, (p) => turn.purchases.push(p), before);
+        const result = await shopFor(state.walletId, mandate.id, agent, question, step, (p) => turn.purchases.push(p), walletRecord(state.status!, state.mandates, state.events?.paid ?? [], nowSec()), before);
         turn.answer = result.answer;
       });
       // The page was drawn again, with a new box.

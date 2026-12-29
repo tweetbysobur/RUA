@@ -41,6 +41,11 @@ test("the model buys what it can, hears of a refusal and still answers", async (
   assert.deepEqual(bought, [A, REPORT]);
   assert.deepEqual(r.purchases.map((p) => p.outcome), ["bought", "refused"]);
   assert.match(sent.at(-1)!.at(-1)!.content!, /^Refused/);
+  // It has the price list and the wallet's record before it says anything.
+  assert.deepEqual(sent[0]!.slice(-2).map((m) => m.content), ["price list", "There is no wallet record here."]);
+  const { model: asked, sent: heard } = scripted(say("Mandate 2."));
+  await runTask("task", asked, { ...s, wallet: async () => "balance 5" });
+  assert.equal(heard[0]!.at(-1)!.content, "balance 5");
 });
 
 test("one item is never paid for twice, and a refusal is never retried", async () => {

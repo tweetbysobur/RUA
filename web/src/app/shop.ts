@@ -15,7 +15,7 @@ import { title } from "./views";
 
 const NAME = "AI shopper";
 /** Each can be answered from what the demo shop sells. The last costs more than most limits allow. */
-const EXAMPLES = ["What is the latest Stellar testnet ledger number?", "What does a Soroban transaction pay to get into a ledger?", "What does the full network report say?"];
+const EXAMPLES = ["What is the latest Stellar testnet ledger number?", "What does a Soroban transaction pay to get into a ledger?", "What does the full network report say?", "What is my latest mandate?"];
 
 export const chatting = () => state.chat.turns.at(-1)?.busy === true;
 
@@ -67,7 +67,7 @@ function composer(): string {
   if (state.aiReady === false) {
     return `<div class="no-ai"><p>This site has no AI model set up. You choose the item, and your agent buys it.</p><button id="pick" type="button"${chatting() ? " disabled" : ""}>Open the price list</button></div>`;
   }
-  return `<form id="ai-task" class="composer"><label for="ai-text" class="sr-only">Ask your agent</label><textarea id="ai-text" rows="1" maxlength="${MAX_TASK}" placeholder="Ask about the Stellar network" required>${esc(state.draft)}</textarea><button type="submit" class="send"${chatting() || !state.aiReady ? " disabled" : ""}>${icon("send")}<span class="sr-only">Send</span></button></form>
+  return `<form id="ai-task" class="composer"><label for="ai-text" class="sr-only">Ask your agent</label><textarea id="ai-text" rows="1" maxlength="${MAX_TASK}" placeholder="Ask about Stellar or your wallet" required>${esc(state.draft)}</textarea><button type="submit" class="send"${chatting() || !state.aiReady ? " disabled" : ""}>${icon("send")}<span class="sr-only">Send</span></button></form>
   <p class="safety">${icon("lock", 16)}The AI never sees your spending rules. Your wallet checks every payment against them.</p>`;
 }
 

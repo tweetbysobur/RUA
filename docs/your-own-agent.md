@@ -125,7 +125,7 @@ if (result.refused) {
 
 It throws an error when something is broken, such as a prover that is not running or a payment that did not confirm. Do not pay again until you have checked the ledger.
 
-To hand this to a language model, see [`agent/src/ai.ts`](../agent/src/ai.ts). The model gets two tools, one that reads the price list and one that buys an item. Everything else stays out of its reach.
+To hand this to a language model, see [`agent/src/ai.ts`](../agent/src/ai.ts). The model gets three tools: read the price list, read the wallet's public record, and buy an item. Everything else stays out of its reach.
 
 ## Use the wallet you made on the website
 
