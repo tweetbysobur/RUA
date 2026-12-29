@@ -560,6 +560,7 @@ if (runs("owner")) {
     await page.locator("#m-policy button").click();
   });
   await review("mandates/new", "create mandate", async () => {
+    await page.evaluate(() => (document.querySelector("#create").closest("details").open = true));
     await page.fill("#c-agent", agent.split("/")[1]);
     await page.fill("#c-commitment", commitment);
     await page.fill("#c-from", new Date().toISOString().slice(0, 16));

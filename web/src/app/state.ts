@@ -2,6 +2,9 @@
 import { type Alert, DEFAULT_THRESHOLDS, type LocalBudgets, type ProverEvent, type Thresholds, computeAlerts } from "../alerts";
 import type { EventScan, Mandate, Status } from "../chain";
 
+import { toHex } from "@agent/constants";
+import { WEB_SHOP } from "@agent/web-shop-terms";
+import { keptAgents } from "../agent/keep";
 import { setAssetUnit } from "../ui/format";
 
 export interface LocalPolicy {
@@ -9,6 +12,19 @@ export interface LocalPolicy {
   limit: bigint;
   merchants: string[];
   task: string;
+  /** Made here and saved in this browser, not loaded from a file. */
+  kept?: boolean;
+}
+
+/** The last thing the agent in this browser did. */
+export interface Run {
+  mandate: number;
+  item: string;
+  busy: boolean;
+  step: string;
+  error?: string;
+  refused?: string;
+  bought?: { item: unknown; tx: string };
 }
 
 export const state = {
@@ -32,6 +48,7 @@ export const state = {
   proverEvents: [] as ProverEvent[],
   /** Policies the owner loaded from disk, kept in memory only. */
   policies: {} as Record<number, LocalPolicy>,
+  run: null as Run | null,
   paymentFilter: "",
   tab: "payments" as "payments" | "changes",
 };
@@ -39,10 +56,21 @@ export const state = {
 /** Nothing from one wallet may show under another. */
 export function resetWallet(walletId: string) {
   setAssetUnit("units");
-  Object.assign(state, { walletId, status: null, mandates: [], events: null, eventsError: "", loadError: "", loadedAt: 0, proverEvents: [], policies: {}, paymentFilter: "" });
+  Object.assign(state, { walletId, status: null, mandates: [], events: null, eventsError: "", loadError: "", loadedAt: 0, proverEvents: [], policies: {}, run: null, paymentFilter: "" });
 }
 
 export const isOwner = () => Boolean(state.ownerAddress && state.status && state.ownerAddress === state.status.owner);
+/** The agent this browser runs under a mandate, if its rules are still the ones in force. */
+export const keptFor = (m: Mandate) => keptAgents(state.walletId).find((a) => a.address === m.agent && a.commitment === toHex(m.commitment));
+/** The web shop takes one token, from wallets that use the site's verifier. */
+export const canRunHere = () => Boolean(state.status && state.status.token === WEB_SHOP.asset && WEB_SHOP.verifiers.includes(state.status.verifier));
+
+export function showKeptRules() {
+  for (const m of state.mandates) {
+    const p = keptFor(m)?.policy;
+    if (p) state.policies[m.id] = { budget: BigInt(p.budget), limit: BigInt(p.per_payment_limit), merchants: p.merchants, task: p.task, kept: true };
+  }
+}
 export const nowSec = () => Math.floor(Date.now() / 1000);
 
 export function thresholds(): Thresholds {

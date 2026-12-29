@@ -2,7 +2,7 @@
  * Everything the dashboard reads from or sends to Stellar. Values on screen
  * come from here, from the owner's own local file, or from local settings.
  */
-import { Account, Asset, Contract, Networks, TransactionBuilder, contract, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Account, Asset, Contract, type Keypair, Networks, TransactionBuilder, contract, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
 import { toHex } from "@agent/constants";
 import type { PaidEvent, WalletEvent } from "./alerts";
@@ -49,6 +49,7 @@ type Tx<T> = contract.AssembledTransaction<T>;
 export interface WalletMethods {
   status(): Promise<Tx<Status>>;
   mandate(args: { id: number }): Promise<Tx<contract.Result<Omit<Mandate, "id">>>>;
+  pay(args: { mandate_id: number; merchant: string; amount: bigint; reference: Buffer; proof: { a: Buffer; b: Buffer; c: Buffer } }): Promise<Tx<unknown>>;
   set_paused(args: { paused: boolean }): Promise<Tx<null>>;
   withdraw(args: { to: string; amount: bigint }): Promise<Tx<unknown>>;
   create_mandate(args: { agent: string; commitment: Buffer; valid_from: bigint; valid_until: bigint }): Promise<Tx<unknown>>;
@@ -79,6 +80,12 @@ export async function client(walletId: string, signer?: string): Promise<WalletC
   return (await contract.Client.from<WalletMethods>({ contractId: walletId, ...connection, ...(signer ? signing(signer) : {}) })) as WalletClient;
 }
 
+/** Signs with the key of an agent this browser runs. */
+export async function agentClient(walletId: string, agent: Keypair): Promise<WalletClient> {
+  const signer = { publicKey: agent.publicKey(), ...contract.basicNodeSigner(agent, PASSPHRASE) };
+  return (await contract.Client.from<WalletMethods>({ contractId: walletId, ...connection, ...signer })) as WalletClient;
+}
+
 /** The wallet `account` made on the site, or null if it has none. */
 export async function findSiteWallet(account: string): Promise<string | null> {
   const id = siteWallet(account);
@@ -87,7 +94,7 @@ export async function findSiteWallet(account: string): Promise<string | null> {
 }
 
 /** A new account does not exist until it holds XLM. Friendbot gives it testnet XLM. */
-async function ensureAccount(account: string) {
+export async function ensureAccount(account: string) {
   try {
     await server.getAccount(account);
     return;

@@ -73,6 +73,18 @@ sequenceDiagram
 
 If the network does not confirm the payment in time, the agent waits longer, then asks the wallet whether the reference was used. It never pays again without an answer.
 
+## The agent in the dashboard
+
+A wallet made on the site can run its agent in the browser, with nothing to install.
+
+| Part | Where | What it does |
+| --- | --- | --- |
+| Prover | `zk/browser`, built to `web/src/agent/prover.wasm` | The same circuit, proving key and rules as `zkpay`, in a web worker |
+| Agent | `web/src/agent/run.ts` | Same steps as `agent/src/agent.ts`, with a key made in the browser |
+| Shop | `agent/src/web-shop.ts` | The demo shop as a web function under `/api/shop`. It checks payments with the same code as the local shop |
+
+The rules, their salt and the agent's key are saved in the browser's local storage. The site has no server that could receive them. `scripts/build-browser-prover.sh` rebuilds the prover after a change in `zk/`, and the web tests compare it with `zkpay`.
+
 ## Trust boundaries
 
 ```mermaid
@@ -112,7 +124,7 @@ Rules that hold across the zones:
 
 ## Where it runs
 
-Stellar testnet only. You run the prover next to your policy files. The dashboard runs from your own copy or from [rua.abdulsobur.xyz](https://rua.abdulsobur.xyz), and reads the ledger straight from your browser.
+Stellar testnet only. You run the prover next to your policy files. If you start the agent in the dashboard, the prover runs in that browser instead. The dashboard runs from your own copy or from [rua.abdulsobur.xyz](https://rua.abdulsobur.xyz), and reads the ledger straight from your browser.
 
 The demo runs the owner, the agent and the shops on one machine, so owner and agent are separated by process and file, not by host. [Run the agent on another machine](your-own-agent.md#run-the-agent-on-another-machine) shows how to split them.
 

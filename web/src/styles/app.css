@@ -926,3 +926,24 @@ h2.address {
     display: inline-flex;
   }
 }
+
+/* An agent that runs in this browser: what it can buy, and what happened. */
+.goods li > div:first-child {
+  align-items: center;
+}
+#run:not(:empty) {
+  border-top: var(--border);
+}
+#run p {
+  margin: var(--s2) 0 0;
+}
+#run pre {
+  margin: var(--s2) 0 0;
+  max-height: 260px;
+  overflow: auto;
+}
+#start .doc,
+#start .note,
+#start .row {
+  grid-column: 1 / -1;
+}

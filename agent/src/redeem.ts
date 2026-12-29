@@ -25,7 +25,7 @@ function termsOf(r: ChallengeRecord) {
 }
 
 export async function redeem(args: {
-  store: ChallengeStore;
+  store: Pick<ChallengeStore, "get" | "markRedeemed">;
   view: LedgerView;
   trust: Trust;
   payment: PaymentPayload;

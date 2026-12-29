@@ -67,6 +67,7 @@ await shows("", "Agent payments allowed", "the dashboard shows payments allowed 
 const local = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 16);
 const before = await page.evaluate(() => document.querySelectorAll('#view a[href^="#/mandates/"]').length);
 await act("mandates/new", "create a mandate", async () => {
+  await page.evaluate(() => (document.querySelector("#create").closest("details").open = true));
   await page.fill("#c-agent", Keypair.random().publicKey());
   await page.fill("#c-commitment", `${"0".repeat(63)}1`);
   await page.fill("#c-from", local(-1));

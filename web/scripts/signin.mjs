@@ -92,7 +92,7 @@ await page.locator("#review-cancel").click();
 decline = false;
 await page.locator("#create-wallet").click();
 await confirm(page, "create");
-check(await has(page, "Three steps before your agent can pay", 120_000), "the wallet is created and opens");
+check(await has(page, "Two steps before your agent can pay", 120_000), "the wallet is created and opens");
 const wallet = walletIn(page);
 console.log(`      account ${person.publicKey()}\n      wallet  ${wallet}`);
 await shot(page, "4-new-wallet");

@@ -21,3 +21,5 @@ agent/agent-policy.json
 deployments/testnet.local.json
 # Public Powers of Tau file, downloaded by the key check
 *.ptau
+# Packed site, written by web/scripts/build-shop.mjs
+web/.vercel/

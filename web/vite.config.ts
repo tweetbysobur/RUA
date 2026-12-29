@@ -1,9 +1,22 @@
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite";
+import { type Connect, type Plugin, defineConfig } from "vite";
+import shop from "../agent/src/web-shop.js";
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
+/** The demo shop, which runs as a web function on the live site. */
+const shopHere: Connect.NextHandleFunction = (req, res, next) => (req.url?.startsWith("/api/shop") ? void shop(req, res) : next());
+const demoShop: Plugin = {
+  name: "demo-shop",
+  configureServer: (s) => void s.middlewares.use(shopHere),
+  configurePreviewServer: (s) => void s.middlewares.use(shopHere),
+};
+
 export default defineConfig({
+  plugins: [demoShop],
+  worker: { format: "es" },
+  // Only the public proving key and the shared code, never the private files next to them.
+  server: { fs: { allow: [".", "../agent/src", "../keys"] } },
   base: "./",
   define: { global: "globalThis" },
   resolve: {

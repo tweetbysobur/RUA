@@ -49,8 +49,8 @@ A dashboard started this way always opens that wallet. To act as its owner, firs
 | `#/agents` | Agents | Each agent address, what it spent, its active mandates | |
 | `#/agents/:address` | One agent | Its mandates and payments | |
 | `#/mandates` | Mandates | Each mandate with status, spent, payments, agent and end time | Open **New mandate** |
-| `#/mandates/new` | New mandate | A form for agent, commitment, start and end | Create a mandate |
-| `#/mandates/:id` | One mandate | Status, spent, agent, window, commitment and its payments. Load your policy file to see budget, limit and shops, read in your browser only | Pause, resume, complete, revoke, change the end time, replace the policy |
+| `#/mandates/new` | New mandate | A form for the rules of an agent that runs in this browser, and one for an agent on your own computer | Start an agent, create a mandate |
+| `#/mandates/:id` | One mandate | Status, spent, agent, window, commitment and its payments. Load your policy file to see budget, limit and shops, read in your browser only | Send an agent you started here to buy, pause, resume, complete, revoke, change the end time, replace the policy |
 | `#/activity` | Payments | Payments and changes, newest first, with a filter by mandate | |
 | `#/receipt/:tx` | Receipt | One payment checked against the ledger, line by line | Download the receipt |
 | `#/analytics` | Spending | Payments by day, and totals by merchant and by mandate | |
@@ -82,7 +82,8 @@ Payments, spending and alerts cover the ledgers that public servers still keep, 
 
 - Every value comes from testnet, from a policy file you loaded or from your browser's settings.
 - Every owner action has a review step, then your wallet's own prompt, then the ledger's answer.
-- Your policy file and your prover's admin token stay in the browser tab. They are never uploaded or saved.
+- A policy file you load and your prover's admin token stay in the browser tab. They are never uploaded or saved.
+- The rules and the key of an agent you start here are saved in this browser only. They are never uploaded.
 - Every screen works at 375px wide and by keyboard, and announces status messages.
 
 The checks behind this are in [Testing](testing.md#interface).

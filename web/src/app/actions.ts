@@ -1,12 +1,17 @@
 /** Owner actions: review with the real fee, then the wallet prompt, then the ledger. */
 import { type contract, rpc } from "@stellar/stellar-sdk";
-import { type WalletClient, addMoney, client, createWallet, submit } from "../chain";
+import { type WalletClient, addMoney, client, createWallet, ensureAccount, submit } from "../chain";
 import { esc, formatAmount, formatXlm, isContractId, parseAmount, short, when } from "../ui/format";
 import { icon } from "../ui/icons";
 import { toast } from "../ui/toast";
 import { siteWallet } from "./home";
-import { state } from "./state";
-import { txLink } from "./views";
+import { parseRoute } from "./logic";
+import { type Run, keptFor, nowSec, state } from "./state";
+import { keepAgent } from "../agent/keep";
+import { type PolicyFile, commitmentOf, newSalt } from "../agent/prover";
+import { buy, newAgent } from "../agent/run";
+import { WEB_SHOP } from "@agent/web-shop-terms";
+import { runResult, txLink } from "./views";
 
 export interface Hooks {
   say(text: string, error?: boolean): void;
@@ -213,6 +218,44 @@ export function wire(hooks: Hooks, page: string, arg?: string) {
       }
     });
   }
+  if (page === "mandates" && arg) wireAgent(hooks, Number(arg));
+  onSubmit("start", hooks, async () => {
+    const limit = parseAmount(value("s-limit"));
+    const budget = parseAmount(value("s-budget"));
+    if (limit > budget) throw new Error("The most it may pay at once cannot be above the total.");
+    const days = Number(value("s-days"));
+    if (!Number.isInteger(days) || days < 1 || days > 7) throw new Error("Choose 1 to 7 days.");
+    const policy: PolicyFile = { merchants: [WEB_SHOP.payTo], per_payment_limit: limit.toString(), budget: budget.toString(), task: value("s-task"), salt: newSalt() };
+    const wallet = state.walletId;
+    const button = document.querySelector<HTMLButtonElement>("#start button")!;
+    button.disabled = true;
+    try {
+      const commitment = await commitmentOf(policy);
+      if (state.walletId !== wallet) return;
+      const agent = newAgent();
+      // Saved before you sign, so a mandate never points at a key that is gone.
+      keepAgent(wallet, { ...agent, policy, commitment });
+      // Its own XLM for network fees. If the faucet is slow, the first purchase asks again.
+      void ensureAccount(agent.address).catch(() => {});
+      // A little in the past, because the ledger's clock can be behind this computer's.
+      const from = BigInt(nowSec() - 300);
+      const until = BigInt(nowSec() + days * 86_400);
+      review(
+        hooks,
+        "Start my agent",
+        `It may pay ${formatAmount(limit)} at once and ${formatAmount(budget)} in total, until ${when(until)}. Only a code made from these rules goes on the ledger.`,
+        wallet,
+        async (signer) => (await client(wallet, signer)).create_mandate({ agent: agent.address, commitment: hex32(commitment), valid_from: from, valid_until: until }),
+        async () => {
+          await hooks.load();
+          const made = state.walletId === wallet && state.mandates.find((m) => m.agent === agent.address);
+          if (made) location.hash = `#/mandates/${made.id}`;
+        },
+      );
+    } finally {
+      button.disabled = false;
+    }
+  });
   onSubmit("create", hooks, () => {
     const agent = value("c-agent");
     const commitment = hex32(value("c-commitment"));
@@ -237,5 +280,48 @@ export function wire(hooks: Hooks, page: string, arg?: string) {
     localStorage.setItem("rua.thresholds", JSON.stringify(t));
     hooks.render();
     hooks.say("Saved in this browser.");
+  });
+}
+
+/** The Buy buttons of an agent that runs in this browser. */
+function wireAgent(hooks: Hooks, id: number) {
+  const mandate = state.mandates.find((m) => m.id === id);
+  const agent = mandate && keptFor(mandate);
+  if (!agent) return;
+  onClick("save-rules", () => {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(agent.policy, null, 2)], { type: "application/json" }));
+    link.download = `rua-rules-mandate-${id}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  });
+  document.querySelectorAll<HTMLButtonElement>("[data-buy]").forEach((button) => {
+    button.onclick = async () => {
+      if (state.run?.busy) return;
+      const wallet = state.walletId;
+      const run: Run = { mandate: id, item: button.dataset.name!, busy: true, step: "Starting" };
+      state.run = run;
+      const draw = () => {
+        // The person may have moved to another page or wallet meanwhile.
+        const box = document.getElementById("run");
+        if (state.run !== run || !box) return;
+        document.querySelectorAll<HTMLButtonElement>("[data-buy]").forEach((b) => (b.disabled = run.busy));
+        box.innerHTML = runResult(Number(parseRoute(location.hash).arg));
+      };
+      draw();
+      try {
+        const result = await buy(wallet, id, agent, button.dataset.buy!, (step) => {
+          run.step = step;
+          draw();
+        });
+        if ("refused" in result) run.refused = result.refused;
+        else run.bought = result;
+      } catch (err) {
+        run.error = (err as Error).message;
+      }
+      run.busy = false;
+      draw();
+      if (run.bought && state.walletId === wallet) await hooks.load();
+    };
   });
 }

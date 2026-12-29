@@ -51,6 +51,10 @@ Your prover answers yes or no, so an agent can learn from the answers. `prover.j
 
 What remains: inside its refusal budget an agent can still learn a little each hour, for example whether one shop is approved. The [README](../README.md#good-to-know) says so too.
 
+## An agent in the browser
+
+An agent started in the dashboard keeps its key and your rules in one browser. Someone who can read that browser's storage can read the rules and pay the approved shop, up to the limits. They cannot raise a limit, pay anyone else or withdraw, because the contract still checks every proof and only the owner's wallet can change a mandate. To keep the agent and the rules apart, run the agent [on your own computer](your-own-agent.md).
+
 ## A new owner, or a lost owner key
 
 - **New owner.** The owner calls `propose_owner` and the new owner calls `accept_owner`. Both must sign, so a typo cannot lock the wallet.

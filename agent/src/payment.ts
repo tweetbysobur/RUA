@@ -11,11 +11,12 @@
  * a one-time challenge. The agent picks a secret, pays with reference =
  * sha256(challenge + secret), and reveals the secret only to the merchant.
  * Someone who copies the hash from the ledger does not know the secret.
+ *
+ * Browser-safe, so the dashboard's own agent speaks the same messages.
  */
-import { createHash } from "node:crypto";
-import { StrKey } from "@stellar/stellar-sdk";
+import { StrKey, hash } from "@stellar/stellar-sdk";
 
-import { NETWORK, TESTNET_PASSPHRASE } from "./constants.js";
+import { NETWORK, TESTNET_PASSPHRASE, toHex } from "./constants.js";
 
 export { NETWORK, TESTNET_PASSPHRASE };
 export const X402_VERSION = 2;
@@ -85,19 +86,24 @@ export interface SettleResponse {
 const HEX32 = /^[0-9a-f]{64}$/;
 
 export function encodeHeader(value: unknown): string {
-  return Buffer.from(JSON.stringify(value, (_k, v) => (typeof v === "bigint" ? v.toString() : v))).toString("base64");
+  const bytes = new TextEncoder().encode(JSON.stringify(value, (_k, v) => (typeof v === "bigint" ? v.toString() : v)));
+  return btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
 }
 
 export function decodeHeader<T>(value: string): T {
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(value)) throw new Error("header is not base64");
-  return JSON.parse(Buffer.from(value, "base64").toString("utf8")) as T;
+  return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(value), (c) => c.charCodeAt(0)))) as T;
 }
 
-/** reference = sha256(challenge bytes + secret bytes), both 32 bytes. */
-export function paymentReference(challengeHex: string, secretHex: string): Buffer {
+/** reference = sha256(challenge bytes + secret bytes), both 32 bytes. Hex. */
+export function paymentReferenceHex(challengeHex: string, secretHex: string): string {
   if (!HEX32.test(challengeHex) || !HEX32.test(secretHex)) throw new Error("challenge and secret must be 32 bytes of hex");
-  return createHash("sha256").update(Buffer.from(challengeHex, "hex")).update(Buffer.from(secretHex, "hex")).digest();
+  const bytes = Uint8Array.from((challengeHex + secretHex).match(/../g)!, (h) => parseInt(h, 16));
+  return toHex(hash(bytes as Buffer));
 }
+
+/** The same reference as a Buffer, for the Node side. */
+export const paymentReference = (challengeHex: string, secretHex: string): Buffer => Buffer.from(paymentReferenceHex(challengeHex, secretHex), "hex");
 
 export function isHex32(v: unknown): v is string {
   return typeof v === "string" && HEX32.test(v);

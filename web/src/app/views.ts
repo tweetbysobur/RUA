@@ -1,5 +1,6 @@
 /** Every dashboard screen, as HTML built from state. Reads only, no side effects. */
 import { toHex } from "@agent/constants";
+import { WEB_SHOP } from "@agent/web-shop-terms";
 import type { Alert } from "../alerts";
 import { EXPLORER, type EventScan, type Mandate } from "../chain";
 import { badge, banner, empty, failure, panel, skeleton } from "../ui/components";
@@ -9,7 +10,7 @@ import { assetUnit, esc, formatAmount, formatUnits, short, when } from "../ui/fo
 import { icon } from "../ui/icons";
 import { key, scene, traveller } from "../ui/scene";
 import { type AgentSummary, agentsFrom, mandateState, share, totalBy, windowPassed } from "./logic";
-import { alerts, isOwner, nowSec, state, thresholds } from "./state";
+import { alerts, canRunHere, isOwner, keptFor, nowSec, state, thresholds } from "./state";
 
 type Payment = EventScan["paid"][number];
 
@@ -136,11 +137,10 @@ function firstSteps(funded: boolean): string {
   return panel({
     id: "first-steps",
     icon: "steps",
-    title: "Three steps before your agent can pay",
+    title: "Two steps before your agent can pay",
     body: `<ol class="first-steps pad">
     <li><h3>Add money ${funded ? badge("ok", "Done") : ""}</h3>${funded ? "" : `<p class="note">It moves from your account into this wallet, on Stellar testnet.</p>${addMoneyForm(true)}`}</li>
-    <li><h3>Set up your agent</h3><p class="note">Your agent, your private rules and the program that checks them run on your computer. <a href="${REPOSITORY}/blob/main/docs/your-own-agent.md#use-the-wallet-you-made-on-the-website" target="_blank" rel="noreferrer">Follow the guide</a></p></li>
-    <li><h3>Give it a mandate</h3><p class="note">Name the agent, its rules and when they end. <a href="#/mandates/new">New mandate</a></p></li>
+    <li><h3>Set its rules and start your agent</h3><p class="note">Choose how much it may spend. Your agent and your rules stay in this browser.</p><a class="btn${funded ? "" : " ghost"}" href="#/mandates/new">Set the rules</a></li>
   </ol>`,
   });
 }
@@ -204,7 +204,7 @@ export function mandatesView(): string {
   const list = [...state.mandates].reverse();
   const actions = `<div class="row">${list.length > 1 ? FOLD_ALL : ""}${isOwner() ? `<a class="btn small" href="#/mandates/new">New mandate</a>` : ""}</div>`;
   return `${title("Mandates", list.length ? "The gate is open only while the mandate is active and the wallet is not paused. The traveller nears it as time runs out." : "", actions)}
-  ${list.length ? list.map(mandatePanel).join("") : empty("No mandates yet", `Write a policy with <code>zkpay new-policy</code>, then create a mandate here with its commitment.`)}`;
+  ${list.length ? list.map(mandatePanel).join("") : empty("No mandates yet", `A mandate lets one agent pay, within your rules. ${isOwner() ? `<a href="#/mandates/new">Start an agent</a>` : ""}`)}`;
 }
 
 export function mandateView(id: number): string {
@@ -220,6 +220,7 @@ export function mandateView(id: number): string {
     <dl class="doc tight"><div><dt>Agent</dt><dd><a class="mono" href="#/agents/${esc(m.agent)}">${esc(m.agent)}</a></dd></div>
     <div><dt>Window</dt><dd>${when(m.valid_from)} to ${when(m.valid_until)}</dd></div></dl>`,
   )}
+  ${isOwner() && m.status < 2 && keptFor(m) ? agentRunner(m) : ""}
   ${
     isOwner() && m.status < 2
       ? panel({
@@ -246,7 +247,8 @@ export function mandateView(id: number): string {
         ? `<div><dt>Budget</dt><dd>${formatAmount(local.budget)}<small>${formatAmount(local.budget - m.spent)} remaining</small></dd></div>
     <div><dt>Per payment</dt><dd>Up to ${formatAmount(local.limit)}</dd></div>
     <div><dt>Task</dt><dd>${esc(local.task)}</dd></div>
-    <div><dt>Approved merchants</dt><dd>${local.merchants.map(mono).join("<br />")}<small>From your policy file, loaded in this browser only. Not checked against the commitment.</small></dd></div>`
+    <div><dt>Approved merchants</dt><dd>${local.merchants.map(mono).join("<br />")}${local.kept ? "" : "<small>From your policy file, loaded in this browser only. Not checked against the commitment.</small>"}</dd></div>
+    ${local.kept ? `<div><dt>Where they are</dt><dd>Only in this browser<small>Save a copy to use them with your own prover.</small><button id="save-rules" type="button" class="ghost small">Save my rules</button></dd></div>` : ""}`
         : `<div><dt>Budget and merchants</dt><dd><label>Load your policy file to see them<input id="policy-file" type="file" accept="application/json" /></label><small>Read in this browser only, never uploaded.</small></dd></div>`
     }
   </dl>`,
@@ -254,21 +256,62 @@ export function mandateView(id: number): string {
   ${panel({ id: "mandate-payments", icon: "receipt", title: "Payments under this mandate", body: paymentsTable(pays, false) })}`;
 }
 
+/** Buy buttons for an agent that runs in this browser. */
+function agentRunner(m: Mandate): string {
+  const live = mandateState(m, nowSec()).live && !state.status!.paused;
+  return panel({
+    id: "run-agent",
+    icon: "shop",
+    title: "Send your agent shopping",
+    body: `<p class="pad note">${live ? "Your agent asks RUA's demo shop for an item, proves the price fits your rules, and pays from this wallet." : "Your agent cannot pay now, because the mandate is not active or the wallet is paused. Try it: the contract refuses."}</p>
+    <ul class="rows goods">${WEB_SHOP.items
+      .map((i) => `<li><div><span>${esc(i.name)}</span><strong>${formatAmount(i.price)}</strong><button type="button" class="small" data-buy="${esc(i.path)}" data-name="${esc(i.name)}"${state.run?.busy ? " disabled" : ""}>Buy<span class="sr-only"> ${esc(i.name)}</span></button></div></li>`)
+      .join("")}</ul>
+    <div id="run" role="status">${runResult(m.id)}</div>`,
+  });
+}
+
+/** What the agent is doing, or how its last purchase ended. */
+export function runResult(mandate: number): string {
+  const r = state.run;
+  if (!r || r.mandate !== mandate) return "";
+  const line = (tone: "ok" | "stop" | "plain", label: string, body: string) => `<div class="pad">${badge(tone, label)}${body}</div>`;
+  if (r.busy) return line("plain", r.item, `<p>${esc(r.step)}...</p>`);
+  if (r.refused) return line("stop", `${r.item} refused`, `<p>Your rules do not allow it: ${esc(r.refused)}. No transaction was sent and no money moved.</p>`);
+  if (r.error) return line("stop", `${r.item} not bought`, `<p>${esc(r.error)}</p>`);
+  if (!r.bought) return "";
+  return line("ok", `${r.item} bought`, `<p><a href="#/receipt/${esc(r.bought.tx)}">Check the receipt</a></p><p class="note">What the shop sent back:</p><pre>${esc(JSON.stringify(r.bought.item, null, 2))}</pre>`);
+}
+
 export function newMandateView(): string {
   if (!isOwner()) return `${title("New mandate")}${empty("Only the owner can create a mandate", state.ownerAddress ? "The connected account does not own this wallet." : "Sign in with the account that owns this wallet.")}`;
+  const here = canRunHere();
   return `<a href="#/mandates">Mandates</a>${title("New mandate")}
+  ${
+    here
+      ? panel({
+          id: "start-agent",
+          icon: "agent",
+          title: "Set the rules and start an agent",
+          body: `<form id="start" class="fields pad">
+    <label>Most it may pay at once, in ${assetUnit()}<input id="s-limit" inputmode="decimal" value="1" required /></label>
+    <label>Most it may spend in total, in ${assetUnit()}<input id="s-budget" inputmode="decimal" value="5" required /></label>
+    <label>What it is for<input id="s-task" value="Network data" maxlength="80" required /></label>
+    <label>Ends after, in days (1 to 7)<input id="s-days" type="number" min="1" max="7" value="7" required /></label>
+    <dl class="doc tight"><div><dt>Shop</dt><dd>RUA's demo shop, and no other<small class="mono">${esc(WEB_SHOP.payTo)}</small></dd></div></dl>
+    <p class="note">These rules and the agent's key are saved in this browser. The ledger gets only a code made from them. If you clear this browser, the agent is lost but your money is not.</p>
+    <div class="row"><button type="submit">Start my agent</button></div>
+  </form>`,
+        })
+      : ""
+  }
   ${panel({
-    id: "write-policy",
-    icon: "lock",
-    title: "1. Write the private policy on your computer",
-    body: `<div class="pad"><p><code>zkpay new-policy --merchant G... --per-payment-limit 50000000 --budget 200000000 --task "label" --out mandates/name.json</code></p>
-  <p class="note">It prints the commitment to paste below. The policy file stays with you and your prover.</p></div>`,
-  })}
-  ${panel({
-    id: "create-mandate",
+    id: here ? "own-agent" : "create-mandate",
     icon: "mandate",
-    title: "2. Give the agent its mandate",
-    body: `<form id="create" class="fields pad">
+    title: here ? "Use an agent on your own computer" : "Give your agent a mandate",
+    open: !here,
+    body: `<div class="pad"><p class="note">Write the rules with <code>zkpay new-policy</code>, then paste the commitment it prints. <a href="${REPOSITORY}/blob/main/docs/your-own-agent.md#use-the-wallet-you-made-on-the-website" target="_blank" rel="noreferrer">Follow the guide</a></p></div>
+    <form id="create" class="fields pad">
     <label>Agent address<input id="c-agent" placeholder="G..." required /></label>
     <label>Policy commitment<input id="c-commitment" placeholder="64 hex characters" required /></label>
     <label>Starts<input id="c-from" type="datetime-local" required /></label>

@@ -66,7 +66,7 @@ That is what we built.
 
 RUA keeps your rules and your money in two different places.
 
-- **Your rules stay on your computer.** A small program there knows them. We call it the **prover**.
+- **Your rules stay with you.** A small program in your browser, or on your computer, knows them. We call it the **prover**.
 - **Your money sits in a smart contract.** This is a program on the Stellar network that holds the money and pays it out. Nobody can change its code, and that includes us.
 
 This is what happens when your agent wants to buy something:
@@ -176,9 +176,18 @@ There is no email and no password. Your browser wallet is your account.
 
 You are the owner of this wallet, and only you can change it. When you sign in again, on any computer, it opens by itself.
 
-An agent cannot pay from it yet. The agent, your rules and the prover run on your own computer, so your rules never reach our website. That is step 3.
+### Step 3. Start an agent with one click
 
-### Step 3. Run an agent on your computer
+1. Press **Set the rules**. Choose the most your agent may pay at once, the most in total, and how many days it may work.
+2. Press **Start my agent**, then **Confirm in wallet**, and sign once.
+3. Press **Buy** next to **Network snapshot**. Your agent asks the shop, makes the proof and pays 0.1 XLM. It takes about 10 seconds.
+4. Press **Buy** next to **Full report**. It costs 6 XLM. If your limit is lower, your agent is refused, and no money moves.
+
+The agent, your rules and the prover all run inside your browser. Your rules never reach our website or the ledger. They are saved in this browser only, so open the site in the same browser next time.
+
+You can stop here. The next steps are for running the agent on your own computer, with an AI model or with your own code.
+
+### Step 4. Run an agent on your computer
 
 It is free, because Stellar testnet gives you free XLM. You need a Mac or a Linux computer. On Windows, use [WSL](https://learn.microsoft.com/windows/wsl/install).
 
@@ -230,7 +239,7 @@ Copy yours, run it from the RUA folder, and open http://localhost:5173. You see 
 
 Do you want to pay with digital dollars? `scripts/start.sh --usdc` does the same with test USDC. [See all the options](docs/demo-runbook.md).
 
-### Step 4. Stay in control
+### Step 5. Stay in control
 
 Open your wallet in the dashboard and sign in. As the owner you can do all of this:
 
@@ -251,7 +260,7 @@ Open your wallet in the dashboard and sign in. As the owner you can do all of th
 
 Each button first shows you what will happen. Then you press **Confirm in wallet**, and your browser wallet asks you to sign. Nothing changes before you sign.
 
-### Step 5. Let an AI model do the shopping
+### Step 6. Let an AI model do the shopping
 
 You need an API key for an AI model. Any service that works like OpenAI chat and supports tool calls is fine.
 
@@ -281,7 +290,7 @@ Then ask in a second terminal:
 cd agent && npm run ai -- "What is the latest testnet ledger number?"
 ```
 
-### Step 6. Use your own agent
+### Step 7. Use your own agent
 
 This part is for developers. Your code asks for a page. RUA pays for it if your rules allow it.
 
@@ -302,7 +311,7 @@ Leave `scripts/start.sh --no-demo` running, save this file in the `agent/` folde
 | You see | Do this |
 | --- | --- |
 | `missing ...` or `... is too old` | Get the tool it names, then run the script again |
-| ``linker `cc` not found`` | Get a C compiler, from the table in step 3 |
+| ``linker `cc` not found`` | Get a C compiler, from the table in step 4 |
 | `port 4021 is taken by something ...` | Close the program that uses this port, or your other RUA run. RUA uses 4021, 4022 and 4030 |
 | `cannot reach RPC`, or an error about getting XLM | Wait a minute and run it again. It keeps what it already made |
 | `the testnet exchange did not sell USDC` | Get some from the page it names, or run it without `--usdc` |
@@ -325,7 +334,7 @@ The [`keys/`](keys/README.md) folder in this repo is different. Its files are pu
 | Shop | Any website or service that sells to your agent. The dashboard says merchant |
 | Rules | Which shops your agent can pay, the most for each payment and the most in total. The dashboard says policy |
 | Mandate | The permission you give to one agent. It has your rules, a start and an end |
-| Prover | The small program on your computer that knows your rules and makes proofs |
+| Prover | The small program in your browser or on your computer that knows your rules and makes proofs |
 | Proof | A small piece of data that shows a payment fits your rules, without showing the rules. The full name is zero-knowledge proof |
 | Commitment | A code made from your rules. It is public, and nobody can turn it back into the rules |
 | Smart contract | A program on a blockchain. In RUA it holds the money |

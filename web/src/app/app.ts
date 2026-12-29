@@ -15,7 +15,7 @@ import { parseRoute, routeEntity } from "./logic";
 import { matchCut } from "./motion";
 import { readChain, within } from "./reach";
 import { receiptLoading, receiptResult } from "./receipt-view";
-import { resetWallet, state } from "./state";
+import { resetWallet, showKeptRules, state } from "./state";
 import * as views from "./views";
 
 StellarWalletsKit.init({
@@ -61,6 +61,7 @@ async function load(): Promise<void> {
     if (run !== loads) return;
     setAssetUnit(unitFor(token));
     Object.assign(state, { status, mandates, events, eventsError, loadedAt: Date.now() });
+    showKeptRules();
     rememberHome();
     say(state.otherNetwork ? OTHER_NETWORK : "", state.otherNetwork);
   } catch (err) {

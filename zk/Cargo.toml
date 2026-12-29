@@ -9,7 +9,7 @@ ark-bn254 = "0.6"
 ark-crypto-primitives = { version = "0.6", features = ["sponge", "constraints", "crh"] }
 ark-ec = "0.6"
 ark-ff = "0.6"
-ark-groth16 = "0.6"
+ark-groth16 = { version = "0.6", default-features = false }
 ark-poly = "0.6"
 ark-r1cs-std = "0.6"
 ark-relations = "0.6"
@@ -25,3 +25,8 @@ serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 sha2 = "0.11.3"
 stellar-strkey = "1"
+
+[features]
+default = ["parallel"]
+# Threads. The browser build in zk/browser turns them off.
+parallel = ["ark-groth16/parallel"]

@@ -26,6 +26,7 @@ import {
   decodeHeader,
   encodeHeader,
 } from "./payment.js";
+import { type Product, productsFrom } from "./products.js";
 import type { Trust } from "./receipt.js";
 import { redeem } from "./redeem.js";
 
@@ -44,45 +45,7 @@ const trust: Trust = {
   passphrase: TESTNET_PASSPHRASE,
 };
 
-interface Product {
-  price: bigint;
-  description: string;
-  serve(): Promise<unknown>;
-}
-
-const products: Record<string, Product> = {
-  "/network": {
-    price: 1_000_000n, // 0.1 of the wallet's token
-    description: "Live Stellar testnet snapshot: latest ledger and protocol",
-    async serve() {
-      const latest = await server.getLatestLedger();
-      return { ledger: latest.sequence, protocol: latest.protocolVersion, ledgerId: latest.id, readAt: new Date().toISOString() };
-    },
-  },
-  "/fees": {
-    price: 2_000_000n, // 0.2
-    description: "Live Soroban inclusion fee percentiles",
-    async serve() {
-      const fees = await server.getFeeStats();
-      return { sorobanInclusionFee: fees.sorobanInclusionFee, ledger: fees.latestLedger, readAt: new Date().toISOString() };
-    },
-  },
-  "/report": {
-    price: 60_000_000n, // 6, above the demo mandate's per-payment limit
-    description: "Full network report: ledger, protocol, fees and the ledger range RPC keeps",
-    async serve() {
-      const [latest, fees, health] = await Promise.all([server.getLatestLedger(), server.getFeeStats(), server.getHealth()]);
-      return {
-        ledger: latest.sequence,
-        protocol: latest.protocolVersion,
-        sorobanInclusionFee: fees.sorobanInclusionFee,
-        inclusionFee: fees.inclusionFee,
-        oldestLedger: health.oldestLedger,
-        readAt: new Date().toISOString(),
-      };
-    },
-  },
-};
+const products = productsFrom(server);
 
 function send(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) {
   res.writeHead(status, { "content-type": "application/json", ...headers });
