@@ -77,13 +77,15 @@ The dashboard works alerts out from public events and, if you connect it, from y
 
 | Alert | When | Can you change it | Level |
 | --- | --- | --- | --- |
-| Burst of payments | 5 payments on one mandate within 10 minutes | Yes, both numbers | Needs action |
-| Budget used fast | Half the budget is gone in the first quarter of the mandate's time. Needs your policy file loaded in the browser | No | Needs action |
-| Repeated refusals | 3 refusals for one agent token within an hour, and every lockout. Needs your prover connected | No | Needs action |
-| Recovery started | Someone starts a recovery of the wallet | No | Needs action until it is cancelled or finished |
+| Burst of payments | 5 payments on one mandate within 10 minutes | Yes, both numbers | Needs a look |
+| Budget used fast | Half the budget is gone in the first quarter of the mandate's time. Needs the rules in this browser | No | Needs a look |
+| Repeated refusals | 3 refusals for one agent token within an hour, and every lockout. For agents on your computer, once you connect their prover | No | Needs a look |
+| Recovery started | Someone starts a recovery of the wallet | No | Needs a look until it is cancelled or finished |
 | Large payment | A payment above an amount you set. Off by default | Yes | Info |
 | New shop | The first payment to a shop under a mandate | No | Info |
 | Owner changes | A mandate is created or changed, the wallet is paused or resumed, or the owner changes | No | Info |
+
+With nothing to look at, the page says **All clear**. Press **I have checked this** to set an alert aside. A running recovery stays until it ends.
 
 Your thresholds stay in your browser. They are reminders for you, not security settings.
 

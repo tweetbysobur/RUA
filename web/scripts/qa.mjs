@@ -121,7 +121,9 @@ async function connect(page, button) {
 }
 
 const go = async (page, hash) => {
-  await page.goto(`${url}?wallet=${wallet}#/${hash}`);
+  const to = `${url}?wallet=${wallet}#/${hash}`;
+  // Going to the address that is already open changes nothing, so load it again.
+  await (page.url() === new URL(to).href ? page.reload() : page.goto(to));
   await page.waitForSelector("#wallet-line:not([hidden])", { timeout: 90_000 });
   if (hash.startsWith("receipt/")) await page.waitForSelector("#view ul.checks", { timeout: 90_000 });
 };
@@ -422,18 +424,34 @@ if (runs("use")) {
   await page.context().close();
 }
 
+// ----- Alerts: a warning can be set aside, and stays aside -----
+
+if (runs("use")) {
+  const page = await newPage(1280, 800, { reducedMotion: "reduce" });
+  await go(page, "alerts");
+  const words = () => page.locator("#view").innerText();
+  check((await words()).includes("All clear") && !(await words()).includes("Needs a look"), "alerts: with nothing to look at, the page says so");
+  await page.evaluate(() => localStorage.setItem("rua.thresholds", JSON.stringify({ burstCount: 2, burstMinutes: 5, largePayment: "0" })));
+  await go(page, "alerts");
+  const before = await page.locator("[data-settle]").count();
+  check(before > 0 && (await words()).includes("If you asked for these, there is nothing to do"), "alerts: a warning says what to do", `${before} to look at`);
+  for (let left = before; left; left--) await page.locator("[data-settle]").first().click();
+  await go(page, "alerts");
+  check((await page.locator("[data-settle]").count()) === 0 && (await words()).includes("All clear"), "alerts: checked warnings stay set aside after a reload");
+}
+
 // ----- Folding: panels, all panels at once, and the sidebar groups -----
 
 if (runs("use")) {
   const page = await newPage(1280, 800, { reducedMotion: "reduce" });
   await go(page, "alerts");
-  const panel = page.locator('[data-fold="refusals"]');
+  const panel = page.locator('[data-fold="action"]');
   const open = () => panel.evaluate((d) => d.open);
   const label = () => page.locator("#fold-all").textContent();
   check((await open()) && (await label()) === "Fold all", "fold: a panel starts open");
   await panel.locator("summary").focus();
   await page.keyboard.press("Enter");
-  check(!(await open()) && !(await page.locator("#prover").isVisible()), "fold: Enter folds a panel");
+  check(!(await open()) && !(await panel.locator(".panel-body").isVisible()), "fold: Enter folds a panel");
   await go(page, "alerts");
   check(!(await open()), "fold: it is still folded after a reload");
   await page.locator("#fold-all").click();

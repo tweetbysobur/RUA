@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Owner dashboard for a RUA wallet",
+  "description": "Website, dashboard and AI shopper of RUA, a wallet for AI agents with private spending limits on Stellar testnet",
   "license": "Apache-2.0",
   "scripts": {
     "dev": "vite",

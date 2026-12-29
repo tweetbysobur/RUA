@@ -6,7 +6,7 @@ import { esc, formatAmount, formatXlm, isContractId, parseAmount, short, when } 
 import { icon } from "../ui/icons";
 import { toast } from "../ui/toast";
 import { siteWallet } from "./home";
-import { keptFor, nowSec, state } from "./state";
+import { keptFor, nowSec, settle, state } from "./state";
 import { keepAgent } from "../agent/keep";
 import { type PolicyFile, commitmentOf, newSalt } from "../agent/prover";
 import { newAgent } from "../agent/run";
@@ -321,6 +321,13 @@ export function wire(hooks: Hooks, page: string, arg?: string) {
     state.proverEvents = ((await res.json()) as { events: typeof state.proverEvents }).events;
     hooks.render();
     hooks.say(`Read ${state.proverEvents.length} prover events.`);
+  });
+  document.querySelectorAll<HTMLButtonElement>("[data-settle]").forEach((b) => {
+    b.onclick = () => {
+      settle(b.dataset.settle!);
+      hooks.render();
+      document.querySelector<HTMLElement>("#view h1")?.focus({ preventScroll: true });
+    };
   });
   onSubmit("thresholds", hooks, () => {
     const large = value("t-large");

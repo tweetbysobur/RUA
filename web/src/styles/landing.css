@@ -525,8 +525,7 @@
   background: radial-gradient(#b5841a 1.6px, transparent 1.9px) 0 0 / 10px 10px, radial-gradient(#b5841a 1.6px, transparent 1.9px) 5px 5px / 10px 10px, var(--gold);
   border-radius: 24px;
 }
-.screen,
-.run {
+.screen {
   width: 100%;
   height: auto;
   background: var(--surface);
@@ -534,29 +533,8 @@
   border-bottom: 0;
   border-radius: 14px 14px 0 0;
 }
-.run,
 .drawing {
   margin: 0;
-}
-.run {
-  padding: var(--s5);
-}
-.run .code {
-  padding: 0;
-  font-size: clamp(0.8125rem, 0.55rem + 0.45vw, 0.9375rem);
-  background: none;
-  border: 0;
-}
-.run b {
-  color: var(--gold-text);
-}
-.run b.no {
-  color: var(--red);
-}
-.run figcaption {
-  margin-top: var(--s4);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
 }
 
 /* Try it: one big wall, and two slips with torn gold heads. */
@@ -620,21 +598,14 @@
   background: var(--blocks), var(--gold-wall);
   mask: none;
 }
-.big .code {
-  margin-block: var(--s3);
-  padding: var(--s4) var(--s5);
-  color: var(--on-action);
-  background: var(--action-hover);
-  border: 0;
-  font-size: clamp(1.125rem, 0.9rem + 0.9vw, 1.625rem);
-  line-height: 1.6;
-}
-.big .code code {
-  display: inline-block;
-}
-.big a {
+.big a:not(.btn) {
   margin-top: 0;
   color: var(--on-action);
+}
+.big .btn {
+  margin-block: var(--s3) var(--s2);
+  color: var(--gold-text);
+  background: var(--surface);
 }
 .big .scene {
   position: absolute;

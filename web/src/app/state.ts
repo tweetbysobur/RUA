@@ -93,5 +93,18 @@ export function alerts(): Alert[] {
     const p = state.policies[m.id];
     if (p) budgets[m.id] = { budget: p.budget, validFrom: Number(m.valid_from), validUntil: Number(m.valid_until) };
   }
-  return computeAlerts(state.events.paid, state.events.other, state.proverEvents, thresholds(), budgets);
+  const seen = settled();
+  return computeAlerts(state.events.paid, state.events.other, state.proverEvents, thresholds(), budgets).map((a) => (a.settle && seen.includes(a.id) ? { ...a, level: "info", settle: false } : a));
 }
+
+/** Alerts the owner has looked at, kept in this browser. */
+const settledKey = () => `rua.settled.${state.walletId}`;
+function settled(): string[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(settledKey()) ?? "[]");
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+export const settle = (id: string) => localStorage.setItem(settledKey(), JSON.stringify([id, ...settled()].slice(0, 100)));

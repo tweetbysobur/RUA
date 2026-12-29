@@ -15,6 +15,7 @@ import wideJpg from "./img/hero-wide.jpg";
 import wideWebp from "./img/hero-wide.webp";
 import mandateShot from "./img/mandate.jpg";
 import receiptShot from "./img/receipt.jpg";
+import shopperShot from "./img/shopper.jpg";
 import { pan, stage } from "./motion";
 
 const demo = `?wallet=${DEMO_WALLET}#/`;
@@ -58,21 +59,10 @@ const payments = tabs("pay", "Payments from the demo", [
 
 const steps = (list: [string, string][], proof: string) => `<div class="steps"><ol>${list.map(([lead, rest]) => `<li><b>${lead}</b><p>${rest}</p></li>`).join("")}</ol><div class="stage">${proof}</div></div>`;
 const shot = (src: string, alt: string) => `<img class="screen" src="${src}" alt="${alt}" width="1140" height="855" loading="lazy" />`;
-const aiRun = `<figure class="run"><pre class="code" tabindex="0" aria-label="Output of the AI demo"><code>AI wants the full network report, 6 XLM
-the owner's policy refused this payment
-<b class="no">No transaction sent</b>
-
-AI wants the latest ledger, 0.1 XLM
-proof ready for payment #2 of mandate 1
-<b>paid on chain, tx ${LEDGER_TX.slice(0, 8)}</b>
-
-AI wants the fee data, 0.2 XLM
-proof ready for payment #3 of mandate 1
-<b>paid on chain, tx ${FEES_TX.slice(0, 8)}</b></code></pre><figcaption>Shortened from a real testnet run.</figcaption></figure>`;
 const how = tabs("flow", "How it works", [
-  ["Set a mandate", steps([["Write the rules", "Approved merchants, a limit per payment, a total budget and an end time."], ["Keep them", "The rules stay with you and your prover, in your browser or on your computer. Only a commitment goes on chain."], ["Sign once", "The mandate names one agent. You can pause or revoke it later."]], shot(mandateShot, "Mandate #1 in the dashboard: active, 0.9 XLM spent in 6 payments, and the agent's address"))],
-  ["Agent pays", steps([["The agent picks", "A shop answers with an x402 price. An AI model decides what to buy."], ["Your prover answers", "It returns a proof if the payment fits the rules. If not, it says refused."], ["The contract checks", "It verifies the proof against its own record of spending, then pays. Each proof works once."]], aiRun)],
-  ["Anyone checks", steps([["Open a payment", "The receipt shows the amount, the merchant, the mandate and the ledger."], ["Compare it", "The dashboard reads the ledger again and checks each line."], ["See what is missing", "The limit, the budget and the approved list are not there."]], shot(receiptShot, "Receipt for one testnet payment: network, fee, transaction, ledger, mandate and spending so far"))],
+  ["Set a mandate", steps([["Create your wallet", "Sign in with your Stellar wallet and add testnet XLM."], ["Set your rules", "Any amount for one payment, any amount in total, and an end time. They stay in your browser. Only a commitment goes on chain."], ["Sign once", "The mandate lets one agent pay under those rules. You can pause or revoke it later."]], shot(mandateShot, "Mandate #1 in the dashboard: active, 0.9 XLM spent in 6 payments, and the agent's address"))],
+  ["Agent pays", steps([["Ask a question", "The AI reads the shop's price list and picks what the answer needs. It never sees your limits."], ["Your browser proves it", "It makes a zero-knowledge proof if the payment fits your rules. If not, the payment is refused."], ["The contract checks", "It verifies the proof against its own record of spending, then pays the shop. Each proof works once."]], shot(shopperShot, "A conversation in the AI shopper: a network snapshot bought for 0.1 XLM, fee prices bought for 0.2 XLM, and the full report refused because it is over the limit for one payment"))],
+  ["Anyone checks", steps([["Open a payment", "The receipt shows what was bought, the amount, the shop, the mandate and the ledger."], ["Compare it", "The dashboard reads the ledger again and checks each line."], ["See what is missing", "The limit, the budget and the approved list are not there."]], shot(receiptShot, "Receipt for one testnet payment: network, fee, transaction, ledger, mandate and spending so far"))],
 ]);
 
 /** Three real demo amounts drawn to scale against the private limit. */
@@ -159,8 +149,8 @@ const page = `
   <section id="try">
     ${title("Try it", "yourself")}
     <ul class="tries">
-      <li class="big rise" data-act="type"><h3>Run the start script</h3><p>Deploys your own testnet wallet, then runs the payments and refusals.</p><pre class="code" tabindex="0" aria-label="Start command"><code>scripts/start.sh</code></pre><a href="${REPOSITORY}" rel="noreferrer">Repository on GitHub</a>${scene({ seed: "start", width: 600, height: 170, sky: false, prop: (g) => bowl(440, g(440) + 8, 1.7) })}</li>
-      <li class="rise"><h3>Watch a refusal</h3><p>Give an AI model a task and see it hit the limit. Needs an API key for a model.</p><pre class="code" tabindex="0" aria-label="AI demo command"><code>scripts/start.sh --ai</code></pre><a href="#pay" data-tab="1">See the recorded refusal</a></li>
+      <li class="big rise"><h3>Use it in your browser</h3><p>Create a wallet, set your rules and start your agent. Ask for something inside your limit, then for something over it.</p><a class="btn" href="${signIn}">Create your wallet</a><a href="#pay" data-tab="1">See a refusal</a>${scene({ seed: "start", width: 600, height: 170, sky: false, prop: (g) => bowl(440, g(440) + 8, 1.7) })}</li>
+      <li class="rise" data-act="type"><h3>Run it on your computer</h3><p>One script deploys your own wallet, then runs the payments and refusals.</p><pre class="code" tabindex="0" aria-label="Start command"><code>scripts/start.sh</code></pre><a href="${REPOSITORY}" rel="noreferrer">Repository on GitHub</a></li>
       <li class="rise"><h3>Verify a receipt</h3><p>Check a real payment against the ledger in your browser. No account needed.</p><a href="${receipt}">Open the receipt</a></li>
     </ul>
   </section>

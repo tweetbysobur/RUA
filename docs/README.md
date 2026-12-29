@@ -1,5 +1,7 @@
 # RUA docs
 
+RUA is a wallet that an AI agent can pay from, inside spending limits that stay private. Every payment carries a zero-knowledge proof that it fits the limits, and a smart contract on Stellar testnet checks it.
+
 New here? Start with the [main README](../README.md). It says what RUA is, who it is for and how to run it.
 
 ## Use it

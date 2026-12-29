@@ -56,7 +56,7 @@ A dashboard started this way always opens that wallet. To act as its owner, firs
 | `#/activity` | Payments | Payments and changes, newest first, with a filter by mandate | |
 | `#/receipt/:tx` | Receipt | One payment checked against the ledger, line by line | Download the receipt |
 | `#/analytics` | Spending | Payments by day, and totals by merchant and by mandate | |
-| `#/alerts` | Alerts | Unusual activity, and refusals once you connect your prover | Change the thresholds |
+| `#/alerts` | Alerts | What needs a look, or **All clear**. Refusals of agents on your computer, once you connect their prover | Set a warning aside, change the thresholds |
 | `#/security` | Security | Owner, recovery address, verifier and asset contracts | Add money, withdraw, propose an owner, set or cancel recovery. The recovery address can start and finish one |
 
 Each screen is made of panels. Press a panel's header to fold or open it, or **Fold all** to do every panel at once. The groups in the sidebar fold the same way, and the sidebar itself folds to icons. Your browser remembers what you folded. Ended mandates and rarely used settings start folded.

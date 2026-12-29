@@ -107,7 +107,7 @@ node scripts/qa.mjs http://localhost:4173/ $W
 
 Add `pages`, `use`, `motion`, `owner` or `failures` to the last command to run one part.
 
-`qa.mjs` runs 297 checks in Chromium against the testnet wallet:
+`qa.mjs` runs 300 checks in Chromium against the testnet wallet:
 
 - Colour contrast of every token pair, and of the text over the hero artwork
 - White words on every gold surface, on 13 screens and under the pointer

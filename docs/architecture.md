@@ -1,5 +1,7 @@
 # System architecture
 
+RUA has two sides. The owner's side keeps the spending rules and makes the proofs. The public side, a wallet contract on Stellar testnet, holds the money and pays only with a valid proof. The agent sits between them. It runs [in the owner's browser](#the-agent-in-the-dashboard) or on a computer, as drawn here.
+
 ## Components
 
 ```mermaid

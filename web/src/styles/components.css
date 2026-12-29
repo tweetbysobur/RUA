@@ -608,6 +608,10 @@ ul.changes li {
 ul.changes .tx {
   grid-column: 1 / -1;
 }
+ul.alerts button {
+  justify-self: start;
+  margin-top: var(--s2);
+}
 ul.checks li {
   padding: var(--s2) 0;
 }

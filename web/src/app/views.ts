@@ -123,7 +123,7 @@ export function alertList(list: Alert[]): string {
   return `<ul class="alerts">${list
     .map(
       (a) => `<li><div><strong>${esc(a.title)}</strong>${a.detail ? `<div>${esc(a.detail)}</div>` : ""}</div>
-      <span class="note">${when(a.at)}${a.mandate ? ` · <a href="#/mandates/${a.mandate}">Open mandate #${a.mandate}</a>` : ""}</span></li>`,
+      <span class="note">${when(a.at)}${a.mandate ? ` · <a href="#/mandates/${a.mandate}">Open mandate #${a.mandate}</a>` : ""}</span>${a.settle ? `<button type="button" class="ghost small" data-settle="${esc(a.id)}">I have checked this<span class="sr-only">: ${esc(a.title)}</span></button>` : ""}</li>`,
     )
     .join("")}</ul>`;
 }
@@ -379,14 +379,15 @@ export function alertsView(): string {
   ${
     state.eventsError
       ? failure("Events could not be read", state.eventsError, "retry")
-      : `${panel({ id: "action", icon: "warn", title: "Needs action", aside: action.length ? `${action.length}` : "", body: action.length ? alertList(action) : `<p class="pad note">Nothing, in the range public RPC still keeps.</p>` })}
+      : `${panel(action.length ? { id: "action", icon: "warn", title: "Needs a look", aside: `${action.length}`, body: alertList(action) } : { id: "action", icon: "shield", title: "All clear", aside: badge("ok", "Nothing to do"), body: `<p class="pad note">You get a warning here when an agent pays many times in a short while, uses its money fast, or when someone starts a recovery of this wallet.</p>` })}
   ${info.length ? panel({ id: "info", icon: "bell", title: "For your information", aside: `${info.length}`, body: alertList(info) }) : ""}`
   }
   ${panel({
     id: "refusals",
     icon: "shield",
-    title: "Refusals from your prover",
-    body: `<div class="pad"><form id="prover" class="row"><label>Prover address<input id="prover-url" value="http://127.0.0.1:4030" /></label><label>Admin token<input id="admin-token" type="password" autocomplete="off" /></label><button type="submit" class="ghost">Read refusals</button></form>
+    title: "Agents that run on your computer",
+    open: false,
+    body: `<div class="pad"><p>Only for agents you started with <code>scripts/start.sh</code>. Your prover keeps a list of what it refused, and this page can read it. An agent you started in this dashboard shows its refusals in AI shopper.</p><form id="prover" class="row"><label>Prover address<input id="prover-url" value="http://127.0.0.1:4030" /></label><label>Admin token<input id="admin-token" type="password" autocomplete="off" /></label><button type="submit" class="ghost">Read refusals</button></form>
   <p class="note">The token is in <code>agent/owner.env</code>. It stays in this tab's memory.</p></div>`,
   })}
   ${panel({

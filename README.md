@@ -4,7 +4,9 @@
 
 # RUA
 
-**RUA is a wallet for AI agents. You set the spending rules. Your agent pays on its own, but it cannot break your rules. And nobody else can see what they are.**
+**RUA is a wallet that an AI agent can pay from, inside spending limits that stay private.**
+
+You put money in and set the limits. Your agent then pays for what it needs, without asking you each time. Every payment must carry a zero-knowledge proof that it fits your limits. A smart contract on Stellar checks the proof before any money moves. No valid proof, no payment.
 
 - **Website:** https://rua.abdulsobur.xyz
 - **New here?** [Take the tour](https://rua.abdulsobur.xyz/?wallet=CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS#/guide/tour). Eight short stops on a real wallet, with no account
@@ -43,6 +45,19 @@ RUA is that wallet. Before the agent starts, you set three rules:
 You also choose the day it must stop.
 
 Then the agent works alone. RUA checks every payment before any money moves. If a payment fits your rules, it goes through. If it does not, nothing is paid.
+
+### What is in it
+
+All of this works today, on Stellar testnet.
+
+| Part | What it does |
+| --- | --- |
+| **The wallet** | A smart contract that holds your money. It pays only with a valid proof |
+| **The proof system** | Shows that a payment fits your rules, without showing the rules |
+| **The AI shopper** | An AI model that you ask a question. It buys what it needs from our demo shop, and your rules decide what it may pay |
+| **The dashboard** | Where you make a wallet, add money, set rules, start and stop agents, and read alerts |
+| **Receipts** | One page for each payment. Anyone can compare it with the public ledger |
+| **The agent kit** | One script and a small set of code to run your own agent, your own rules and your own shop |
 
 ## How we got the idea
 
@@ -125,7 +140,7 @@ No money moved for the refused ones.
 
 | Everyone can see | Only you can see |
 | --- | --- |
-| Each payment: the shop, the amount and the time | Which shops you approved |
+| Each payment: the shop, the amount and the time | The full list of shops you approved |
 | The address of your agent | The most it can pay at one time |
 | When it can start and when it must stop | The most it can spend in total |
 | How much it has spent so far | What the job is |
@@ -211,6 +226,8 @@ You are the owner of this wallet, and only you can change it. When you sign in a
 4. Now ask: *What does the full network report say?* The report costs 6 XLM. If that is over the limit you set, it is refused and no money moves for it. The model may buy a cheaper item instead. If your rules and your balance allow 6 XLM, your agent buys it.
 5. Open **Payments** and press **Check** next to your payment. The page compares it with the public ledger.
 
+<img src="web/src/landing/img/shopper.jpg" width="620" alt="A real conversation in the AI shopper: a network snapshot bought for 0.1 XLM, fee prices bought for 0.2 XLM, and the full report refused because it is over the limit for one payment.">
+
 **Want to choose yourself?** Press **Price list**, then **Buy** next to an item. The rules and the proof are the same, only without the AI model.
 
 **What the AI model sees.** Your question, the price list, what was bought or refused, and what anyone can read about your wallet on the ledger: its balance, mandates and payments. So you can also ask *What is my latest mandate?* It never sees your rules or a key. It can be wrong, so RUA checks every purchase, whatever the model asks for.
@@ -292,7 +309,7 @@ Open your wallet in the dashboard and sign in. As the owner you can do all of th
 | Take over after a lost key | Security, signed in as the recovery address | **Start recovery**, wait for the delay, then **Finish recovery** |
 | See what your agent bought | Payments, or the page of a mandate or an agent | **Check** opens the receipt |
 | See where the money went | Spending | |
-| See warnings about strange payments | Alerts | |
+| See warnings about strange payments | Alerts | **All clear** means nothing to do. **I have checked this** sets a warning aside |
 
 Each button first shows you what will happen. Then you press **Confirm in wallet**, and your browser wallet asks you to sign. Nothing changes before you sign.
 

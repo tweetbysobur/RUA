@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Agent and demo merchant for RUA wallets on Stellar",
+  "description": "Agent, prover and demo shop of RUA, a wallet for AI agents with private spending limits on Stellar testnet",
   "license": "Apache-2.0",
   "engines": {
     "node": ">=22.12"

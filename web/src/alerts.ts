@@ -39,6 +39,8 @@ export interface Thresholds {
   refusalCount: number;
 }
 
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
 export const DEFAULT_THRESHOLDS: Thresholds = { burstCount: 5, burstMinutes: 10, largePayment: 0n, refusalCount: 3 };
 
 export interface Alert {
@@ -48,6 +50,8 @@ export interface Alert {
   title: string;
   detail: string;
   mandate?: number;
+  /** The owner may set it aside once they have looked. A running recovery stays. */
+  settle?: boolean;
 }
 
 /** Budget the owner loaded from a policy file, per mandate. Never leaves the browser. */
@@ -79,8 +83,9 @@ export function computeAlerts(
           id: `burst-${mandate}-${last.tx}`,
           at: last.at,
           level: "action",
-          title: `${t.burstCount} payments in ${Math.max(1, Math.round((last.at - first.at) / 60))} minutes on mandate ${mandate}`,
-          detail: "More payments than usual in a short time. You can pause the mandate while you look.",
+          title: `${t.burstCount} payments in ${plural(Math.max(1, Math.round((last.at - first.at) / 60)), "minute")} on mandate ${mandate}`,
+          detail: "If you asked for these, there is nothing to do. If not, open the mandate and pause it.",
+          settle: true,
           mandate,
         });
         lastBurstEnd = last.at;
@@ -109,7 +114,8 @@ export function computeAlerts(
           at: latest.at,
           level: "action",
           title: `Mandate ${mandate} used ${Math.round(usedShare * 100)}% of its budget in the first ${Math.round(timeShare * 100)}% of its time`,
-          detail: "Budget from your local policy file.",
+          detail: "It cannot spend more than the total you set. If this is faster than you want, open the mandate and pause it.",
+          settle: true,
           mandate,
         });
       }
@@ -139,12 +145,12 @@ export function computeAlerts(
     for (let i = t.refusalCount - 1; i < list.length; i += t.refusalCount) {
       const last = list[i]!;
       if (last.at - list[i - t.refusalCount + 1]!.at <= 3600) {
-        alerts.push({ id: `ref-${token}-${last.at}`, at: last.at, level: "action", title: `${t.refusalCount} refused requests from ${token} within an hour`, detail: "The agent asked for payments its mandate does not allow.", ...(last.mandate ? { mandate: last.mandate } : {}) });
+        alerts.push({ id: `ref-${token}-${last.at}`, at: last.at, level: "action", title: `${t.refusalCount} refused requests from ${token} within an hour`, detail: "The agent asked for payments its mandate does not allow. No money moved.", settle: true, ...(last.mandate ? { mandate: last.mandate } : {}) });
       }
     }
   }
   for (const e of prover.filter((x) => x.kind === "locked")) {
-    alerts.push({ id: `lock-${e.token}-${e.at}`, at: e.at, level: "action", title: `The prover locked ${e.token} after too many refusals`, detail: "" });
+    alerts.push({ id: `lock-${e.token}-${e.at}`, at: e.at, level: "action", title: `The prover locked ${e.token} after too many refusals`, detail: "No money moved. The agent can ask again when the lock ends.", settle: true });
   }
 
   return alerts.sort((a, b) => b.at - a.at);
