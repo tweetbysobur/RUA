@@ -55,7 +55,3 @@ P0 is core, P1 supports it. Test IDs are listed in [testing.md](testing.md).
 - NFR-5 pay must stay within Soroban resource limits. On testnet a payment costs 0.0026 to 0.0033 XLM.
 - NFR-6 Testnet only. Every script and service refuses another network passphrase.
 - NFR-7 No secrets in logs, URLs, command output or the repo.
-
-## Out of scope
-
-Delegation and parent or child mandates, multi-chain, escrow and disputes, agent reputation, autonomous policy changes, marketplace, mainnet custody, independent ceremony contributors.

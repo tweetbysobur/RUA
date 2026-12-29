@@ -88,7 +88,9 @@ try {
   await page.getByRole("link", { name: "Set the rules" }).click();
   await page.waitForSelector("#start");
   await shot("2-rules");
+  check((await page.inputValue("#s-limit")) === "" && (await page.inputValue("#s-budget")) === "", "the amounts start empty, so the owner chooses them");
   await page.fill("#s-limit", "9");
+  await page.fill("#s-budget", "5");
   await page.locator("#start button").click();
   check(await has("cannot be above the total", 5000), "a limit above the total is refused before anything is sent");
   await page.fill("#s-limit", "1");
@@ -158,6 +160,21 @@ try {
   await page.getByRole("link", { name: "Send this agent shopping" }).click();
   await page.waitForSelector("#open-shelf");
   check((await buy("Network snapshot")).includes("paused or has ended"), "the contract refuses a paused mandate");
+
+  if (!ai) {
+    // Any amounts work as rules. The money in the wallet is a limit of its own.
+    await page.locator("#sidebar").getByRole("link", { name: "Mandates" }).click();
+    await page.getByRole("link", { name: "New mandate" }).click();
+    await page.fill("#s-limit", "7.25");
+    await page.fill("#s-budget", "123.4567891");
+    await page.locator("#start button").click();
+    check(await has("7.25 XLM at once and 123.4567891 XLM in total", 10_000), "the owner can set any amounts");
+    await confirm();
+    await page.waitForFunction(() => location.hash === "#/shop/2", null, { timeout: 90_000 });
+    await page.waitForSelector("#open-shelf");
+    check((await buy("Full report")).startsWith("Full report bought"), "6 XLM is paid when the rules allow it");
+    check((await buy("Full report")).includes("does not hold enough"), "a wallet with too little money says so");
+  }
 
   await page.setViewportSize({ width: 390, height: 844 });
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);

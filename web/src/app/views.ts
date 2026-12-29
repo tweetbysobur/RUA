@@ -269,11 +269,11 @@ export function newMandateView(): string {
           icon: "agent",
           title: "Set the rules and start an agent",
           body: `<form id="start" class="fields pad">
-    <label>Most it may pay at once, in ${assetUnit()}<input id="s-limit" inputmode="decimal" value="1" required /></label>
-    <label>Most it may spend in total, in ${assetUnit()}<input id="s-budget" inputmode="decimal" value="5" required /></label>
+    <label>Most it may pay at once, in ${assetUnit()}<input id="s-limit" inputmode="decimal" placeholder="Any amount" autocomplete="off" required /></label>
+    <label>Most it may spend in total, in ${assetUnit()}<input id="s-budget" inputmode="decimal" placeholder="Any amount" autocomplete="off" required /></label>
     <label>What it is for<input id="s-task" value="Network data" maxlength="80" required /></label>
     <label>Ends after, in days (1 to 7)<input id="s-days" type="number" min="1" max="7" value="7" required /></label>
-    <dl class="doc tight"><div><dt>Shop</dt><dd>RUA's demo shop, and no other<small class="mono">${esc(WEB_SHOP.payTo)}</small></dd></div></dl>
+    <dl class="doc tight"><div><dt>Shop</dt><dd>RUA's demo shop, and no other<small class="mono">${esc(WEB_SHOP.payTo)}</small></dd></div><div><dt>Its prices</dt><dd>${WEB_SHOP.items.map((i) => `${i.name} ${formatAmount(i.price)}`).join(", ")}</dd></div></dl>
     <p class="note">These rules and the agent's key are saved in this browser. The ledger gets only a code made from them. If you clear this browser, the agent is lost but your money is not.</p>
     <div class="row"><button type="submit">Start my agent</button></div>
   </form>`,

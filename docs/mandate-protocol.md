@@ -14,7 +14,7 @@ Classes: PUB = public contract state, PRIV = owner and prover only, COM = inside
 | task_hash | 31 bytes | COM, PRIV | policy file | sha256 of "RUA2/task" + task label, first 31 bytes. Never on chain in clear |
 | approved_merchants | up to 8 ids | COM, PRIV | policy file | sha256(strkey) first 31 bytes |
 | per_payment_limit | u64, smallest unit of the token | COM, PRIV | policy file | |
-| budget | u64, smallest unit | COM, PRIV | policy file | Cumulative ceiling, not escrow |
+| budget | u64, smallest unit | COM, PRIV | policy file | Cumulative ceiling. No money is set aside for it |
 | salt | 248 bits | COM, PRIV | policy file | Fresh per mandate |
 | policy_commitment | 32 bytes | PUB, RCPT | mandate record | Poseidon of the COM fields |
 | valid_from, valid_until | u64 unix seconds, ledger time | PUB | mandate record | Checked by the contract, not the circuit |
@@ -25,7 +25,7 @@ Classes: PUB = public contract state, PRIV = owner and prover only, COM = inside
 | context | 31 bytes | DER, public input | computed | Binds network, wallet and mandate |
 
 Trade-offs
-- Expiry and status are public so the contract can enforce them without a proof and the dashboard can show them. Hiding expiry would need ledger time as a public input and gains little, since payment times are public anyway.
+- Expiry and status are public so the contract can enforce them without a proof and the dashboard can show them. Payment times are public anyway.
 - spent is public because the contract must hold it. Anyone can already sum the transfers. Budget stays private, so "how close the agent is to its limit" stays private.
 - The agent address is public because the contract must check its signature.
 
@@ -114,7 +114,7 @@ Wallet settings are in instance storage, mandates in persistent storage and refe
 
 ## Budget, races and funds
 
-- Budget is a ceiling, not escrow. All mandates draw from the same wallet balance. If the balance runs out, transfer fails and the whole pay reverts.
+- Budget is a ceiling, and no money is set aside for it. All mandates draw from the same wallet balance. If the balance runs out, transfer fails and the whole pay reverts.
 - Two payments racing on one mandate use the same nonce, so only one lands. The other fails with ProofRejected and moves nothing.
 - Revoke, complete or expire simply ends authority. There is nothing to return because nothing was reserved. The owner can withdraw at any time.
 - Policy replacement changes the commitment, which voids every outstanding proof for that mandate. spent carries over.

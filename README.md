@@ -16,7 +16,7 @@
 
 **On this page**
 
-1. [What we are building](#what-we-are-building)
+1. [What RUA is](#what-rua-is)
 2. [How we got the idea](#how-we-got-the-idea)
 3. [How RUA solves it](#how-rua-solves-it)
 4. [Our guiding principles](#our-guiding-principles)
@@ -28,7 +28,7 @@
 10. [For developers](#for-developers)
 11. [Contact the team](#contact-the-team)
 
-## What we are building
+## What RUA is
 
 An AI agent is a program that does a job for you by itself. You tell it what you want, and it works out the steps.
 
@@ -188,7 +188,7 @@ You only need a web browser.
 
 | A mandate | A receipt |
 | --- | --- |
-| <img src="web/src/landing/img/mandate.jpg" alt="Mandate 1 in the dashboard: active, 0.6 XLM spent in 4 payments, and the agent's address."> | <img src="web/src/landing/img/receipt.jpg" alt="Receipt of a testnet payment: network, fee, transaction, ledger, mandate and the total spent so far."> |
+| <img src="web/src/landing/img/mandate.jpg" alt="Mandate 1 in the dashboard: active, 0.9 XLM spent in 6 payments, and the agent's address."> | <img src="web/src/landing/img/receipt.jpg" alt="Receipt of a testnet payment: network, fee, transaction, ledger, mandate and the total spent so far."> |
 
 The servers of the test network keep payment details for about 7 days. If the list is empty, use the links in [Real payments you can check](#real-payments-you-can-check).
 
@@ -199,16 +199,16 @@ There is no email and no password. Your browser wallet is your account.
 1. Get a wallet for Stellar. [Varial](https://varialwallet.com), which used to be called Freighter, is a browser extension. Switch it to Testnet. [Albedo](https://albedo.link) needs no extension. It opens a small window each time it asks you to sign, so allow pop-ups for our site.
 2. Open [rua.abdulsobur.xyz](https://rua.abdulsobur.xyz) and press **Sign in**, then **Connect wallet**. Choose your wallet.
 3. Press **Create my wallet**, then **Confirm in wallet**, and sign. If your account is new, it gets free testnet XLM first.
-4. Under **Add money**, leave 10 in the box. Press **Add money**, then **Confirm in wallet**, and sign.
+4. Under **Add money**, enter any amount you like. Press **Add money**, then **Confirm in wallet**, and sign.
 
 You are the owner of this wallet, and only you can change it. When you sign in again, on any computer, it opens by itself.
 
 ### Step 3. Start an agent in your browser
 
-1. Press **Set the rules**. Choose the most your agent may pay at once, the most in total, and how many days it may work. To try it, use 0.3 and 0.7. The shop is our demo shop.
+1. Press **Set the rules**. Choose the most your agent may pay at once, the most in total, and how many days it may work. You can set any amount. The total must be at least as much as one payment. The shop is our demo shop, and the form shows its prices: 0.1, 0.2 and 6 XLM.
 2. Press **Start my agent**, then **Confirm in wallet**, and sign once.
 3. The **AI shopper** page opens. Ask: *What is the latest ledger number?* An AI model reads the price list and picks the **Network snapshot**. Your agent asks the shop, makes the proof and pays 0.1 XLM. Then you get the answer. You do not sign, because your rules already allow it.
-4. Now ask: *What does the full network report say?* The report costs 6 XLM. That is over your limit, so it is refused and no money moves for it. The model may buy a cheaper item instead, if your rules allow it.
+4. Now ask: *What does the full network report say?* The report costs 6 XLM. If that is over the limit you set, it is refused and no money moves for it. The model may buy a cheaper item instead. If your rules and your balance allow 6 XLM, your agent buys it.
 5. Open **Payments** and press **Check** next to your payment. The page compares it with the public ledger.
 
 **Want to choose yourself?** Press **Price list**, then **Buy** next to an item. The rules and the proof are the same, only without the AI model.
@@ -348,6 +348,7 @@ Leave `scripts/start.sh --no-demo` running, save this file in the `agent/` folde
 | The wallet does not open, or the page says your browser blocked its window | Press **Confirm in wallet**, not only **Add money**. Allow pop-ups for the site: look for the blocked window sign in the address bar. Then press the button again |
 | **Set the rules** shows a form for your own computer only | The one-click agent works in wallets made on our website. Sign in there and create one, or [follow this guide](docs/your-own-agent.md) |
 | The AI shopper has no box for questions | The AI model is not set up on that site. You can still buy from the **Price list**. [How to add a model](docs/operations.md#turn-on-the-ai-shopper-on-your-site) |
+| Your wallet does not hold enough for this | Press **Add money** on Overview, then try again. The rules limit what an agent may spend, but the wallet must also hold the money |
 | You closed the wallet's window | Nothing was sent. Press **Confirm in wallet** again |
 | `missing ...` or `... is too old` | Get the tool it names, then run the script again |
 | ``linker `cc` not found`` | Get a C compiler, from the table in step 4 |
@@ -409,7 +410,7 @@ Everything here is on the public record of the test network. Each link opens on 
 - **Testnet only.** Do not use RUA with real money.
 - **Payments are public.** Your rules are private, but anyone can see each payment and how much an agent has spent.
 - **An agent can guess.** It never sees your rules, but it can learn a little if it tries many payments. After a few refusals, your prover locks it out for a while.
-- **We made the proof keys ourselves.** The proof system needs a setup that is done one time. Both parts of it came from us. Before real money, other people must take part too. [More about the keys](keys/README.md).
+- **We made the proof keys ourselves.** The proof system needs a setup that is done one time. Both parts of it came from us. That is why RUA is for testnet only. [More about the keys](keys/README.md).
 - **Keep the prover token safe.** The agent uses it to ask for proofs. A thief could ask too, but only for payments that fit your rules. Change it when you change the agent.
 - **Do not lose both keys.** If you lose your owner key and your recovery key, you cannot take the money out any more. Recovery helps when a key is lost. It does not help when the owner key is stolen.
 - **Two computers are safer than one.** In the demo, your prover and the agent run on the same computer. You can [run the agent on another machine](docs/your-own-agent.md#run-the-agent-on-another-machine).

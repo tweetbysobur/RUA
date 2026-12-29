@@ -149,13 +149,15 @@ All styles are in `web/src/styles/components.css`. Builders are in `web/src/ui/c
 | Drawer | phone navigation | Page behind is inert. |
 | Tooltip | collapsed sidebar | Repeats the item's name. |
 | Spending bars | by merchant, by mandate | Each bar has its figure in text. |
+| Panel | open, folded, with a link beside it | Its header folds it. The browser remembers. |
+| Tour card | first, middle and last stop | One light on the page, one short text. Escape leaves. On a phone it sits at the bottom edge. |
 
 ### Cards by type
 
 - Agent: full address, spent, active mandates. Linked.
 - Mandate: number, status, spent, payments, agent, end time. Linked.
 - Payment and receipt: amount first, merchant, time, then checks, then ledger details.
-- Analytics: one total and two ranked lists, labelled with the ledger range.
+- Spending: one total, a column of blocks for each day and two ranked lists, labelled with the ledger range.
 - Security and risk: ink or gold border, words first.
 
 ### Cards on the landing page
@@ -175,7 +177,6 @@ All styles are in `web/src/styles/components.css`. Builders are in `web/src/ui/c
 | Agent card and detail | Dunes from the address. One traveller per active mandate, up to six. | chain state |
 | AI shopper | The mascot: the hooded traveller with the RUA mark for a face. Standing in a small temple, on dunes unique to the wallet before a chat and at the head of the chat after that, with its face beside each answer. A Greek key band and two columns frame the chat. `web/src/ui/mascot.ts` | illustration |
 | Wallet balance | Gate open while agent payments are allowed, shut while paused. | chain state |
-| Spending total | One coin per payment, its area is the amount, last 24. | paid events |
 | Landing page | A gatehouse with three doorways (a sealed tablet, a gate opened by a key, a gate shut in front of a traveller), a white bowl of coins, and the last gate. | illustration |
 
 A scene never carries information alone. The card says the same thing in words, so scenes are hidden from screen readers. Receipts have a notched top edge instead of a scene.
@@ -217,15 +218,17 @@ Outputs in `web/src/landing/img/`: `hero-wide` (1920x1200) and `hero-phone` (780
 | --- | --- |
 | no hash, `#home` | Landing |
 | `#/` | Overview |
+| `#/shop`, `#/shop/:id` | AI shopper |
+| `#/guide`, `#/guide/tour` | How to use it, and the tour |
 | `#/agents`, `#/agents/:address` | Agents and agent detail |
-| `#/mandates`, `/new`, `/:id` | Mandates |
+| `#/mandates`, `#/mandates/new`, `#/mandates/:id` | Mandates |
 | `#/activity` | Payments and changes |
 | `#/receipt/:tx` | Receipt |
 | `#/analytics` | Spending |
 | `#/alerts` | Alerts |
 | `#/security` | Owner, recovery, verifier, owner controls |
 
-With a wallet in the address (`?wallet=` or `VITE_WALLET_ID`) an empty hash opens the dashboard.
+Signed out and without a wallet in the address, every dashboard route shows the sign in screen. With a wallet in the address (`?wallet=` or `VITE_WALLET_ID`) an empty hash opens the dashboard.
 
 ## Handoff
 
@@ -233,10 +236,11 @@ With a wallet in the address (`?wallet=` or `VITE_WALLET_ID`) an empty hash open
 | --- | --- |
 | `web/src/styles/` | tokens, base, components, app, landing |
 | `web/src/ui/` | formatting, icons, mark, scenes, HTML builders, toast |
-| `web/src/app/` | state, pure rules, screens, receipt, owner actions, motion, shell |
+| `web/src/app/` | state, pure rules, screens, AI shopper, guide, tour, receipt, owner actions, motion, shell |
+| `web/src/agent/` | the agent, the prover and the chats that run in the browser |
 | `web/src/landing/` | landing page, its gatehouse (`doorways.ts`), its motion (`motion.ts`), the way in (`gate.ts`) and its images |
 | `web/src/config.ts` | demo wallet, verifier and repository address |
-| `web/scripts/` | `smoke.mjs`, `qa.mjs`, `shots.mjs`, `hero.py` |
+| `web/scripts/` | `smoke.mjs`, `qa.mjs`, `signin.mjs`, `agent.mjs`, `owner.mjs`, `tour.mjs`, `shots.mjs`, `hero.py` |
 
 Every value on screen comes from testnet, from a policy file the owner loads, or from browser settings. The only fixtures are in the tests and in `qa.mjs`, where they are labelled.
 

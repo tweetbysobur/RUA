@@ -70,8 +70,8 @@ AI wants the fee data, 0.2 XLM
 proof ready for payment #3 of mandate 1
 <b>paid on chain, tx ${FEES_TX.slice(0, 8)}</b></code></pre><figcaption>Shortened from a real testnet run.</figcaption></figure>`;
 const how = tabs("flow", "How it works", [
-  ["Set a mandate", steps([["Write the rules", "Approved merchants, a limit per payment, a total budget and an end time."], ["Keep them", "The rules stay in a file with you and your prover. Only a commitment goes on chain."], ["Sign once", "The mandate names one agent. You can pause or revoke it later."]], shot(mandateShot, "Mandate #1 in the dashboard: active, 0.6 XLM spent in 4 payments, and the agent's address"))],
-  ["Agent pays", steps([["The agent picks", "A shop answers with an x402 price. In the demo an AI model decides what to buy."], ["Your prover answers", "It returns a proof if the payment fits the rules. If not, it says refused."], ["The contract checks", "It verifies the proof against its own record of spending, then pays. Each proof works once."]], aiRun)],
+  ["Set a mandate", steps([["Write the rules", "Approved merchants, a limit per payment, a total budget and an end time."], ["Keep them", "The rules stay with you and your prover, in your browser or on your computer. Only a commitment goes on chain."], ["Sign once", "The mandate names one agent. You can pause or revoke it later."]], shot(mandateShot, "Mandate #1 in the dashboard: active, 0.9 XLM spent in 6 payments, and the agent's address"))],
+  ["Agent pays", steps([["The agent picks", "A shop answers with an x402 price. An AI model decides what to buy."], ["Your prover answers", "It returns a proof if the payment fits the rules. If not, it says refused."], ["The contract checks", "It verifies the proof against its own record of spending, then pays. Each proof works once."]], aiRun)],
   ["Anyone checks", steps([["Open a payment", "The receipt shows the amount, the merchant, the mandate and the ledger."], ["Compare it", "The dashboard reads the ledger again and checks each line."], ["See what is missing", "The limit, the budget and the approved list are not there."]], shot(receiptShot, "Receipt for one testnet payment: network, fee, transaction, ledger, mandate and spending so far"))],
 ]);
 
@@ -100,8 +100,8 @@ const headline = `${words("Let Your Agent Pay Inside")} <span class="wall"><span
 
 const faq: [string, string][] = [
   ["Is this real money?", "No. RUA runs on Stellar testnet, where XLM has no value. Both circuit setup contributions came from the builder, so do not use it for real funds."],
-  ["Who can see my limits?", "You and the prover you run. The chain holds only a commitment. Everyone can see each payment's merchant and amount, the mandate it used and that mandate's running total. An agent can learn a little by trying different payments, so the prover limits and locks out repeated tries."],
-  ["Where is the AI?", "It does the shopping. In the demo an AI model gets a task, reads a price list and decides what to buy. It never sees a key or your limits."],
+  ["Who can see my limits?", "You, and the prover that runs in your browser or on your computer. The chain holds only a commitment. Everyone can see each payment's merchant and amount, the mandate it used and that mandate's running total. An agent can learn a little by trying different payments, so the prover limits and locks out repeated tries."],
+  ["Where is the AI?", "It does the shopping. You ask a question on the AI shopper page. An AI model reads the shop's price list and decides what to buy. It never sees a key or your limits."],
   ["What stops a replay?", "Each proof is tied to one payment number, so the contract accepts it once. A transaction hash is public, so the agent also keeps a secret per payment, and the demo shop refuses a copied hash."],
   ["Can I stop my agent?", "Yes. Pause one mandate or the whole wallet, or revoke a mandate for good. You can also withdraw at any time."],
   ["What if someone steals the agent's key?", "The key alone cannot spend. Each payment also needs a proof from your prover, which has its own token. If both leak, payments still have to fit the mandate until you pause or revoke it."],

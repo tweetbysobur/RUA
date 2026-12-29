@@ -110,6 +110,8 @@ export async function buy(walletId: string, mandateId: number, agent: KeptAgent,
     if (call.simulation && rpc.Api.isSimulationError(call.simulation)) {
       const why = call.simulation.error;
       if (attempt < 2 && /Error\(Contract, #3\)/.test(why)) continue;
+      // The token contract has a number 10 of its own: the wallet holds too little.
+      if (/Error\(Contract, #10\)/.test(why) && mandate.valid_until > BigInt(Math.floor(Date.now() / 1000))) throw new Error(TOO_LITTLE);
       throw new Error(contractSays(why));
     }
     if (BigInt(call.built!.fee) > MAX_FEE) throw new Error("The network fee is above 1 XLM, so the agent did not pay.");
@@ -137,6 +139,7 @@ function contractSays(error: string): string {
   const code = Number(/Error\(Contract, #(\d+)\)/.exec(error)?.[1]);
   return REASONS[code] ?? `The wallet contract refused the payment. ${error.split("\n")[0]}`;
 }
+const TOO_LITTLE = "Your wallet does not hold enough for this. No money moved. Add money on Overview, then try again.";
 const REASONS: Record<number, string> = {
   1: "The wallet is paused, so no agent can pay. No money moved.",
   3: "The contract did not accept the proof. No money moved. Try again.",

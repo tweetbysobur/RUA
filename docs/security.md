@@ -61,7 +61,7 @@ To keep the agent and the rules apart, run the agent [on your own computer](your
 
 - **New owner.** The owner calls `propose_owner` and the new owner calls `accept_owner`. Both must sign, so a typo cannot lock the wallet.
 - **Lost key.** The owner can set a recovery address and a delay in advance. `start_recovery`, signed by the recovery address, pauses the wallet and starts the delay. The owner can cancel until `finish_recovery` is called, which works only after the delay. Payments stay paused until the owner resumes them.
-- **Delay.** At least 10 minutes on this testnet build, so tests can show it. A wallet with real money would need days (decision D-10).
+- **Delay.** At least 10 minutes on this testnet build, so tests can show it.
 - The recovery address cannot pay, withdraw or change mandates.
 
 | Scenario | Outcome |
@@ -104,7 +104,7 @@ Your thresholds stay in your browser. They are reminders for you, not security s
 | T11 | Lying RPC to merchant | Merchant chooses its RPC | Merchant trusts its RPC |
 | T12 | Someone reads the secret on its way to the shop | HTTPS between agent and shop | The demo uses plain HTTP on one machine |
 | T13 | Policy leakage via events | Budget and list private, spent public | Payment pattern is public |
-| T14 | Script runs against mainnet | Passphrase check and hard stop | None known |
+| T14 | Script runs against another network | Passphrase check and hard stop | None known |
 | T15 | Workflow input injection | Inputs passed through env | Only writers can dispatch |
 | T16 | Owner key theft | Hardware or browser wallet, alerts | Total loss of wallet funds. Testnet only |
 | T17 | The AI model is tricked or misbehaves | It can only name an item to buy. The agent's list, the prover and the contract decide, and one item is paid for once per task | It can waste money inside the mandate |

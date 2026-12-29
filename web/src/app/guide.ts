@@ -22,10 +22,10 @@ function browserSteps(): Step[] {
   return [
     { name: "Sign in", text: `Get a free Stellar wallet. ${site("https://varialwallet.com", "Varial")} is a browser extension: set it to Testnet. ${site("https://albedo.link", "Albedo")} needs no extension, but allow its pop-up window. Then press Sign in and choose yours.`, link: state.ownerAddress || FIXED_WALLET ? undefined : [`${location.pathname}#/`, "Open the sign in page"], done: Boolean(state.ownerAddress) },
     { name: "Create your wallet", text: "Press Create my wallet, then Confirm in wallet, and sign. A new account gets free testnet XLM first.", done: own },
-    { name: "Add money", text: "Enter 10 and press Add money. Then press Confirm in wallet and sign.", link: ["#/", "Open Overview"], done: own && (state.status!.balance > 0n || paid) },
-    { name: "Set the rules and start your agent", text: "Try 0.3 XLM at once and 0.7 XLM in total. Press Start my agent, then Confirm in wallet, and sign once.", link: ["#/mandates/new", "Set the rules"], done: agent },
+    { name: "Add money", text: "Enter any amount you like and press Add money. Then press Confirm in wallet and sign.", link: ["#/", "Open Overview"], done: own && (state.status!.balance > 0n || paid) },
+    { name: "Set the rules and start your agent", text: "You choose the amounts: the most for one payment, and the most in total. The form shows what the shop charges. Press Start my agent, then Confirm in wallet, and sign once.", link: ["#/mandates/new", "Set the rules"], done: agent },
     { name: "Ask your agent something", text: "Ask: What is the latest ledger number? It buys the answer for 0.1 XLM. You do not sign, because your rules already allow it.", link: ["#/shop", "Open the AI shopper"], done: paid },
-    { name: "Watch it get refused", text: "Ask: What does the full network report say? The report costs 6 XLM. That is over your limit, so it is refused. The model may buy a cheaper item instead.", link: ["#/shop", "Open the AI shopper"] },
+    { name: "Watch it get refused", text: "Ask: What does the full network report say? The report costs 6 XLM. If that is over your limit, it is refused, and the model may buy a cheaper item instead. If your limit allows it, your agent buys it.", link: ["#/shop", "Open the AI shopper"] },
     { name: "Check the payment yourself", text: "Press Check next to a payment. The page compares it with the public ledger, line by line.", link: ["#/activity", "Open Payments"] },
     { name: "Stop it when you want", text: "Pause all agent payments on Overview, or take your money out under Security.", link: ["#/security", "Open Security"] },
   ];

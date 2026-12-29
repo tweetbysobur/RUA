@@ -48,6 +48,8 @@ const shots =
         ...[
         ["landing", null],
         ["overview", ""],
+        ["shopper", "shop"],
+        ["guide", "guide"],
         ["agents", "agents"],
         ["mandates", "mandates"],
         ["mandate-1", "mandates/1"],
