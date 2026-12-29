@@ -53,7 +53,7 @@ What remains: inside its refusal budget an agent can still learn a little each h
 
 ## An agent in the browser
 
-An agent started in the dashboard keeps its key and your rules in one browser. Someone who can read that browser's storage can read the rules and pay the approved shop, up to the limits. They cannot raise a limit, pay anyone else or withdraw, because the contract still checks every proof and only the owner's wallet can change a mandate. The AI shopper does not change this. The model runs on a server and only names the item it wants. The browser asks the prover and pays, so a model that is wrong or tricked still meets the rules. It hears that a purchase was refused, but not why. Your question, the price list and the items it bought go to the AI service.
+An agent started in the dashboard keeps its key and your rules in one browser. Someone who can read that browser's storage can read the rules and pay the approved shop, up to the limits. They cannot raise a limit, pay anyone else or withdraw, because the contract still checks every proof and only the owner's wallet can change a mandate. The AI shopper does not change this. The model runs on a server and only names the item it wants. The browser asks the prover and pays, so a model that is wrong or tricked still meets the rules. It hears that a purchase was refused, but not why. Your question, the price list, the items it bought and the record of the last three questions in the same chat go to the AI service. Past chats are saved in this browser, and one button deletes them.
 
 To keep the agent and the rules apart, run the agent [on your own computer](your-own-agent.md).
 

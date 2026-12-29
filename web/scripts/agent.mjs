@@ -2,11 +2,14 @@
 // create a wallet, add money, set rules, start an agent, let it buy, and see
 // it refused. A stand-in replaces the wallet extension. It signs with an
 // account this script makes and forgets. The key never enters the page.
-// Needs: npm install --no-save playwright@1.66.1
+// Needs: npm install --no-save playwright@1.66.1 axe-core@4.14.1
 // Usage: node scripts/agent.mjs <preview-url> [screenshot-folder] [--ai]
 import { Keypair, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
 import { chromium } from "playwright";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 
+const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const args = process.argv.slice(2);
 // With --ai the model on the site also shops, instead of the check on the total budget.
 const ai = args.includes("--ai");
@@ -43,15 +46,30 @@ await page.addInitScript(([address, networkPassphrase]) => {
 const text = (sel = "#main") => page.locator(sel).innerText();
 const has = (words, ms = 90_000) => page.waitForFunction((w) => document.querySelector("#main")?.innerText.includes(w), words, { timeout: ms }).then(() => true, () => false);
 const shot = (name) => (shots ? page.screenshot({ path: `${shots}/${name}.png`, fullPage: true }) : null);
+const accessible = async (name) => {
+  await page.evaluate(axe);
+  const found = await page.evaluate(async () => (await window.axe.run(document, { resultTypes: ["violations"] })).violations.map((v) => `${v.id}: ${v.nodes[0].target.join(" ")}`));
+  check(found.length === 0, `axe ${name}`, found.join("; "));
+};
 const confirm = async () => {
   await page.waitForSelector("#review-go:not([disabled])");
   await page.locator("#review-go").click();
 };
+/** The last reply, once the agent is done. */
+const ended = async (ms = 120_000) => {
+  await page.waitForFunction(() => document.querySelector(".turn:last-child .reply") && !document.querySelector(".turn .doing"), null, { timeout: ms });
+  return text(".turn:last-child .reply");
+};
+const ask = async (question) => {
+  await page.waitForSelector(".send:not([disabled])");
+  await page.fill("#ai-text", question);
+  await page.keyboard.press("Enter");
+};
 const buy = async (name) => {
   const started = Date.now();
+  await page.locator("#open-shelf").click();
   await page.locator(`[data-name="${name}"]`).click();
-  await page.waitForFunction((n) => new RegExp(`${n} (bought|refused|not bought)`).test(document.querySelector("#run")?.innerText ?? ""), name, { timeout: 120_000 });
-  const said = await text("#run");
+  const said = await ended();
   console.log(`      ${name}: ${((Date.now() - started) / 1000).toFixed(1)} s, ${said.split("\n")[0]}`);
   return said;
 };
@@ -78,7 +96,7 @@ try {
   await page.fill("#s-limit", "0.3");
   await page.locator("#start button").click();
   await confirm();
-  await page.waitForSelector("[data-buy]", { timeout: 90_000 });
+  await page.waitForSelector("#open-shelf", { timeout: 90_000 });
   check(/#\/shop\/1$/.test(page.url()), "one signature starts the agent and opens its shop");
   await shot("3-agent-ready");
 
@@ -86,32 +104,41 @@ try {
   if (!first.startsWith("Network snapshot bought")) throw new Error(first);
   check(first.startsWith("Network snapshot bought") && first.includes('"protocol"'), "the agent pays and gets the item", first.replace(/\s+/g, " ").slice(0, 160));
   const left = async (xlm) => {
-    await page.waitForFunction((x) => document.querySelector(".head .amount")?.textContent === x, `${xlm} XLM`).catch(() => {});
-    return (await text(".head .amount")) === `${xlm} XLM`;
+    await page.waitForFunction((x) => document.querySelector(".left")?.textContent === x, `${xlm} XLM`).catch(() => {});
+    return (await text(".left")) === `${xlm} XLM`;
   };
   check(await left(ai ? "0.6" : "0.3"), "the page shows what is left to spend");
   await shot("4-bought");
   const report = await buy("Full report");
-  check(report.includes("over the per-payment limit") && report.includes("No transaction was sent"), "an item over the payment limit is refused");
+  check(report.includes("over the per-payment limit") && report.includes("No money moved"), "an item over the payment limit is refused");
   await shot("5-refused");
+  await accessible("a conversation");
   check((await buy("Fee prices")).startsWith("Fee prices bought"), "it buys again after a refusal");
   await left(ai ? "0.4" : "0.1");
   if (!ai) check((await buy("Fee prices")).includes("over the mandate budget"), "it stops at the total budget");
 
   if (ai) {
-    await page.waitForSelector("#ai-task button:not([disabled])");
-    await page.locator("#ai-task button").click();
-    if (shots) await page.waitForFunction(() => /bought/.test(document.querySelector("#run")?.innerText ?? ""), null, { timeout: 90_000 }).then(() => shot("7-ai-busy"), () => {});
-    await page.waitForFunction(() => /What it says|The AI stopped/.test(document.querySelector("#run")?.innerText ?? ""), null, { timeout: 150_000 });
-    const said = await text("#run");
+    await page.locator("#new-chat").click();
+    await shot("6-welcome");
+    await ask("What is the latest Stellar testnet ledger number, what is the median Soroban inclusion fee, and what does the full network report say?");
+    if (shots) await page.waitForFunction(() => /bought/.test(document.querySelector("#thread")?.innerText ?? ""), null, { timeout: 90_000 }).then(() => shot("7-ai-busy"), () => {});
+    const said = await ended(150_000);
     console.log(said.replace(/^/gm, "      "));
     check(said.includes("Network snapshot bought") && said.includes("Fee prices bought"), "the AI model buys what the task needs");
     check(said.includes("Full report refused"), "the AI model is refused what the rules do not allow");
     await shot("8-ai");
+    await ask("Which protocol version was that?");
+    const more = await ended();
+    check(more.includes("30") && !more.includes("bought\n"), "a follow-up is answered from what it already bought", more.replace(/\s+/g, " ").slice(0, 120));
+    await page.locator("#open-chats").click();
+    check((await page.locator("[data-chat]").count()) === 2, "past chats are kept");
+    await shot("8-chats");
+    await page.locator("[data-chat]").last().click();
+    check((await text("#thread")).includes("Buy Full report"), "a past chat opens again");
   }
 
   await page.reload();
-  await page.waitForSelector("[data-buy]");
+  await page.waitForSelector("#open-shelf");
   check(await left("0.1"), "after a reload the agent and its rules are still here");
   await page.getByRole("link", { name: "Mandate #1" }).click();
   await page.locator("#m-pause").click();
@@ -119,12 +146,21 @@ try {
   await page.locator("#m-resume").waitFor();
   await shot("9-mandate");
   await page.getByRole("link", { name: "Send this agent shopping" }).click();
-  await page.waitForSelector("[data-buy]");
+  await page.waitForSelector("#open-shelf");
   check((await buy("Network snapshot")).includes("paused or has ended"), "the contract refuses a paused mandate");
 
   await page.setViewportSize({ width: 390, height: 844 });
-  check(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), "nothing is wider than a phone");
-  await shot("6-phone");
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  const talk = await fits();
+  await shot("9-phone");
+  await page.locator("#new-chat").click();
+  check(talk && (await fits()), "nothing is wider than a phone");
+  await shot("9-phone-welcome");
+  await accessible("the shopper on a phone");
+  await page.locator("#open-shelf").click();
+  await shot("9-phone-prices");
+  await accessible("the price list");
+  await page.keyboard.press("Escape");
   await page.goto(`${page.url().split("#")[0]}#/mandates/new`);
   await page.waitForSelector("#start");
   check(!(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)), "the rules form fits a phone");

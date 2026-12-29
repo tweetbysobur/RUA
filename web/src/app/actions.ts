@@ -5,14 +5,14 @@ import { esc, formatAmount, formatXlm, isContractId, parseAmount, short, when } 
 import { icon } from "../ui/icons";
 import { toast } from "../ui/toast";
 import { siteWallet } from "./home";
-import { type Run, keptFor, nowSec, state, shopMandate } from "./state";
+import { keptFor, nowSec, state } from "./state";
 import { keepAgent } from "../agent/keep";
 import { type PolicyFile, commitmentOf, newSalt } from "../agent/prover";
-import { buy, newAgent } from "../agent/run";
-import { aiReady, shopFor } from "../agent/shopper";
+import { newAgent } from "../agent/run";
 import { WalletWindowError, stopWaiting } from "../wallet-window";
 import { WEB_SHOP } from "@agent/web-shop-terms";
-import { runResult, txLink } from "./views";
+import { wireShop } from "./shop-actions";
+import { txLink } from "./views";
 
 export interface Hooks {
   say(text: string, error?: boolean): void;
@@ -39,7 +39,6 @@ function hex32(s: string): Buffer {
 const cancelled = (message: string) => /reject|declin|cancel/i.test(message);
 
 let sequence = 0;
-let askedAi = false;
 
 export function closeReview() {
   sequence++;
@@ -231,8 +230,8 @@ export function wire(hooks: Hooks, page: string, arg?: string) {
       }
     });
   }
-  const running = page === "mandates" ? state.mandates.find((m) => String(m.id) === arg) : page === "shop" ? shopMandate(arg) : undefined;
-  if (running) wireAgent(hooks, running.id);
+  if (page === "mandates" && arg) wireRules(Number(arg));
+  if (page === "shop") wireShop(hooks, arg);
   onSubmit("start", hooks, async () => {
     const limit = parseAmount(value("s-limit"));
     const budget = parseAmount(value("s-budget"));
@@ -298,16 +297,7 @@ export function wire(hooks: Hooks, page: string, arg?: string) {
 }
 
 /** The Buy buttons of an agent that runs in this browser. */
-function wireAgent(hooks: Hooks, id: number) {
-  // Asked once per visit, and only when there is an agent it could drive.
-  if (!askedAi && state.mandates.some((m) => m.id === id && keptFor(m))) {
-    askedAi = true;
-    void aiReady().then((ready) => {
-      state.aiReady = ready;
-      // Only the shopping page shows it, and a drawing must not wipe a question being typed.
-      if (document.getElementById("ask") && !state.run?.busy) hooks.render();
-    });
-  }
+function wireRules(id: number) {
   const mandate = state.mandates.find((m) => m.id === id);
   const agent = mandate && keptFor(mandate);
   if (!agent) return;
@@ -317,50 +307,5 @@ function wireAgent(hooks: Hooks, id: number) {
     link.download = `rua-rules-mandate-${id}.json`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  });
-  /** Runs one job at a time and keeps the panel up to date. */
-  const start = async (item: string, ai: Run["ai"], job: (run: Run, step: (text: string) => void) => Promise<void>) => {
-    if (state.run?.busy) return;
-    const wallet = state.walletId;
-    const run: Run = { mandate: id, item, busy: true, step: "Starting", ...(ai ? { ai } : {}) };
-    state.run = run;
-    const draw = () => {
-      // The person may have moved to another page or wallet meanwhile.
-      const box = document.getElementById("run");
-      if (state.run !== run || !box) return;
-      document.querySelectorAll<HTMLButtonElement>("[data-buy], #ai-task button").forEach((b) => (b.disabled = run.busy));
-      box.innerHTML = runResult(id);
-    };
-    draw();
-    try {
-      await job(run, (step) => {
-        run.step = step;
-        draw();
-      });
-    } catch (err) {
-      run.error = (err as Error).message;
-    }
-    run.busy = false;
-    draw();
-    // After an error a payment may still have gone through, so read the wallet again.
-    if (!run.refused && state.walletId === wallet) await hooks.load();
-  };
-
-  document.querySelectorAll<HTMLButtonElement>("[data-buy]").forEach((button) => {
-    button.onclick = () =>
-      void start(button.dataset.name!, undefined, async (run, step) => {
-        const result = await buy(state.walletId, id, agent, button.dataset.buy!, step);
-        if ("refused" in result) run.refused = result.refused;
-        else run.bought = result;
-      });
-  });
-  onSubmit("ai-task", hooks, () => {
-    const task = value("ai-text");
-    if (!task) throw new Error("Write what the AI should find out.");
-    void start("AI shopper", { task }, async (run, step) => {
-      run.ai = { task, purchases: [] };
-      const result = await shopFor(state.walletId, id, agent, task, step, (p) => run.ai!.purchases!.push(p));
-      run.ai = { task, ...result };
-    });
   });
 }

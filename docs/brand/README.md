@@ -173,6 +173,7 @@ All styles are in `web/src/styles/components.css`. Builders are in `web/src/ui/c
 | --- | --- | --- |
 | Mandate card and detail | Dunes unique to the policy commitment. Gate open only while the mandate is active and the wallet is not paused. The traveller nears the gate as the window runs. | chain state and the clock |
 | Agent card and detail | Dunes from the address. One traveller per active mandate, up to six. | chain state |
+| AI shopper | The mascot: the hooded traveller with the RUA mark for a face. Standing in dunes unique to the wallet before a chat, and beside each answer. `web/src/ui/mascot.ts` | illustration |
 | Wallet balance | Gate open while agent payments are allowed, shut while paused. | chain state |
 | Spending total | One coin per payment, its area is the amount, last 24. | paid events |
 | Landing page | A gatehouse with three doorways (a sealed tablet, a gate opened by a key, a gate shut in front of a traveller), a white bowl of coins, and the last gate. | illustration |

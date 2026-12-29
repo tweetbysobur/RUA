@@ -17,6 +17,7 @@ import { matchCut } from "./motion";
 import { readChain, within } from "./reach";
 import { receiptLoading, receiptResult } from "./receipt-view";
 import { resetWallet, showKeptRules, state } from "./state";
+import { shopView } from "./shop";
 import * as views from "./views";
 
 const modules = defaultModules();
@@ -258,7 +259,7 @@ function screen(): string {
   if (!state.status) return views.pendingView();
   if (page === "agents") return arg ? views.agentView(arg) : views.agentsView();
   if (page === "mandates") return arg === "new" ? views.newMandateView() : arg ? views.mandateView(Number(arg)) : views.mandatesView();
-  if (page === "shop") return views.shopView(arg);
+  if (page === "shop") return shopView(arg);
   if (page === "activity") return views.activityView();
   if (page === "analytics") return views.analyticsView();
   if (page === "alerts") return views.alertsView();
@@ -269,6 +270,8 @@ function screen(): string {
 function render() {
   const run = ++draws;
   const { page, arg } = parseRoute(location.hash);
+  // A question being typed keeps its caret when the page is drawn again.
+  const typing = document.activeElement?.id === "ai-text" ? (document.activeElement as HTMLTextAreaElement).selectionStart : null;
   const view = $("view");
   chrome();
   if (page === "receipt" && arg && state.status) {
@@ -295,6 +298,9 @@ function render() {
   document.getElementById("retry")?.addEventListener("click", () => void load());
   wireTabs();
   labelFoldAll();
+  const box = typing === null ? null : (document.getElementById("ai-text") as HTMLTextAreaElement | null);
+  box?.focus();
+  box?.setSelectionRange(typing, typing);
 }
 
 function wireTabs() {
@@ -399,7 +405,7 @@ function walletButton() {
   button.querySelector(".label")!.textContent = a ? short(a) : "Sign in";
   button.dataset.tip = a ? short(a) : "Sign in";
   button.classList.toggle("ghost", Boolean(a));
-  button.setAttribute("aria-label", a ? `Signed in as ${a}. Change account` : "Sign in");
+  button.setAttribute("aria-label", a ? `${short(a)}, signed in. Change account` : "Sign in");
   $("leave").hidden = !a;
 }
 

@@ -1,6 +1,6 @@
 /** Every dashboard screen, as HTML built from state. Reads only, no side effects. */
 import { toHex } from "@agent/constants";
-import { MAX_TASK, WEB_SHOP } from "@agent/web-shop-terms";
+import { WEB_SHOP } from "@agent/web-shop-terms";
 import type { Alert } from "../alerts";
 import { EXPLORER, type EventScan, type Mandate } from "../chain";
 import { badge, banner, empty, failure, panel, skeleton } from "../ui/components";
@@ -10,15 +10,14 @@ import { assetUnit, esc, formatAmount, formatUnits, short, when } from "../ui/fo
 import { icon } from "../ui/icons";
 import { key, scene, traveller } from "../ui/scene";
 import { type AgentSummary, agentsFrom, mandateState, share, totalBy, windowPassed } from "./logic";
-import { itemAt } from "../agent/shopper";
-import { type Run, alerts, canRunHere, isOwner, keptFor, nowSec, shopMandate, state, thresholds } from "./state";
+import { alerts, canRunHere, isOwner, keptFor, nowSec, state, thresholds } from "./state";
 
 type Payment = EventScan["paid"][number];
 
 export const txLink = (hash: string) => `<a href="${EXPLORER}/tx/${esc(hash)}" target="_blank" rel="noreferrer" class="mono">${esc(hash)}</a>`;
 const contractLink = (id: string) => `<a href="${EXPLORER}/contract/${esc(id)}" target="_blank" rel="noreferrer" class="mono">${esc(id)}</a>`;
 const mono = (s: string) => `<span class="mono">${esc(s)}</span>`;
-const title = (text: string, note = "", action = "") => `<div class="page-head"><div><h1 tabindex="-1">${esc(text)}</h1>${note ? `<p class="note">${note}</p>` : ""}</div>${action}</div>`;
+export const title = (text: string, note = "", action = "") => `<div class="page-head"><div><h1 tabindex="-1">${esc(text)}</h1>${note ? `<p class="note">${note}</p>` : ""}</div>${action}</div>`;
 /** Pages with several panels can fold them all at once. */
 const FOLD_ALL = `<button id="fold-all" type="button" class="ghost small"></button>`;
 const ENDED = ["Revoked", "Completed", "Expired"];
@@ -256,82 +255,6 @@ export function mandateView(id: number): string {
   </dl>`,
   })}
   ${panel({ id: "mandate-payments", icon: "receipt", title: "Payments under this mandate", body: paymentsTable(pays, false) })}`;
-}
-
-const AI_TASK = "What is the latest Stellar testnet ledger number, what is the median Soroban inclusion fee, and what does the full network report say?";
-
-/** The page where an agent that runs in this browser shops, by itself or with an AI model. */
-export function shopView(arg?: string): string {
-  const name = "AI shopper";
-  if (!isOwner()) return `${title(name)}${empty("Only the owner's agent can shop here", state.ownerAddress ? "The connected account does not own this wallet." : "Sign in with the account that owns this wallet.")}`;
-  const m = shopMandate(arg);
-  if (!m) {
-    return `${title(name)}${empty(
-      arg ? `Mandate #${esc(arg)} has no agent in this browser` : "No agent runs in this browser yet",
-      canRunHere() ? `Set its rules, sign once, and it can shop. <a href="#/mandates/new">Set the rules</a>` : "RUA's demo shop only takes payments from wallets made on this site.",
-    )}`;
-  }
-  const st = mandateState(m, nowSec());
-  const live = st.live && !state.status!.paused;
-  const rules = state.policies[m.id]!;
-  const busy = state.run?.busy ? " disabled" : "";
-  const left = rules.budget - m.spent;
-  return `${head(
-    `mandate:${m.id}`,
-    mandateArt(m, 480, 170),
-    `<div class="card-head"><h1 tabindex="-1">${name}</h1>${live ? badge("ok", "Ready to pay") : state.status!.paused ? badge("stop", "Agent payments paused") : badge(st.tone, st.label)}</div>
-    <div><div class="amount small" data-part="amount">${formatAmount(left > 0n ? left : 0n)}</div><div class="note">left of ${formatAmount(rules.budget)}, up to ${formatAmount(rules.limit)} at once</div></div>
-    <a href="#/mandates/${m.id}" data-part="title">Mandate #${m.id}</a>`,
-  )}
-  <div class="pair shopping">
-  ${panel({
-    id: "ask",
-    icon: "agent",
-    title: "Ask the AI",
-    body: `<div id="ask" class="pad">${
-      state.aiReady === false
-        ? `<p class="note">This site has no AI model set up. You can still send your agent to buy each item yourself.</p>`
-        : `<form id="ai-task"><label>What do you want to know?<textarea id="ai-text" rows="4" maxlength="${MAX_TASK}" required>${esc(state.run?.ai?.task ?? AI_TASK)}</textarea></label>
-    <p class="note">The AI picks what to buy. It sees your question, the prices and what it bought, never your rules.</p>
-    <button type="submit"${busy || (state.aiReady ? "" : " disabled")}>Send the AI shopping</button></form>`
-    }</div>`,
-  })}
-  ${panel({
-    id: "goods",
-    icon: "shop",
-    title: "Or buy one item yourself",
-    body: `<ul class="rows goods">${WEB_SHOP.items
-      .map((i) => `<li><div><span>${esc(i.name)}<small class="note">${esc(i.about)}</small></span><strong>${formatAmount(i.price)}</strong><button type="button" class="ghost small" data-buy="${esc(i.path)}" data-name="${esc(i.name)}"${busy}>Buy<span class="sr-only"> ${esc(i.name)}</span></button></div></li>`)
-      .join("")}</ul>`,
-  })}
-  </div>
-  <div id="run" class="card" role="status">${runResult(m.id)}</div>`;
-}
-
-/** Each item the AI tried to buy, and what happened to the money. */
-function tried(ai: NonNullable<Run["ai"]>): string {
-  const rows = (ai.purchases ?? []).map((p) => {
-    const item = itemAt(p.url);
-    const name = item?.name ?? p.url;
-    if (p.outcome === "bought") return `<li>${badge("ok", `${name} bought`)}<span class="note">${item ? `${formatAmount(item.price)} paid. ` : ""}<a href="#/receipt/${esc(p.detail)}">Check the receipt</a></span></li>`;
-    return `<li>${badge("stop", p.outcome === "refused" ? `${name} refused` : `${name} not for sale`)}<span class="note">${p.outcome === "refused" ? `Your rules do not allow it: ${esc(p.detail)}. ` : ""}No money moved.</span></li>`;
-  });
-  return rows.length ? `<ul class="bought">${rows.join("")}</ul>` : "";
-}
-const aiResult = (ai: NonNullable<Run["ai"]>) =>
-  `<div class="pad"><h2>What the AI did</h2>${tried(ai) || `<p class="note">It bought nothing.</p>`}<h2>What it says</h2><p class="answer">${esc((ai.answer ?? "").replaceAll("**", "").replaceAll(" \u2014 ", ", "))}</p></div>`;
-
-/** What the agent is doing, or how its last purchase ended. */
-export function runResult(mandate: number): string {
-  const r = state.run;
-  if (!r || r.mandate !== mandate) return "";
-  const line = (tone: "ok" | "stop" | "plain", label: string, body: string) => `<div class="pad">${badge(tone, label)}${body}</div>`;
-  if (r.busy) return line("plain", r.ai ? "The AI is shopping" : r.item, `<p>${esc(r.step)}...</p>${r.ai ? tried(r.ai) : ""}`);
-  if (r.refused) return line("stop", `${r.item} refused`, `<p>Your rules do not allow it: ${esc(r.refused)}. No transaction was sent and no money moved.</p>`);
-  if (r.error) return line("stop", r.ai ? "The AI stopped" : `${r.item} not bought`, `<p>${esc(r.error)}</p>${r.ai ? tried(r.ai) : ""}`);
-  if (r.ai) return aiResult(r.ai);
-  if (!r.bought) return "";
-  return line("ok", `${r.item} bought`, `<p><a href="#/receipt/${esc(r.bought.tx)}">Check the receipt</a></p><p class="note">What the shop sent back:</p><pre>${esc(JSON.stringify(r.bought.item, null, 2))}</pre>`);
 }
 
 export function newMandateView(): string {

@@ -23,7 +23,7 @@ export interface Scene {
   near?: boolean;
 }
 
-const INK = "#16140f";
+export const INK = "#16140f";
 const GOLD = "#d4a537";
 const WOOD = "#a06b00";
 const PAPER = "#fdfbf4";

@@ -33,3 +33,11 @@ test("the key alone chooses the service, and never goes to another one", () => {
   assert.throws(() => settingsFrom({ AI_API_KEY: "sk-ft-v1-x", AI_BASE_URL: "https://ai.example/v1" }));
   assert.throws(() => settingsFrom({}));
 });
+
+test("a follow-up question is taken after an answer, and only there", () => {
+  const answer = { role: "assistant", content: "Ledger 5." };
+  const call = { id: "1", type: "function", function: { name: "buy", arguments: "{}" } };
+  assert.deepEqual(readConversation({ messages: [task, answer, task] }), [task, answer, task]);
+  assert.equal(readConversation({ messages: [task, { ...answer, tool_calls: [call] }, task] }), null);
+  assert.equal(readConversation({ messages: [task, answer, { role: "user", content: "x".repeat(MAX_TASK + 1) }] }), null);
+});

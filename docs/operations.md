@@ -61,7 +61,7 @@ Then open the dashboard, press **Sign in** with that account on testnet, check t
 
 ## Turn on the AI shopper on your site
 
-The **Ask the AI** box works only when the site has a model. On Vercel, open the project's **Settings**, then **Environment Variables**, add `AI_API_KEY` as a secret, and deploy again.
+You can ask questions on the **AI shopper** page only when the site has a model. On Vercel, open the project's **Settings**, then **Environment Variables**, add `AI_API_KEY` as a secret, and deploy again.
 
 | Name | Value |
 | --- | --- |

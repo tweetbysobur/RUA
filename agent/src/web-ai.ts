@@ -28,7 +28,9 @@ export function readConversation(body: unknown): Message[] | null {
   for (const [i, m] of (list as Message[]).entries()) {
     if (!m || typeof m !== "object") return null;
     const content = typeof m.content === "string" ? m.content : "";
-    if (i === 0) {
+    // A question comes first, or after a finished answer.
+    const last = clean.at(-1);
+    if (i === 0 || (m.role === "user" && last?.role === "assistant" && !last.tool_calls)) {
       if (m.role !== "user" || !content.trim() || content.length > MAX_TASK) return null;
       clean.push({ role: "user", content });
     } else if (m.role === "assistant") {

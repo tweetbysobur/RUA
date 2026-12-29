@@ -2,9 +2,9 @@
 import { type Alert, DEFAULT_THRESHOLDS, type LocalBudgets, type ProverEvent, type Thresholds, computeAlerts } from "../alerts";
 import type { EventScan, Mandate, Status } from "../chain";
 
-import type { RunResult } from "@agent/ai";
 import { toHex } from "@agent/constants";
 import { WEB_SHOP } from "@agent/web-shop-terms";
+import type { Chat } from "../agent/chats";
 import { keptAgents } from "../agent/keep";
 import { mandateState } from "./logic";
 import { setAssetUnit } from "../ui/format";
@@ -18,18 +18,7 @@ export interface LocalPolicy {
   kept?: boolean;
 }
 
-/** The last thing the agent in this browser did. */
-export interface Run {
-  mandate: number;
-  item: string;
-  busy: boolean;
-  step: string;
-  error?: string;
-  refused?: string;
-  bought?: { item: unknown; tx: string };
-  /** Set when the AI model did the shopping. The result is there once it ends. */
-  ai?: { task: string } & Partial<RunResult>;
-}
+export const emptyChat = (): Chat => ({ id: Date.now(), turns: [] });
 
 export const state = {
   walletId: "",
@@ -52,7 +41,10 @@ export const state = {
   proverEvents: [] as ProverEvent[],
   /** Policies the owner loaded from disk, kept in memory only. */
   policies: {} as Record<number, LocalPolicy>,
-  run: null as Run | null,
+  /** The conversation on the AI shopper page. */
+  chat: emptyChat(),
+  /** The question being typed. */
+  draft: "",
   /** The site has an AI model set up. */
   aiReady: null as boolean | null,
   paymentFilter: "",
@@ -62,7 +54,7 @@ export const state = {
 /** Nothing from one wallet may show under another. */
 export function resetWallet(walletId: string) {
   setAssetUnit("units");
-  Object.assign(state, { walletId, status: null, mandates: [], events: null, eventsError: "", loadError: "", loadedAt: 0, proverEvents: [], policies: {}, run: null, paymentFilter: "" });
+  Object.assign(state, { walletId, status: null, mandates: [], events: null, eventsError: "", loadError: "", loadedAt: 0, proverEvents: [], policies: {}, chat: emptyChat(), draft: "", paymentFilter: "" });
 }
 
 export const isOwner = () => Boolean(state.ownerAddress && state.status && state.ownerAddress === state.status.owner);

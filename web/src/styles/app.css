@@ -927,68 +927,316 @@ h2.address {
   }
 }
 
-/* The shopping page: the question, the shelf, and what happened. */
+/* The AI shopper: one frame that holds a conversation. */
+.chat {
+  display: flex;
+  flex-direction: column;
+  height: max(560px, calc(100dvh - 100px));
+  overflow: hidden;
+  background: var(--surface);
+  border: var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+}
+.chat > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4);
+  border-bottom: var(--border);
+}
+.chat h1 {
+  font-size: var(--text-lg);
+}
+.chat-title .note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s3);
+  margin: 0;
+}
+.chat .left,
+.chat .note strong {
+  color: var(--money);
+}
+.chat-tools {
+  display: flex;
+  flex: none;
+}
+button.plain {
+  background: none;
+  border-color: transparent;
+  color: var(--text);
+}
+button.plain:hover:not(:disabled) {
+  background: var(--tint);
+  color: var(--link);
+}
+.thread {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.welcome .scene {
+  display: block;
+  width: 100%;
+  height: 200px;
+  border-bottom: var(--border);
+}
+.welcome-body,
+.turns,
+.chat-foot {
+  width: 100%;
+  max-width: 752px;
+  margin: 0 auto;
+  padding: var(--s4);
+}
+.welcome-body {
+  padding-top: var(--s5);
+  text-align: center;
+}
+.welcome h2 {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+.welcome-body > p {
+  margin: var(--s2) 0 var(--s5);
+  color: var(--text-muted);
+}
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s2);
+  padding: var(--s2);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+}
+.composer:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
+.composer textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 160px;
+  padding: 10px var(--s2);
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: none;
+}
+.composer .send {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.chat .safety {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--s2);
+  margin: var(--s2) 0 0;
+  font-size: var(--text-xs);
+  text-align: left;
+  color: var(--text-muted);
+}
+.safety .icon {
+  flex: none;
+}
+.no-ai {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--s3);
+}
+.no-ai p {
+  margin: 0;
+}
+.examples {
+  margin: var(--s4) 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+  border: var(--border);
+  border-radius: var(--radius-md);
+}
+.examples li + li {
+  border-top: var(--border);
+}
+.examples button {
+  width: 100%;
+  justify-content: space-between;
+  gap: var(--s3);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+  color: var(--text);
+}
+.examples button:hover {
+  background: var(--tint);
+  color: var(--link);
+}
+.examples button:focus-visible {
+  outline-offset: -3px;
+}
+.examples .icon {
+  flex: none;
+  rotate: -90deg;
+}
+.examples small,
+.goods small {
+  display: block;
+}
+.turns {
+  display: grid;
+  gap: var(--s6);
+}
+.turn {
+  display: grid;
+  gap: var(--s4);
+  min-width: 0;
+}
+.asked {
+  justify-self: end;
+  max-width: 85%;
+  margin: 0;
+  padding: var(--s2) var(--s4);
+  background: var(--action);
+  color: var(--on-action);
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+.reply {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: var(--s3);
+}
+.reply > div {
+  display: grid;
+  gap: var(--s3);
+  justify-items: start;
+  min-width: 0;
+  padding-top: 6px;
+}
+.reply p {
+  margin: 0;
+}
+.reply pre {
+  width: 100%;
+  max-height: 260px;
+  margin: 0;
+  padding: var(--s3);
+  overflow: auto;
+  background: var(--canvas);
+  border: var(--border);
+  border-radius: var(--radius-md);
+  font: var(--text-xs) / 1.6 var(--font-mono);
+}
+.reply .answer {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.reply .failed {
+  color: var(--danger);
+}
+.reply .bought {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: var(--border);
+  border-radius: var(--radius-md);
+}
+.bought li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s1) var(--s3);
+  padding: var(--s2) var(--s3);
+}
+.bought li + li {
+  border-top: var(--border);
+}
+.doing {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--text-muted);
+}
+.dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dots i {
+    animation: dot 1.2s ease-in-out infinite;
+  }
+  .dots i:nth-child(2) {
+    animation-delay: 150ms;
+  }
+  .dots i:nth-child(3) {
+    animation-delay: 300ms;
+  }
+}
+@keyframes dot {
+  50% {
+    opacity: 0.25;
+  }
+}
 .goods li > div:first-child {
   display: grid;
   grid-template-columns: 1fr auto auto;
   align-items: center;
 }
-.goods small {
-  display: block;
+#view > dialog {
+  margin: auto;
 }
-#ai-task {
-  display: grid;
-  gap: var(--s3);
-  justify-items: start;
+/* Rows reach the edge of the dialog, so their words line up with its title. */
+#shelf .rows {
+  margin-inline: calc(-1 * var(--s4));
 }
-#ai-task label {
-  width: 100%;
-}
-#ai-task p,
-#ask p {
+#shelf .card-head h2,
+#chats .card-head h2 {
   margin: 0;
 }
-#ai-text {
-  resize: vertical;
-}
-#run:empty {
-  display: none;
-}
-#run {
-  max-width: none;
-  padding: 0;
-}
-#run h2 {
-  margin: 0;
-}
-#run .bought + h2 {
-  margin-top: var(--s5);
-}
-#run p {
-  margin: var(--s2) 0 0;
-}
-#run pre {
-  margin: var(--s2) 0 0;
-  max-height: 260px;
-  overflow: auto;
-}
-#run .answer {
-  max-width: 75ch;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-#run .bought {
-  display: grid;
-  gap: var(--s2);
-  margin: var(--s3) 0 0;
-  padding: 0;
-  list-style: none;
-}
-#run .bought li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s1) var(--s3);
-  align-items: baseline;
+@media (max-width: 640px) {
+  .chat {
+    height: max(520px, calc(100dvh - 84px));
+  }
+  .chat > header {
+    align-items: flex-start;
+    padding: var(--s3);
+  }
+  .chat-tools .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .chat-tools button {
+    width: 44px;
+    padding: 0;
+  }
+  .welcome .scene {
+    height: 160px;
+  }
 }
 #start .doc,
 #start .note,

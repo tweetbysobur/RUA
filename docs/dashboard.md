@@ -46,7 +46,7 @@ A dashboard started this way always opens that wallet. To act as its owner, firs
 | Address | Screen | What it shows | What the owner can do |
 | --- | --- | --- | --- |
 | `#/` | Overview | Balance, wallet state, open mandates, recent payments, anything that needs a look. A new wallet shows its first steps | Pause or resume all payments, accept ownership, add money |
-| `#/shop`, `#/shop/:id` | AI shopper | What an agent started in this browser may still spend, what the demo shop sells, and how the last purchase ended | Ask an AI model to shop, or buy one item |
+| `#/shop`, `#/shop/:id` | AI shopper | A conversation with the agent that runs in this browser: your questions, its answers, each item bought or refused, and what it may still spend | Ask a question or a follow-up, buy one item from the price list, open or delete past chats |
 | `#/agents` | Agents | Each agent address, what it spent, its active mandates | |
 | `#/agents/:address` | One agent | Its mandates and payments | |
 | `#/mandates` | Mandates | Each mandate with status, spent, payments, agent and end time | Open **New mandate** |

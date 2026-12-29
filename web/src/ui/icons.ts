@@ -1,9 +1,11 @@
 /** Lucide icons as inline SVG strings. 1.75px stroke, sizes 16, 20 and 24. */
 import {
+  ArrowUp,
   Bell,
   Bot,
   ChartColumn,
   ChevronDown,
+  History,
   House,
   KeyRound,
   LayoutDashboard,
@@ -15,6 +17,7 @@ import {
   PanelLeftOpen,
   Pause,
   Play,
+  Plus,
   ReceiptText,
   RefreshCw,
   ScrollText,
@@ -53,6 +56,9 @@ const set = {
   lock: LockKeyhole,
   settings: SlidersHorizontal,
   shop: Store,
+  history: History,
+  plus: Plus,
+  send: ArrowUp,
 };
 
 export type IconName = keyof typeof set;

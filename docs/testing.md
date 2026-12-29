@@ -8,11 +8,11 @@ Contract tests use real Groth16 proofs. Nothing in the payment authorization pat
 | --- | --- | --- |
 | Circuit and key ceremony | `cargo test --release --locked --manifest-path zk/Cargo.toml` | 16 |
 | Wallet and verifier contracts | `cargo test --release --locked --manifest-path contracts/Cargo.toml` | 21 |
-| Agent, prover, merchant, receipts | `(cd agent && npm ci && npm test)` | 59 |
-| Dashboard rules and alerts | `(cd web && npm ci && npm test)` | 28 |
+| Agent, prover, merchant, receipts | `(cd agent && npm ci && npm test)` | 60 |
+| Dashboard rules and alerts | `(cd web && npm ci && npm test)` | 30 |
 | Start script guards | `scripts/test-start.sh` | 16 |
 
-That is 140 tests. CI runs all of them on every push, plus formatting, lints, builds and a check of the [proving keys](../keys/README.md) against the public Powers of Tau. The start script guards run on Linux and on macOS.
+That is 143 tests. CI runs all of them on every push, plus formatting, lints, builds and a check of the [proving keys](../keys/README.md) against the public Powers of Tau. The start script guards run on Linux and on macOS.
 
 ## On testnet
 
@@ -31,7 +31,7 @@ The website opens this wallet. The [main README](../README.md#real-payments-you-
 
 - `scripts/start.sh --fresh`: two payments land, four refusals send nothing
 - `scripts/start.sh --ai`: an AI model buys two items and is refused the third
-- `web/scripts/agent.mjs`, 29 December 2026: a new account creates a wallet, sets rules, starts an agent in the browser, buys two items and is refused when it breaks a rule. 15 of 15 checks passed. With `--ai`, an AI model then buys two items by itself and is refused the third: 16 of 16
+- `web/scripts/agent.mjs`, 29 December 2026: a new account creates a wallet, sets rules, starts an agent in the browser, buys two items and is refused when it breaks a rule. 18 of 18 checks passed. With `--ai`, an AI model then buys two items by itself, is refused the third and answers a follow-up without buying again: 22 of 22
 - The real Albedo wallet, 29 December 2026: a new account signs in, creates a wallet and adds 10 XLM. With its window blocked or closed the page says so, and the next try goes through
 - `web/scripts/signin.mjs`, 27 December 2026: a new account signs in, creates a wallet, adds money, withdraws, signs out and finds the same wallet on another device. 24 of 24 checks passed. The same stand-in signs
 - `web/scripts/owner.mjs`: pause, resume, create a mandate, revoke it and withdraw from the dashboard, signed with the owner's key and confirmed by the ledger. A stand-in replaces the wallet extension
