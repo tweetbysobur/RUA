@@ -20,6 +20,8 @@ import {
 import { WEB_SHOP } from "@agent/web-shop-terms";
 import { RpcLedger } from "@agent/ledger";
 import { PASSPHRASE, agentClient, ensureAccount, server } from "../chain";
+import { toHex } from "@agent/constants";
+import { send } from "../app/lost";
 import type { KeptAgent } from "./keep";
 import { isRefusal, prove, randomHex } from "./prover";
 
@@ -116,9 +118,8 @@ export async function buy(walletId: string, mandateId: number, agent: KeptAgent,
     }
     if (BigInt(call.built!.fee) > MAX_FEE) throw new Error("The network fee is above 1 XLM, so the agent did not pay.");
     await call.sign();
-    const sent = await server.sendTransaction(call.signed!);
-    if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER") throw new Error("Testnet did not take the payment. No money moved. Try again in a minute.");
-    tx = sent.hash;
+    await send(() => server.sendTransaction(call.signed!));
+    tx = toHex(call.signed!.hash());
   }
   step("Paid. Waiting for the ledger");
   await confirmed(tx);

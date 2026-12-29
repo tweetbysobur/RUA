@@ -78,6 +78,8 @@ The **tour** lights up one part of each main page and says what it is for, in ei
 | Waiting for your wallet | "Waiting for your wallet. Confirm the transaction there." |
 | Sent | "Sent, waiting for the ledger." with the transaction |
 | Confirmed | "Done, confirmed by the ledger." Only after the ledger says so. Then the figures load again |
+| Testnet out of reach | It asks again up to three times. Then "Your browser could not reach Stellar testnet", and a **Try again** button |
+| Money added or withdrawn | "Wallet balance:" and the new figure. Every page but Overview also has the balance at the top |
 | You declined in your wallet | "You cancelled in your wallet. Nothing was sent." |
 | Your browser blocked the wallet's window | "Your browser blocked the wallet's window. Allow pop-ups for this site, then press the button again." |
 | You closed the wallet's window | "The wallet's window was closed before you confirmed. Nothing was sent." |

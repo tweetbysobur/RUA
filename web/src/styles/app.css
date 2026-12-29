@@ -183,6 +183,16 @@ footer {
   align-items: center;
   gap: var(--s2);
 }
+.wallet-tools {
+  flex-wrap: wrap;
+}
+#wallet-balance {
+  white-space: nowrap;
+}
+#wallet-balance strong {
+  margin-inline: var(--s1) var(--s3);
+  color: var(--gold-text);
+}
 .lookup {
   margin-top: var(--s3);
 }

@@ -199,7 +199,7 @@ There is no email and no password. Your browser wallet is your account.
 1. Get a wallet for Stellar. [Varial](https://varialwallet.com), which used to be called Freighter, is a browser extension. Switch it to Testnet. [Albedo](https://albedo.link) needs no extension. It opens a small window each time it asks you to sign, so allow pop-ups for our site.
 2. Open [rua.abdulsobur.xyz](https://rua.abdulsobur.xyz) and press **Sign in**, then **Connect wallet**. Choose your wallet.
 3. Press **Create my wallet**, then **Confirm in wallet**, and sign. If your account is new, it gets free testnet XLM first.
-4. Under **Add money**, enter any amount you like. Press **Add money**, then **Confirm in wallet**, and sign.
+4. Under **Add money**, enter any amount you like. Press **Add money**, then **Confirm in wallet**, and sign. You see your new balance as soon as the network confirms it. It is also at the top of every page.
 
 You are the owner of this wallet, and only you can change it. When you sign in again, on any computer, it opens by itself.
 
@@ -348,6 +348,7 @@ Leave `scripts/start.sh --no-demo` running, save this file in the `agent/` folde
 | The wallet does not open, or the page says your browser blocked its window | Press **Confirm in wallet**, not only **Add money**. Allow pop-ups for the site: look for the blocked window sign in the address bar. Then press the button again |
 | **Set the rules** shows a form for your own computer only | The one-click agent works in wallets made on our website. Sign in there and create one, or [follow this guide](docs/your-own-agent.md) |
 | The AI shopper has no box for questions | The AI model is not set up on that site. You can still buy from the **Price list**. [How to add a model](docs/operations.md#turn-on-the-ai-shopper-on-your-site) |
+| Your browser could not reach Stellar testnet | Your internet connection dropped, or the test network was busy. Press **Try again** |
 | Your wallet does not hold enough for this | Press **Add money** on Overview, then try again. The rules limit what an agent may spend, but the wallet must also hold the money |
 | You closed the wallet's window | Nothing was sent. Press **Confirm in wallet** again |
 | `missing ...` or `... is too old` | Get the tool it names, then run the script again |
@@ -445,7 +446,7 @@ cargo test --release --locked --manifest-path contracts/Cargo.toml
 scripts/test-start.sh
 ```
 
-That is 145 tests. They also run on GitHub after every change. [What each test shows](docs/testing.md).
+That is 148 tests. They also run on GitHub after every change. [What each test shows](docs/testing.md).
 
 Want to change something? Run the tests first, then open a pull request.
 

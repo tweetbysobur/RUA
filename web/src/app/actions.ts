@@ -1,5 +1,6 @@
 /** Owner actions: review with the real fee, then the wallet prompt, then the ledger. */
 import { type contract, rpc } from "@stellar/stellar-sdk";
+import { isUnreachable, pause } from "./lost";
 import { type WalletClient, addMoney, client, createWallet, ensureAccount, submit } from "../chain";
 import { esc, formatAmount, formatXlm, isContractId, parseAmount, short, when } from "../ui/format";
 import { icon } from "../ui/icons";
@@ -46,10 +47,28 @@ export function closeReview() {
 }
 
 /** A call on the open wallet. */
-function act(hooks: Hooks, title: string, detail: string, build: Build) {
+function act(hooks: Hooks, title: string, detail: string, build: Build, after = hooks.load) {
   const wallet = state.walletId;
-  review(hooks, title, detail, wallet, async (signer) => build(await client(wallet, signer)), hooks.load);
+  review(hooks, title, detail, wallet, async (signer) => build(await client(wallet, signer)), after);
 }
+
+/** After money moved: reads the wallet until the new balance is there, since one of testnet's servers can be a moment behind. Then says it. */
+const showBalance = (hooks: Hooks) => {
+  const wallet = state.walletId;
+  const before = state.status!.balance;
+  return async () => {
+    const run = sequence;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      await hooks.load();
+      if (state.walletId !== wallet || run !== sequence) return;
+      if (state.status!.balance !== before) {
+        $("review").insertAdjacentHTML("beforeend", `<p role="status">Wallet balance: <strong>${formatAmount(state.status!.balance)}</strong></p>`);
+        return;
+      }
+      await pause(1500);
+    }
+  };
+};
 
 /** Shows a transaction and its fee, asks the browser wallet to sign it, and runs `after` once the ledger has it. */
 function review(hooks: Hooks, title: string, detail: string, wallet: string, build: (signer: string) => Promise<Tx>, after: () => Promise<void>) {
@@ -103,6 +122,10 @@ function review(hooks: Hooks, title: string, detail: string, wallet: string, bui
       if (run !== sequence) return;
       $("review-fee").textContent = "-";
       fail(err);
+      if (!isUnreachable(err)) return;
+      go.textContent = "Try again";
+      go.disabled = false;
+      go.onclick = () => review(hooks, title, detail, wallet, build, after);
     },
   );
 
@@ -179,12 +202,12 @@ export function wire(hooks: Hooks, page: string, arg?: string) {
   onSubmit("add-money", hooks, () => {
     const amount = parseAmount(value("add-amount"));
     const wallet = state.walletId;
-    review(hooks, `Add ${formatAmount(amount)}`, "Moves from your account into this wallet. You can withdraw it again at any time.", wallet, (from) => addMoney(s.token, from, wallet, amount), hooks.load);
+    review(hooks, `Add ${formatAmount(amount)}`, "Moves from your account into this wallet. You can withdraw it again at any time.", wallet, (from) => addMoney(s.token, from, wallet, amount), showBalance(hooks));
   });
   onSubmit("withdraw", hooks, () => {
     const amount = parseAmount(value("withdraw-amount"));
     const to = state.ownerAddress!;
-    act(hooks, `Withdraw ${formatAmount(amount)}`, `Sent to ${to}. Not limited by any mandate.`, (c) => c.withdraw({ to, amount }));
+    act(hooks, `Withdraw ${formatAmount(amount)}`, `Sent to ${to}. Not limited by any mandate.`, (c) => c.withdraw({ to, amount }), showBalance(hooks));
   });
   onSubmit("propose", hooks, () => {
     const next = value("propose-owner");

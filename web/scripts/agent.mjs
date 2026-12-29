@@ -43,6 +43,18 @@ await page.addInitScript(([address, networkPassphrase]) => {
   });
 }, [person.publicKey(), Networks.TESTNET]);
 
+// The first answer to each new transaction is lost after the network took it. Nothing may be paid twice.
+const seen = new Set();
+let dropped = 0;
+if (!ai) await page.route("**/soroban-testnet.stellar.org/**", async (route) => {
+  const body = route.request().postData() ?? "";
+  if (!body.includes('"sendTransaction"') || seen.has(body.replace(/"id":[^,}]+/, ""))) return route.fallback();
+  seen.add(body.replace(/"id":[^,}]+/, ""));
+  await route.fetch();
+  dropped++;
+  return route.abort();
+});
+
 const text = (sel = "#main") => page.locator(sel).innerText();
 const has = (words, ms = 90_000) => page.waitForFunction((w) => document.querySelector("#main")?.innerText.includes(w), words, { timeout: ms }).then(() => true, () => false);
 const shot = (name) => (shots ? page.screenshot({ path: `${shots}/${name}.png`, fullPage: true }) : null);
@@ -84,6 +96,7 @@ try {
   await confirm();
   check(await has("Set the rules"), "a new wallet leads to the rules");
   await page.waitForFunction(() => document.querySelector(".balance .amount")?.textContent === "10 XLM");
+  check((await text("#review")).includes("Wallet balance: 10 XLM"), "adding money shows the new balance");
   await shot("1-two-steps");
   await page.getByRole("link", { name: "Set the rules" }).click();
   await page.waitForSelector("#start");
@@ -100,6 +113,7 @@ try {
   await confirm();
   await page.waitForSelector("#open-shelf", { timeout: 90_000 });
   check(/#\/shop\/1$/.test(page.url()), "one signature starts the agent and opens its shop");
+  check((await text("#wallet-balance")).includes("10 XLM"), "the balance is at the top of the other pages");
   await shot("3-agent-ready");
 
   const first = await buy("Network snapshot");
@@ -211,6 +225,7 @@ try {
 
   const kept = await page.evaluate(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith("rua.agents."))))[0]);
   check(kept.policy.salt.length === 64 && !sent.some((r) => r.includes(kept.policy.salt) || r.includes(kept.secret) || r.includes("per_payment_limit")), "the rules and the agent's key never left the browser", `${sent.length} requests read`);
+  if (!ai) check(dropped >= 7, "every transaction landed once although its first answer was lost", `${dropped} answers lost`);
   check(errors.length === 0, `no page errors ${errors.slice(0, 3).join("; ")}`);
 } catch (err) {
   failed++;

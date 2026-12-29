@@ -533,6 +533,25 @@ if (runs("owner")) {
     check(text.startsWith("You cancelled in your wallet"), `${name}: review shows the fee (${fee}), a declined signature sends nothing`, text.slice(0, 90));
     await page.locator("#review-cancel").click();
   }
+  // Requests to testnet that get lost. The first few are asked again without a word.
+  const RPC = "**/soroban-testnet.stellar.org/**";
+  let lose = 2;
+  await page.route(RPC, (r) => (lose-- > 0 ? r.abort() : r.fallback()));
+  await review("security", "withdraw while requests get lost", async () => {
+    await page.locator("#withdraw-amount").fill("1");
+    await page.locator("#withdraw button").click();
+  });
+  lose = 1e9;
+  await page.locator("#withdraw-amount").fill("1");
+  await page.locator("#withdraw button").click();
+  await page.waitForSelector("#review-go:not([disabled])", { timeout: 60_000 });
+  check((await page.locator("#review-state").textContent()).includes("could not reach Stellar testnet") && (await page.locator("#review-go").textContent()) === "Try again", "testnet out of reach: the review says so and offers Try again");
+  lose = 0;
+  await page.locator("#review-go").click();
+  await page.waitForFunction(() => /XLM/.test(document.querySelector("#review-fee")?.textContent ?? ""), null, { timeout: 60_000 });
+  check((await page.locator("#review-go").textContent()) === "Confirm in wallet", "Try again builds it once testnet is back");
+  await page.locator("#review-cancel").click();
+  await page.unroute(RPC);
   await review("", "pause all", () => page.locator("#toggle-pause").click());
   await review("security", "withdraw", async () => {
     await page.fill("#withdraw-amount", "1");

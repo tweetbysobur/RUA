@@ -8,6 +8,7 @@ import { toHex } from "@agent/constants";
 import type { PaidEvent, WalletEvent } from "./alerts";
 import { SALT, siteWallet } from "./app/home";
 import { eventWindows } from "./app/logic";
+import { patient, pause, send } from "./app/lost";
 import { throughWindow } from "./wallet-window";
 import { DEMO_VERIFIER, DEMO_WALLET_WASM } from "./config";
 
@@ -17,6 +18,8 @@ export const EXPLORER = "https://stellar.expert/explorer/testnet";
 /** Ledgers per getEvents call. */
 const EVENT_WINDOW = 10_000;
 
+// The Stellar SDK asks through the page's own fetch.
+globalThis.fetch = patient(globalThis.fetch.bind(globalThis), RPC_URL);
 export const server = new rpc.Server(RPC_URL);
 
 export interface Status {
@@ -227,17 +230,20 @@ export async function feeCharged(hash: string): Promise<bigint | null> {
 }
 
 /**
- * Sign and send, then wait for the ledger. `onSent` runs once the network has
- * the transaction. Returns the hash only after the ledger reports success.
+ * Sign and send, then wait for the ledger. `onSent` runs once the network may
+ * have the transaction. Returns the hash only after the ledger reports success.
  */
 export async function submit(tx: contract.AssembledTransaction<unknown>, onSent?: (hash: string) => void): Promise<string> {
-  const sent = await tx.signAndSend({
-    watcher: {
-      onSubmitted: (r) => r?.hash && onSent?.(r.hash),
-      onProgress: () => {},
-    },
-  });
-  const hash = sent.sendTransactionResponse?.hash;
-  if (!hash || sent.getTransactionResponse?.status !== "SUCCESS") throw new Error(`Not confirmed${hash ? ` (tx ${hash})` : ""}`);
-  return hash;
+  await tx.sign();
+  const hash = toHex(tx.signed!.hash());
+  await send(() => server.sendTransaction(tx.signed!));
+  onSent?.(hash);
+  const until = Date.now() + 90_000;
+  while (Date.now() < until) {
+    const got = await server.getTransaction(hash).catch(() => null);
+    if (got?.status === rpc.Api.GetTransactionStatus.SUCCESS) return hash;
+    if (got?.status === rpc.Api.GetTransactionStatus.FAILED) throw new Error("The ledger refused the transaction. No money moved.");
+    await pause(1500);
+  }
+  throw new Error("Testnet has not confirmed it yet. Open the transaction to see what happened before you try again.");
 }

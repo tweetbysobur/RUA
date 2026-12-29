@@ -6,7 +6,7 @@ import { Networks as KitNetworks, SwkAppLightTheme } from "@creit.tech/stellar-w
 import { PASSPHRASE, client, findSiteWallet, readMandates, scanEvents, tokenName } from "../chain";
 import { FIXED_WALLET } from "../config";
 import { banner, failure } from "../ui/components";
-import { esc, isContractId, setAssetUnit, short, unitFor } from "../ui/format";
+import { esc, formatAmount, isContractId, setAssetUnit, short, unitFor } from "../ui/format";
 import { hydrateIcons, icon } from "../ui/icons";
 import { mark } from "../ui/brand";
 import { closeReview, wire } from "./actions";
@@ -238,6 +238,9 @@ function chrome() {
   own.href = `${location.pathname}#/`;
   own.hidden = !state.ownerAddress || !status || status.owner === state.ownerAddress || Boolean(FIXED_WALLET);
   $("wallet-shown").textContent = walletId;
+  // Overview shows the balance itself, in its first panel.
+  $("wallet-balance").hidden = !status || !page;
+  $("wallet-balance").innerHTML = status ? `<span class="note">Balance</span><strong>${formatAmount(status.balance)}</strong>` : "";
   freshness();
 }
 
