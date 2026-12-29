@@ -8,6 +8,7 @@ import { toHex } from "@agent/constants";
 import type { PaidEvent, WalletEvent } from "./alerts";
 import { SALT, siteWallet } from "./app/home";
 import { eventWindows } from "./app/logic";
+import { throughWindow } from "./wallet-window";
 import { DEMO_VERIFIER, DEMO_WALLET_WASM } from "./config";
 
 export const RPC_URL = import.meta.env.VITE_RPC_URL ?? "https://soroban-testnet.stellar.org";
@@ -71,7 +72,7 @@ const connection = { rpcUrl: RPC_URL, networkPassphrase: PASSPHRASE };
 const signing = (signer: string) => ({
   publicKey: signer,
   signTransaction: async (txXdr: string) => {
-    const { signedTxXdr, signerAddress } = await StellarWalletsKit.signTransaction(txXdr, { networkPassphrase: PASSPHRASE, address: signer });
+    const { signedTxXdr, signerAddress } = await throughWindow(() => StellarWalletsKit.signTransaction(txXdr, { networkPassphrase: PASSPHRASE, address: signer }));
     return { signedTxXdr, signerAddress };
   },
 });
@@ -116,6 +117,7 @@ export async function createWallet(owner: string): Promise<contract.AssembledTra
 
 /** Moves the wallet's token from the connected account into the wallet. */
 export async function addMoney(token: string, from: string, walletId: string, amount: bigint): Promise<contract.AssembledTransaction<unknown>> {
+  await ensureAccount(from);
   const tx = await contract.AssembledTransaction.build<unknown>({
     ...connection,
     ...signing(from),

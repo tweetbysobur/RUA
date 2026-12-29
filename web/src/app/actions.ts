@@ -10,6 +10,8 @@ import { type Run, keptFor, nowSec, state } from "./state";
 import { keepAgent } from "../agent/keep";
 import { type PolicyFile, commitmentOf, newSalt } from "../agent/prover";
 import { buy, newAgent } from "../agent/run";
+import { aiReady, shopFor } from "../agent/shopper";
+import { WalletWindowError, stopWaiting } from "../wallet-window";
 import { WEB_SHOP } from "@agent/web-shop-terms";
 import { runResult, txLink } from "./views";
 
@@ -38,6 +40,7 @@ function hex32(s: string): Buffer {
 const cancelled = (message: string) => /reject|declin|cancel/i.test(message);
 
 let sequence = 0;
+let askedAi = false;
 
 export function closeReview() {
   sequence++;
@@ -71,10 +74,19 @@ function review(hooks: Hooks, title: string, detail: string, wallet: string, bui
   const status = $("review-state");
   const go = $<HTMLButtonElement>("review-go");
   const cancel = $<HTMLButtonElement>("review-cancel");
-  cancel.onclick = () => closeReview();
-  const fail = (message: string) => {
-    status.textContent = cancelled(message) ? "You cancelled in your wallet. Nothing was sent." : `Failed: ${message}`;
+  let signing = false;
+  cancel.onclick = () => {
+    if (stopWaiting() || !signing) return closeReview();
+    status.textContent = "You already signed it, so it cannot be cancelled here.";
+  };
+  const fail = (err: unknown) => {
+    const { message } = err as Error;
     status.className = "attention";
+    if (err instanceof WalletWindowError) {
+      status.textContent = message;
+      return;
+    }
+    status.textContent = cancelled(message) ? "You cancelled in your wallet. Nothing was sent." : `Failed: ${message}`;
   };
 
   // The transaction is built (simulated, read only) before the owner is asked to sign it.
@@ -92,25 +104,27 @@ function review(hooks: Hooks, title: string, detail: string, wallet: string, bui
     (err) => {
       if (run !== sequence) return;
       $("review-fee").textContent = "-";
-      fail((err as Error).message);
+      fail(err);
     },
   );
 
   go.onclick = async () => {
-    go.disabled = cancel.disabled = true;
+    go.disabled = signing = true;
     status.className = "";
     status.textContent = "Waiting for your wallet. Confirm the transaction there.";
     let sent = "";
     try {
       const hash = await submit(await prepared, (h) => {
         sent = h;
+        cancel.disabled = true;
         status.innerHTML = `Sent, waiting for the ledger. ${txLink(h)}`;
       });
       box.innerHTML = `<h2>${esc(title)}</h2><p role="status">Done, confirmed by the ledger. ${txLink(hash)}</p>`;
       toast(`${esc(title)}: confirmed. ${txLink(hash).replace(`>${hash}<`, `>${short(hash)}<`)}`);
       await after();
     } catch (err) {
-      fail((err as Error).message);
+      signing = false;
+      fail(err);
       if (sent) status.innerHTML += ` ${txLink(sent)}`;
       cancel.disabled = false;
       // A sent transaction must not be sent again from here.
@@ -285,6 +299,14 @@ export function wire(hooks: Hooks, page: string, arg?: string) {
 
 /** The Buy buttons of an agent that runs in this browser. */
 function wireAgent(hooks: Hooks, id: number) {
+  // Asked once per visit, and only when there is an agent it could drive.
+  if (!askedAi && state.mandates.some((m) => m.id === id && keptFor(m))) {
+    askedAi = true;
+    void aiReady().then((ready) => {
+      state.aiReady = ready;
+      if (ready && !state.run?.busy) hooks.render();
+    });
+  }
   const mandate = state.mandates.find((m) => m.id === id);
   const agent = mandate && keptFor(mandate);
   if (!agent) return;
@@ -295,33 +317,47 @@ function wireAgent(hooks: Hooks, id: number) {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   });
+  /** Runs one job at a time and keeps the panel up to date. */
+  const start = async (item: string, ai: Run["ai"], job: (run: Run, step: (text: string) => void) => Promise<void>) => {
+    if (state.run?.busy) return;
+    const wallet = state.walletId;
+    const run: Run = { mandate: id, item, busy: true, step: "Starting", ...(ai ? { ai } : {}) };
+    state.run = run;
+    const draw = () => {
+      // The person may have moved to another page or wallet meanwhile.
+      const box = document.getElementById("run");
+      if (state.run !== run || !box) return;
+      document.querySelectorAll<HTMLButtonElement>("[data-buy], #ai-task button").forEach((b) => (b.disabled = run.busy));
+      box.innerHTML = runResult(Number(parseRoute(location.hash).arg));
+    };
+    draw();
+    try {
+      await job(run, (step) => {
+        run.step = step;
+        draw();
+      });
+    } catch (err) {
+      run.error = (err as Error).message;
+    }
+    run.busy = false;
+    draw();
+    // After an error a payment may still have gone through, so read the wallet again.
+    if (!run.refused && state.walletId === wallet) await hooks.load();
+  };
+
   document.querySelectorAll<HTMLButtonElement>("[data-buy]").forEach((button) => {
-    button.onclick = async () => {
-      if (state.run?.busy) return;
-      const wallet = state.walletId;
-      const run: Run = { mandate: id, item: button.dataset.name!, busy: true, step: "Starting" };
-      state.run = run;
-      const draw = () => {
-        // The person may have moved to another page or wallet meanwhile.
-        const box = document.getElementById("run");
-        if (state.run !== run || !box) return;
-        document.querySelectorAll<HTMLButtonElement>("[data-buy]").forEach((b) => (b.disabled = run.busy));
-        box.innerHTML = runResult(Number(parseRoute(location.hash).arg));
-      };
-      draw();
-      try {
-        const result = await buy(wallet, id, agent, button.dataset.buy!, (step) => {
-          run.step = step;
-          draw();
-        });
+    button.onclick = () =>
+      void start(button.dataset.name!, undefined, async (run, step) => {
+        const result = await buy(state.walletId, id, agent, button.dataset.buy!, step);
         if ("refused" in result) run.refused = result.refused;
         else run.bought = result;
-      } catch (err) {
-        run.error = (err as Error).message;
-      }
-      run.busy = false;
-      draw();
-      if (run.bought && state.walletId === wallet) await hooks.load();
-    };
+      });
+  });
+  onSubmit("ai-task", hooks, () => {
+    const task = value("ai-text");
+    if (!task) throw new Error("Write what the AI should find out.");
+    void start("AI shopper", { task }, async (run, step) => {
+      run.ai = { task, ...(await shopFor(state.walletId, id, agent, task, step)) };
+    });
   });
 }

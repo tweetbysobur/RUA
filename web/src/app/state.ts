@@ -2,6 +2,7 @@
 import { type Alert, DEFAULT_THRESHOLDS, type LocalBudgets, type ProverEvent, type Thresholds, computeAlerts } from "../alerts";
 import type { EventScan, Mandate, Status } from "../chain";
 
+import type { RunResult } from "@agent/ai";
 import { toHex } from "@agent/constants";
 import { WEB_SHOP } from "@agent/web-shop-terms";
 import { keptAgents } from "../agent/keep";
@@ -25,6 +26,8 @@ export interface Run {
   error?: string;
   refused?: string;
   bought?: { item: unknown; tx: string };
+  /** Set when the AI model did the shopping. The result is there once it ends. */
+  ai?: { task: string } & Partial<RunResult>;
 }
 
 export const state = {
@@ -49,6 +52,8 @@ export const state = {
   /** Policies the owner loaded from disk, kept in memory only. */
   policies: {} as Record<number, LocalPolicy>,
   run: null as Run | null,
+  /** The site has an AI model set up. */
+  aiReady: false,
   paymentFilter: "",
   tab: "payments" as "payments" | "changes",
 };

@@ -45,12 +45,12 @@ A dashboard started this way always opens that wallet. To act as its owner, firs
 
 | Address | Screen | What it shows | What the owner can do |
 | --- | --- | --- | --- |
-| `#/` | Overview | Balance, wallet state, open mandates, recent payments, anything that needs a look. A new wallet shows its first steps | Pause or resume all payments, accept ownership, add money to a new wallet |
+| `#/` | Overview | Balance, wallet state, open mandates, recent payments, anything that needs a look. A new wallet shows its first steps | Pause or resume all payments, accept ownership, add money |
 | `#/agents` | Agents | Each agent address, what it spent, its active mandates | |
 | `#/agents/:address` | One agent | Its mandates and payments | |
 | `#/mandates` | Mandates | Each mandate with status, spent, payments, agent and end time | Open **New mandate** |
 | `#/mandates/new` | New mandate | A form for the rules of an agent that runs in this browser, and one for an agent on your own computer | Start an agent, create a mandate |
-| `#/mandates/:id` | One mandate | Status, spent, agent, window, commitment and its payments. Load your policy file to see budget, limit and shops, read in your browser only | Send an agent you started here to buy, pause, resume, complete, revoke, change the end time, replace the policy |
+| `#/mandates/:id` | One mandate | Status, spent, agent, window, commitment and its payments. Load your policy file to see budget, limit and shops, read in your browser only | Send an agent you started here to buy, let an AI model choose, pause, resume, complete, revoke, change the end time, replace the policy |
 | `#/activity` | Payments | Payments and changes, newest first, with a filter by mandate | |
 | `#/receipt/:tx` | Receipt | One payment checked against the ledger, line by line | Download the receipt |
 | `#/analytics` | Spending | Payments by day, and totals by merchant and by mandate | |
@@ -75,6 +75,8 @@ Payments, spending and alerts cover the ledgers that public servers still keep, 
 | Sent | "Sent, waiting for the ledger." with the transaction |
 | Confirmed | "Done, confirmed by the ledger." Only after the ledger says so. Then the figures load again |
 | You declined in your wallet | "You cancelled in your wallet. Nothing was sent." |
+| Your browser blocked the wallet's window | "Your browser blocked the wallet's window. Allow pop-ups for this site, then press the button again." |
+| You closed the wallet's window | "The wallet's window was closed before you confirmed. Nothing was sent." |
 | Failed | "Failed:" and the reason the network gave. A transaction that was sent cannot be sent again from there |
 | Paused, expired, revoked, completed | A dot and the word. Controls that no longer apply are hidden |
 

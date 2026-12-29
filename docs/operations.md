@@ -59,6 +59,20 @@ stellar contract invoke --id C... --source-account rua-owner \
 
 Then open the dashboard, press **Sign in** with that account on testnet, check the contract ID and press **Accept ownership**. Nothing changes until you accept. After that, only the new owner can move ownership, and `rua-owner` can no longer create mandates or withdraw.
 
+## Turn on the AI shopper on your site
+
+The box for the AI shopper shows only when the site has a model. On Vercel, open the project's **Settings**, then **Environment Variables**, add the key below as a secret, and deploy again.
+
+| Name | Value |
+| --- | --- |
+| `AI_API_KEY` | The API key of your AI service. Needed |
+| `AI_BASE_URL` | Its address. `https://api.z.ai/api/paas/v4` if you leave it out |
+| `AI_MODEL` | Its model. `glm-5.3` if you leave it out |
+
+Anyone who opens the site can use the shopper, and you pay for the model. The function takes only shopping tasks of up to 300 characters, and slows down a visitor after 40 steps in ten minutes. That is a brake, not a guarantee, so also set a spending limit at your AI service.
+
+On your own computer, `npm run dev` in `web/` reads the same settings from `agent/ai.env`.
+
 ## Upkeep
 
 Stellar archives contract data that nobody pays to keep.

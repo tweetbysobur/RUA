@@ -87,6 +87,7 @@ button:disabled {
 
 /* Inputs and selects */
 input,
+textarea,
 select {
   font: var(--text-md) var(--font-ui);
   min-height: 40px;

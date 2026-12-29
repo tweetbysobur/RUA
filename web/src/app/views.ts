@@ -1,6 +1,6 @@
 /** Every dashboard screen, as HTML built from state. Reads only, no side effects. */
 import { toHex } from "@agent/constants";
-import { WEB_SHOP } from "@agent/web-shop-terms";
+import { MAX_TASK, WEB_SHOP } from "@agent/web-shop-terms";
 import type { Alert } from "../alerts";
 import { EXPLORER, type EventScan, type Mandate } from "../chain";
 import { badge, banner, empty, failure, panel, skeleton } from "../ui/components";
@@ -10,7 +10,8 @@ import { assetUnit, esc, formatAmount, formatUnits, short, when } from "../ui/fo
 import { icon } from "../ui/icons";
 import { key, scene, traveller } from "../ui/scene";
 import { type AgentSummary, agentsFrom, mandateState, share, totalBy, windowPassed } from "./logic";
-import { alerts, canRunHere, isOwner, keptFor, nowSec, state, thresholds } from "./state";
+import { itemAt } from "../agent/shopper";
+import { type Run, alerts, canRunHere, isOwner, keptFor, nowSec, state, thresholds } from "./state";
 
 type Payment = EventScan["paid"][number];
 
@@ -162,6 +163,7 @@ export function overviewView(): string {
     aside: s.paused ? badge("stop", "Agent payments paused") : badge("ok", "Agent payments allowed"),
     body: `<div class="split-art">${scene({ seed: state.walletId, width: 360, height: 150, gate: s.paused ? "shut" : "open", gateAt: 0.62 })}<div class="pad balance">
     <div class="amount">${formatAmount(s.balance)}</div>
+    ${isOwner() && (state.mandates.length || s.balance > 0n) ? addMoneyForm(false) : ""}
     ${isOwner() ? `<button id="toggle-pause" type="button" class="${s.paused ? "" : "ghost"}">${s.paused ? "Resume agent payments" : "Pause all agent payments"}</button>` : ""}
     ${s.pending_owner && s.pending_owner === state.ownerAddress ? `<button id="accept-owner" type="button">Accept ownership</button>` : ""}
     ${permission()}</div></div>`,
@@ -267,8 +269,27 @@ function agentRunner(m: Mandate): string {
     <ul class="rows goods">${WEB_SHOP.items
       .map((i) => `<li><div><span>${esc(i.name)}</span><strong>${formatAmount(i.price)}</strong><button type="button" class="small" data-buy="${esc(i.path)}" data-name="${esc(i.name)}"${state.run?.busy ? " disabled" : ""}>Buy<span class="sr-only"> ${esc(i.name)}</span></button></div></li>`)
       .join("")}</ul>
+    ${state.aiReady && live ? aiTask() : ""}
     <div id="run" role="status">${runResult(m.id)}</div>`,
   });
+}
+
+const AI_TASK = "What is the latest Stellar testnet ledger number, what is the median Soroban inclusion fee, and what does the full network report say?";
+
+function aiTask(): string {
+  return `<form id="ai-task" class="pad"><label>Or let an AI model decide what to buy<textarea id="ai-text" rows="2" maxlength="${MAX_TASK}" required>${esc(state.run?.ai?.task ?? AI_TASK)}</textarea></label>
+    <p class="note">The model sees your question, the price list and what it buys. It never sees your rules.</p>
+    <button type="submit"${state.run?.busy ? " disabled" : ""}>Send the AI shopping</button></form>`;
+}
+
+/** What the AI answered, and what happened to the money. */
+function aiResult(ai: NonNullable<Run["ai"]>): string {
+  const rows = (ai.purchases ?? []).map((p) => {
+    const item = itemAt(p.url)?.name ?? p.url;
+    if (p.outcome === "bought") return `<li>${badge("ok", `${item} bought`)} <a href="#/receipt/${esc(p.detail)}">Check the receipt</a></li>`;
+    return `<li>${badge("stop", p.outcome === "refused" ? `${item} refused` : `${item} not for sale`)} <span class="note">${p.outcome === "refused" ? `Your rules do not allow it: ${esc(p.detail)}.` : ""} No money moved.</span></li>`;
+  });
+  return `<div class="pad"><h3>What the AI says</h3><p class="answer">${esc((ai.answer ?? "").replaceAll("**", ""))}</p>${rows.length ? `<ul class="bought">${rows.join("")}</ul>` : `<p class="note">It bought nothing.</p>`}</div>`;
 }
 
 /** What the agent is doing, or how its last purchase ended. */
@@ -278,7 +299,8 @@ export function runResult(mandate: number): string {
   const line = (tone: "ok" | "stop" | "plain", label: string, body: string) => `<div class="pad">${badge(tone, label)}${body}</div>`;
   if (r.busy) return line("plain", r.item, `<p>${esc(r.step)}...</p>`);
   if (r.refused) return line("stop", `${r.item} refused`, `<p>Your rules do not allow it: ${esc(r.refused)}. No transaction was sent and no money moved.</p>`);
-  if (r.error) return line("stop", `${r.item} not bought`, `<p>${esc(r.error)}</p>`);
+  if (r.error) return line("stop", r.ai ? "The AI stopped" : `${r.item} not bought`, `<p>${esc(r.error)}</p>`);
+  if (r.ai) return aiResult(r.ai);
   if (!r.bought) return "";
   return line("ok", `${r.item} bought`, `<p><a href="#/receipt/${esc(r.bought.tx)}">Check the receipt</a></p><p class="note">What the shop sent back:</p><pre>${esc(JSON.stringify(r.bought.item, null, 2))}</pre>`);
 }

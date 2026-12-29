@@ -3,11 +3,14 @@
 // it refused. A stand-in replaces the wallet extension. It signs with an
 // account this script makes and forgets. The key never enters the page.
 // Needs: npm install --no-save playwright@1.66.1
-// Usage: node scripts/agent.mjs <preview-url> [screenshot-folder]
+// Usage: node scripts/agent.mjs <preview-url> [screenshot-folder] [--ai]
 import { Keypair, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
 import { chromium } from "playwright";
 
-const [url, shots] = process.argv.slice(2);
+const args = process.argv.slice(2);
+// With --ai the model on the site also shops, instead of the check on the total budget.
+const ai = args.includes("--ai");
+const [url, shots] = args.filter((a) => a !== "--ai");
 const person = Keypair.random();
 const browser = await chromium.launch();
 let failed = 0;
@@ -71,7 +74,7 @@ try {
   await page.locator("#start button").click();
   check(await has("cannot be above the total", 5000), "a limit above the total is refused before anything is sent");
   await page.fill("#s-limit", "1");
-  await page.fill("#s-budget", "0.4");
+  await page.fill("#s-budget", ai ? "0.7" : "0.4");
   await page.fill("#s-limit", "0.3");
   await page.locator("#start button").click();
   await confirm();
@@ -90,7 +93,18 @@ try {
   await shot("5-refused");
   check((await buy("Fee prices")).startsWith("Fee prices bought"), "it buys again after a refusal");
   await page.waitForFunction(() => document.querySelector(".head .amount")?.textContent === "0.3 XLM").catch(() => {});
-  check((await buy("Fee prices")).includes("over the mandate budget"), "it stops at the total budget");
+  if (!ai) check((await buy("Fee prices")).includes("over the mandate budget"), "it stops at the total budget");
+
+  if (ai) {
+    await page.waitForSelector("#ai-task");
+    await page.locator("#ai-task button").click();
+    await page.waitForFunction(() => /What the AI says|The AI stopped/.test(document.querySelector("#run")?.innerText ?? ""), null, { timeout: 150_000 });
+    const said = await text("#run");
+    console.log(said.replace(/^/gm, "      "));
+    check(said.includes("Network snapshot bought") && said.includes("Fee prices bought"), "the AI model buys what the task needs");
+    check(said.includes("Full report refused"), "the AI model is refused what the rules do not allow");
+    await shot("8-ai");
+  }
 
   await page.reload();
   await page.waitForSelector("[data-buy]");

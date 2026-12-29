@@ -1,11 +1,17 @@
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { type Connect, type Plugin, defineConfig } from "vite";
+import ai from "../agent/src/web-ai.js";
 import shop from "../agent/src/web-shop.js";
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
-/** The demo shop, which runs as a web function on the live site. */
-const shopHere: Connect.NextHandleFunction = (req, res, next) => (req.url?.startsWith("/api/shop") ? void shop(req, res) : next());
+// The AI shopper's model, if this computer has one set up. The key stays on the server side.
+if (!process.env.VERCEL && existsSync(here("../agent/ai.env"))) process.loadEnvFile(here("../agent/ai.env"));
+
+/** The demo shop and the AI shopper's model, which run as web functions on the live site. */
+const shopHere: Connect.NextHandleFunction = (req, res, next) =>
+  req.url?.startsWith("/api/shop") ? void shop(req, res) : req.url?.startsWith("/api/ai") ? void ai(req, res) : next();
 const demoShop: Plugin = {
   name: "demo-shop",
   configureServer: (s) => void s.middlewares.use(shopHere),

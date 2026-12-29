@@ -947,3 +947,30 @@ h2.address {
 #start .row {
   grid-column: 1 / -1;
 }
+#ai-task {
+  display: grid;
+  gap: var(--s2);
+  justify-items: start;
+  border-top: var(--border);
+}
+#ai-task label {
+  width: 100%;
+}
+#ai-task p {
+  margin: 0;
+}
+#ai-text {
+  width: 100%;
+  resize: vertical;
+}
+#run .answer {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+#run .bought {
+  display: grid;
+  gap: var(--s2);
+  margin: var(--s3) 0 0;
+  padding: 0;
+  list-style: none;
+}

@@ -11,6 +11,7 @@ import { mark } from "../ui/brand";
 import { closeReview, wire } from "./actions";
 import { labelFoldAll, wireFolds } from "./folds";
 import { siteWallet } from "./home";
+import { throughWindow } from "../wallet-window";
 import { parseRoute, routeEntity } from "./logic";
 import { matchCut } from "./motion";
 import { readChain, within } from "./reach";
@@ -18,8 +19,14 @@ import { receiptLoading, receiptResult } from "./receipt-view";
 import { resetWallet, showKeptRules, state } from "./state";
 import * as views from "./views";
 
+const modules = defaultModules();
+const albedo = modules.find((m) => m.productId === "albedo");
+if (albedo) {
+  const ask = albedo.getAddress.bind(albedo);
+  albedo.getAddress = (params) => throughWindow(() => ask(params));
+}
 StellarWalletsKit.init({
-  modules: defaultModules(),
+  modules,
   network: KitNetworks.TESTNET,
   theme: { ...SwkAppLightTheme, primary: "#a06b00", "border-radius": "10px", "font-family": '"Geist Variable", ui-sans-serif, system-ui, sans-serif' },
 });
