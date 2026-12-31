@@ -111,7 +111,7 @@ const page = `
 <a class="skip" href="#content">Skip to content</a>
 <header class="nav">
   <a class="brand" href="#home">${mark()}RUA</a>
-  <nav aria-label="Page"><a href="#how">How it works</a><a href="${REPOSITORY}/tree/main/docs" rel="noreferrer">Docs</a></nav>
+  <nav aria-label="Page"><a href="#how">How it works</a><a href="/docs/">Docs</a></nav>
   <a class="btn" href="${signIn}">Sign in</a>
 </header>
 <main id="content" tabindex="-1">
@@ -183,7 +183,7 @@ const page = `
     <div class="last">${gatehouse}<a class="btn" href="${demo}">Open a live wallet</a>${road}</div>
   </section>
 </main>
-<footer><span>RUA on Stellar testnet. Apache License 2.0.</span><a href="${REPOSITORY}" rel="noreferrer">GitHub</a></footer>`;
+<footer><span>RUA on Stellar testnet. Apache License 2.0.</span><a href="/docs/">Docs</a><a href="${REPOSITORY}" rel="noreferrer">GitHub</a></footer>`;
 
 /** Cuts the gold marker to the open tab. CSS moves it there. */
 function cutMarker(set: Element) {

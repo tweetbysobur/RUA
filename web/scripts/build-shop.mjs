@@ -29,5 +29,5 @@ async function pack(name, source, maxDuration) {
 }
 await pack("shop", "web-shop.ts", 30);
 await pack("ai", "web-ai.ts", 60);
-writeFileSync(`${out}/config.json`, JSON.stringify({ version: 3, routes: [{ src: "^/api/shop(?:/.*)?$", dest: "/api/shop" }, { handle: "filesystem" }] }));
+writeFileSync(`${out}/config.json`, JSON.stringify({ version: 3, routes: [{ src: "^/api/shop(?:/.*)?$", dest: "/api/shop" }, { src: "^/docs/?$", dest: "/docs/index.html" }, { src: "^/docs/([a-z-]+)/?$", dest: "/docs/$1/index.html" }, { handle: "filesystem" }] }));
 console.log("packed the site, the demo shop and the AI shopper");

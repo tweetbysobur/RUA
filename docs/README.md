@@ -1,6 +1,8 @@
 # RUA docs
 
-RUA is a wallet that an AI agent can pay from, inside spending limits that stay private. Every payment carries a zero-knowledge proof that it fits the limits, and a smart contract on Stellar testnet checks it.
+RUA is a privacy-preserving financial authority protocol built on Stellar. It enables autonomous AI agents to make payments without giving them unrestricted access to an owner's funds. Every payment carries a zero-knowledge proof that it fits the limits, and a smart contract on Stellar testnet checks it.
+
+You can read these pages on the site too: https://rua.abdulsobur.xyz/docs/
 
 New here? Start with the [main README](../README.md). It says what RUA is, who it is for and how to run it.
 
@@ -8,6 +10,7 @@ New here? Start with the [main README](../README.md). It says what RUA is, who i
 
 | Page | What it covers |
 | --- | --- |
+| [What RUA is](overview.md) | The definition, the problem, the parts, a payment step by step, who it is for |
 | [Use RUA with your own agent](your-own-agent.md) | Your own rules, your own mandate, paying from your code, selling to RUA agents |
 | [Owner dashboard](dashboard.md) | Running it, its settings and every screen |
 | [One-command demo](demo-runbook.md) | What `scripts/start.sh` does, step by step |
@@ -33,4 +36,4 @@ New here? Start with the [main README](../README.md). It says what RUA is, who i
 | [Decision log](decisions.md) | Design choices and why |
 | [Brand and interface guide](brand/README.md) | Colours, type, motion, components, screenshots |
 
-Diagrams are Mermaid. GitHub draws them, and you can edit them as text.
+Diagrams are Mermaid. GitHub draws them, and you can edit them as text. The site shows drawings made from the same text. After you change a diagram, run `node scripts/diagrams.mjs` in `web/`.

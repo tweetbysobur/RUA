@@ -6,6 +6,6 @@ export const DEMO_WALLET = import.meta.env.VITE_DEMO_WALLET_ID ?? "CDXNEVZWALKTD
 export const DEMO_VERIFIER = "CCJW2HF23A6KYIJAGFIFYOY643POHHD4KFFNDTBOPSUWWWACVFEFQRXO";
 /** Hash of the wallet code in the README, checked against a build from source. */
 export const DEMO_WALLET_WASM = "0de35e2fac438cece7671bea4b45a3764a02a3c79b62529adc3bd7ee4ab2c1fb";
-export const REPOSITORY = "https://github.com/tweetbysobur/RUA";
+export { REPOSITORY } from "./links";
 /** A dashboard started for one wallet always opens that wallet. */
 export const FIXED_WALLET = import.meta.env.VITE_WALLET_ID as string | undefined;

@@ -4,11 +4,14 @@
 
 # RUA
 
-**RUA is a wallet that an AI agent can pay from, inside spending limits that stay private.**
+**RUA is a privacy-preserving financial authority protocol built on Stellar. It enables autonomous AI agents to make payments without giving them unrestricted access to an owner's funds.**
 
-You put money in and set the limits. Your agent then pays for what it needs, without asking you each time. Every payment must carry a zero-knowledge proof that it fits your limits. A smart contract on Stellar checks the proof before any money moves. No valid proof, no payment.
+You create financial mandates, control what each agent spends, set budgets, approve merchants, and verify payments through cryptographic enforcement. You keep ownership and control of your funds.
+
+**In plain words:** RUA is a wallet that your AI agent can pay from. You put money in and set the limits. Your agent then pays for what it needs, without asking you each time. Every payment must carry a zero-knowledge proof that it fits your limits. A smart contract on Stellar checks the proof before any money moves. No valid proof, no payment.
 
 - **Website:** https://rua.abdulsobur.xyz
+- **Docs:** https://rua.abdulsobur.xyz/docs/
 - **New here?** [Take the tour](https://rua.abdulsobur.xyz/?wallet=CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS#/guide/tour). Eight short stops on a real wallet, with no account
 - **See it live:** [open a real wallet on the test network](https://rua.abdulsobur.xyz/?wallet=CDXNEVZWALKTDRRAHXCGOTGHMY4VM6RZ65MXGH46MVGWSKXOHMCPK2MS#/)
 - **Code:** https://github.com/tweetbysobur/RUA
@@ -32,11 +35,13 @@ You put money in and set the limits. Your agent then pays for what it needs, wit
 
 ## What RUA is
 
+RUA is a financial authority protocol for AI agents. This page says it in plain words. [What RUA is](docs/overview.md) has the full definition.
+
 An AI agent is a program that does a job for you by itself. You tell it what you want, and it works out the steps.
 
 Some steps cost money. The agent may need to buy data, a report or an online service. So it needs a wallet.
 
-RUA is that wallet. Before the agent starts, you set three rules:
+RUA gives it one, with limits. Before the agent starts, you set three rules:
 
 1. **Which shops it can pay.** A shop is any website or service that sells to your agent.
 2. **The most it can pay at one time.**
@@ -455,7 +460,7 @@ The code is open, under the Apache License 2.0.
 | [`scripts/`](scripts) | `start.sh` and the scripts it uses | Bash |
 | [`docs/`](docs/README.md) | How each part works, in detail | |
 
-Good pages to read next: [how the parts fit together](docs/architecture.md), [how the proof works](docs/circuit.md), [how it stays safe](docs/security.md), and [why we made each choice](docs/decisions.md).
+Good pages to read next: [what RUA is](docs/overview.md), [how the parts fit together](docs/architecture.md), [how the proof works](docs/circuit.md), [how it stays safe](docs/security.md), and [why we made each choice](docs/decisions.md).
 
 Run all the tests:
 
@@ -467,7 +472,7 @@ cargo test --release --locked --manifest-path contracts/Cargo.toml
 scripts/test-start.sh
 ```
 
-That is 148 tests. They also run on GitHub after every change. [What each test shows](docs/testing.md).
+That is 152 tests. They also run on GitHub after every change. [What each test shows](docs/testing.md).
 
 Want to change something? Run the tests first, then open a pull request.
 

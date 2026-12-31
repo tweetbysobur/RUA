@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { type Connect, type Plugin, defineConfig } from "vite";
 import ai from "../agent/src/web-ai.js";
 import shop from "../agent/src/web-shop.js";
+import { docs } from "./src/docs/plugin.ts";
 
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 
@@ -19,7 +20,8 @@ const demoShop: Plugin = {
 };
 
 export default defineConfig({
-  plugins: [demoShop],
+  plugins: [demoShop, docs],
+  build: { rolldownOptions: { input: { index: here("index.html"), docs: here("docs.html") } } },
   worker: { format: "es" },
   // Only the public proving key and the shared code, never the private files next to them.
   server: { fs: { allow: [".", "../agent/src", "../keys"] } },

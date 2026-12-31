@@ -1,5 +1,5 @@
 /** The guide: the steps to run RUA in the browser, the commands to run it on a computer, and who does what. */
-import { FIXED_WALLET, REPOSITORY } from "../config";
+import { FIXED_WALLET } from "../config";
 import { badge, panel } from "../ui/components";
 import { isOwner, keptFor, state } from "./state";
 import { title } from "./views";
@@ -32,7 +32,7 @@ function browserSteps(): Step[] {
 }
 
 const code = (text: string) => `<div class="copy"><pre tabindex="0" aria-label="Command"><code>${text}</code></pre><button type="button" class="ghost small" data-copy>Copy</button></div>`;
-const doc = (path: string, text: string) => `<a href="${REPOSITORY}/blob/main/${path}" target="_blank" rel="noreferrer">${text}</a>`;
+const doc = (path: string, text: string) => `<a href="/docs/${path}" target="_blank" rel="noreferrer">${text}</a>`;
 
 export function guideView(): string {
   return `${title("How to use RUA", "", `<button id="tour" type="button">Take the tour</button>`)}
@@ -61,13 +61,13 @@ export function guideView(): string {
     title: "Run it on your computer",
     aside: "Mac or Linux",
     body: `<ol class="first-steps pad">
-    <li><h3>Get the tools</h3><p class="note">Rust, Node.js, the Stellar CLI and a C compiler. ${doc("README.md#step-4-run-an-agent-on-your-computer", "See the versions and how to get them")}</p></li>
+    <li><h3>Get the tools</h3><p class="note">Rust, Node.js, the Stellar CLI and a C compiler. ${doc("on-your-computer/#step-4-run-an-agent-on-your-computer", "See the versions and how to get them")}</p></li>
     <li><h3>Start the demo</h3><p class="note">It makes a new wallet, fills it with free testnet XLM and sends a demo agent to shop.</p>${code("git clone https://github.com/tweetbysobur/RUA.git\ncd RUA\nscripts/start.sh")}</li>
     <li><h3>Open that wallet here</h3><p class="note">The script ends with a command for your own dashboard. Copy it, run it, and open http://localhost:5173</p></li>
     <li><h3>Let an AI model shop</h3><p class="note">First copy agent/ai.env.example to agent/ai.env and write your model's key in it.</p>${code("scripts/start.sh --ai")}</li>
-    <li><h3>Use your own agent and shops</h3><p class="note">${doc("docs/your-own-agent.md", "Write your own rules and pay from your own code")}</p></li></ol>`,
+    <li><h3>Use your own agent and shops</h3><p class="note">${doc("your-own-agent/", "Write your own rules and pay from your own code")}</p></li></ol>`,
   })}
-  <p class="note">Something does not work? ${doc("README.md#if-something-does-not-work", "Find the message you see")}</p>`;
+  <p class="note">Something does not work? ${doc("fix-a-problem/", "Find the message you see")}</p>`;
 }
 
 export function wireGuide(tour: () => void) {

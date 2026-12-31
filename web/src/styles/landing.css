@@ -783,9 +783,11 @@
 #landing footer {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--s3);
+  gap: var(--s3) var(--s5);
   padding-block: var(--s5);
+}
+#landing footer span {
+  margin-right: auto;
 }
 
 /* The picture starts level with the tabs, so the tabs belong to the steps under them. */

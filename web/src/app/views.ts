@@ -4,7 +4,7 @@ import { WEB_SHOP } from "@agent/web-shop-terms";
 import type { Alert } from "../alerts";
 import { EXPLORER, type EventScan, type Mandate } from "../chain";
 import { badge, banner, empty, failure, panel, skeleton } from "../ui/components";
-import { DEMO_WALLET, REPOSITORY } from "../config";
+import { DEMO_WALLET } from "../config";
 import { mark } from "../ui/brand";
 import { assetUnit, esc, formatAmount, formatUnits, short, when } from "../ui/format";
 import { icon } from "../ui/icons";
@@ -286,7 +286,7 @@ export function newMandateView(): string {
     icon: "mandate",
     title: here ? "Use an agent on your own computer" : "Give your agent a mandate",
     open: !here,
-    body: `<div class="pad"><p class="note">Write the rules with <code>zkpay new-policy</code>, then paste the commitment it prints. <a href="${REPOSITORY}/blob/main/docs/your-own-agent.md#use-the-wallet-you-made-on-the-website" target="_blank" rel="noreferrer">Follow the guide</a></p></div>
+    body: `<div class="pad"><p class="note">Write the rules with <code>zkpay new-policy</code>, then paste the commitment it prints. <a href="/docs/your-own-agent/#use-the-wallet-you-made-on-the-website" target="_blank" rel="noreferrer">Follow the guide</a></p></div>
     <form id="create" class="fields pad">
     <label>Agent address<input id="c-agent" placeholder="G..." required /></label>
     <label>Policy commitment<input id="c-commitment" placeholder="64 hex characters" required /></label>
@@ -493,7 +493,7 @@ export function gateView(): string {
       ${body}
       ${account ? `<p class="note">Signed in as <span class="mono" title="${esc(account)}">${esc(short(account))}</span></p><button id="sign-out" type="button" class="ghost full">Sign out</button>` : ""}
     </div>
-    <p class="gate-foot note"><span>Stellar testnet. Testnet keys. Setup-key contributors were not independent.</span><a href="${REPOSITORY}/tree/main/docs" rel="noreferrer">Docs</a></p>
+    <p class="gate-foot note"><span>Stellar testnet. Testnet keys. Setup-key contributors were not independent.</span><a href="/docs/">Docs</a></p>
     ${gateArt(Boolean(account))}
   </div>`;
   if (!account) {
