@@ -69,7 +69,7 @@ This is where owners manage their financial authority. They create and fund wall
 
 ### Payment receipts
 
-A successful purchase comes with a receipt that anyone can check against the public Stellar ledger. Each payment also has its own secret reference. The merchant uses it to confirm that the payment belongs to the right request, so nobody can reuse another payer's transaction.
+A successful purchase comes with a receipt that anyone can check against the public Stellar ledger. Each payment also carries a reference made from a secret that only the agent holds. The agent shows the secret to the merchant, so nobody can reuse another payer's transaction.
 
 ## The payment process
 

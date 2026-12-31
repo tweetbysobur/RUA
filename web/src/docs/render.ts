@@ -5,7 +5,7 @@ import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Marked, type Token, type Tokens } from "marked";
 import { REPOSITORY } from "../links.ts";
-import { scene, traveller } from "../ui/scene.ts";
+import { type Scene, bowl, scene, tablet, traveller, watchtower } from "../ui/scene.ts";
 import { PAGES, type Page, href } from "./pages.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -127,8 +127,15 @@ function markdown(file: string, tokens: Token[]): string {
   return marked.parser(Object.assign(tokens, { links: {} }) as never);
 }
 
-/** Sand and the traveller, over the first page. */
-const sand = () => `<div class="sand" aria-hidden="true">${scene({ seed: "docs", width: 1200, height: 150, sky: false, prop: () => traveller(930, 128, 92) })}</div>`;
+/** The first page of each group opens on the dunes, with something from RUA's own artwork in them. */
+const ART: Record<string, Partial<Scene>> = {
+  "What RUA is": { prop: () => traveller(930, 128, 92) },
+  "Use it in your browser": { gate: "open", gateAt: 0.8, walker: 0.55 },
+  "System architecture": { prop: () => tablet(930, 134, 1.25) },
+  "One-command demo": { prop: () => watchtower(930, 136, 1.05) },
+  "Real payments": { prop: () => bowl(930, 134, 1.7) },
+};
+const sand = (page: Page) => (ART[page.title] ? `<div class="sand" aria-hidden="true">${scene({ seed: "docs", width: 1200, height: 150, sky: false, ...ART[page.title] })}</div>` : "");
 
 export interface Rendered {
   /** File under the site's root. */
@@ -154,9 +161,9 @@ export function render(page: Page): Rendered {
     out: `${href(page).slice(1)}index.html`,
     title: page.slug ? `${page.title} | RUA docs` : "RUA docs",
     description: escape(plain(first?.text ?? page.title).replace(/\s+/g, " ").slice(0, 200)),
-    body: `<details class="menu"><summary>${page.group}: ${page.title}</summary><nav aria-label="Docs, small screens">${menu}</nav></details>
+    body: `<details class="menu"><summary>All docs pages<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><nav aria-label="Docs, small screens">${menu}</nav></details>
 <nav class="side" aria-label="Docs">${menu}</nav>
-<main id="content" tabindex="-1">${page.slug ? "" : sand()}<article><h1>${page.title}</h1>
+<main id="content" tabindex="-1">${sand(page)}<article><h1>${page.title}</h1>
 ${body}</article>
 <nav class="steps" aria-label="Next and previous page">${step(PAGES[at - 1], "Previous")}${step(PAGES[at + 1], "Next")}</nav>
 <p class="source"><a href="${REPOSITORY}/blob/main/${page.file}">See the source of this page on GitHub</a></p></main>
