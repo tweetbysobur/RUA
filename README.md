@@ -416,6 +416,7 @@ Everything here is on the public record of the test network. Each link opens on 
 | The agent pays 0.2 XLM | [`d2b6dce6...2c605810`](https://stellar.expert/explorer/testnet/tx/d2b6dce6cb50efb34accfcaa3b0d0f31522de745eb34c5b7525e60c72c605810) |
 | An AI model chooses to buy, 0.1 XLM | [`81d58827...d36f6c8b`](https://stellar.expert/explorer/testnet/tx/81d58827d36c36e0116be05c00b5780c6f88b972bedb086724b6cd08d36f6c8b) |
 | An AI model chooses to buy, 0.2 XLM | [`51564d5f...8a75bdd3`](https://stellar.expert/explorer/testnet/tx/51564d5f7127c1dd0b6beab803d76c74888d25726e56232326c2ab498a75bdd3) |
+| The AI shopper in the browser buys, 0.1 XLM | [`ad8607c7...77ecebf1`](https://stellar.expert/explorer/testnet/tx/ad8607c751172fcb852c78692c928b41bf02b3641a255c6ca6ac88a677ecebf1) |
 | The owner pauses all payments | [`2bc4365d...ebc6e44a`](https://stellar.expert/explorer/testnet/tx/2bc4365dae334f59f5acdb8c8ce6540a7779250aee1556bd7774b0b7ebc6e44a) |
 | The owner starts them again | [`07252423...1d477691`](https://stellar.expert/explorer/testnet/tx/072524232d7f9cc6664e4afca05d5cc638d2db92f28f7a64e3d940e61d477691) |
 | The owner opens a second mandate | [`c29459c7...5114ce86`](https://stellar.expert/explorer/testnet/tx/c29459c73d29728e4c51e0613ad61861e2430c42bba81739aad88d805114ce86) |
